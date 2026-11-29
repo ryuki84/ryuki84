@@ -430,7 +430,7 @@
       <div><b>📋 메뉴</b><span class="tonly">오른쪽 위 ☰ (제작·건설·외형…)</span><span class="konly">오른쪽 아이콘 · <kbd>H</kbd> 단축키</span></div>
       <div><b>🏗️ 건설</b><span>마을 밖 넓은 세상에서<br>벽·바닥·모닥불·밭 짓기</span></div>
     </div>
-    <p class="news">🆕 <b>최근 업데이트</b> · <b>마을 새 단장:</b> 마을과 광장이 하나의 포근 마을로 이어지고, 포근성은 북쪽 길 끝으로 · 나무가 줄어 걷기 편해졌어요 · <b>집 한 번에 짓기·도구와 작업대·배고픔과 요리!</b> 오두막·아늑한 집·돌집·작업장·밭을 미리보기로 골라 짓고 가구 놓기 · 돌도끼·돌곡괭이로 빨리 캐고, 작업대에서 판자·가구를 만들어 내 집을 꾸며요 · 하는 만큼 오르는 숙련도 · 모닥불에서 고기 굽고 수프 끓이기(🍙 먹기) · 새 캐릭터: 동글동글 치비 친구들과 직업 주민 6명 · 외형에서 얼굴·옷·모자·망토 섞기 · 마을 동물(강아지·고양이·소·돼지·병아리) · 휴대폰 화면 새 단장: 어디서나 같은 버튼, 부드러운 조이스틱, 지역 이름 안내</p>
+    <p class="news">🆕 <b>최근 업데이트</b> · <b>마을 새 단장:</b> 마을이 넓은 세상 안으로 합쳐져 경계 없이 걸어 다녀요 · 마을과 광장이 하나의 포근 마을로 이어지고, 포근성은 북쪽 길 끝으로 · 나무가 줄어 걷기 편해졌어요 · <b>집 한 번에 짓기·도구와 작업대·배고픔과 요리!</b> 오두막·아늑한 집·돌집·작업장·밭을 미리보기로 골라 짓고 가구 놓기 · 돌도끼·돌곡괭이로 빨리 캐고, 작업대에서 판자·가구를 만들어 내 집을 꾸며요 · 하는 만큼 오르는 숙련도 · 모닥불에서 고기 굽고 수프 끓이기(🍙 먹기) · 새 캐릭터: 동글동글 치비 친구들과 직업 주민 6명 · 외형에서 얼굴·옷·모자·망토 섞기 · 마을 동물(강아지·고양이·소·돼지·병아리) · 휴대폰 화면 새 단장: 어디서나 같은 버튼, 부드러운 조이스틱, 지역 이름 안내</p>
     <p id="nickrow" hidden>🌐 닉네임 <input id="nick" maxlength="12" placeholder="모험가" style="font:inherit;padding:3px 8px;border:2px solid var(--ink);border-radius:8px;width:9em"></p>
     <p id="gfxinfo"></p>
     <div class="hfoot"><button id="start">시작하기</button><button id="reset" style="background:#e8dcc0">새로 시작</button></div>
@@ -1205,7 +1205,7 @@ function nearFire(r = 3) {
 /* 매 프레임 */
 function survTick(dt) {
   if (!started || modal || resetting) return;
-  const P = player, out = scene === "dun", lowF = S.surv.food < 30, zero = S.surv.food <= 0;
+  const P = player, wpx = Math.floor(P.x / T), wpy = Math.floor((P.y + 8) / T), out = scene === "dun" && !(dun && dun.kind === "world" && (inVreg(wpx, wpy) || inTown(wpx, wpy))), lowF = S.surv.food < 30, zero = S.surv.food <= 0;
   S.surv.food = Math.max(0, S.surv.food - dt / (out ? 30 : 90));
   if ((SV.actT += dt) > .6) P.sta = Math.min(100, P.sta + dt * 14 * (zero ? .3 : lowF ? .5 : 1));
   if (lowF && !SV.low) { SV.low = true; say("🍙 배가 고파요. 먹으면(🍙 · T) 스태미나가 다시 잘 차올라요.", 3000); }
@@ -1626,6 +1626,7 @@ function update(dt) {
   vtime += dt;
   clock = (clock + dt / 3600 * (fast ? 180 : 1)) % 24;
   if (!started || modal) return;
+  vilToWorld();   // 마을은 월드 안에 합쳐져 있어요
   // 이동
   let ix = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
   let iy = (keys.has("ArrowDown") || keys.has("KeyS") ? 1 : 0) - (keys.has("ArrowUp") || keys.has("KeyW") ? 1 : 0);
@@ -1645,21 +1646,18 @@ function update(dt) {
   if (WORLD && WORLD.vreg && started) {   // 한 맵: 지역 경계를 걸어서 넘으면 바로 이어짐
     const ftx = Math.floor(player.x / T), fty = Math.floor((player.y + 8) / T);
     if (scene === "out" && (ftx < 0 || fty < 0 || ftx >= W || fty >= H)) seamToWorld();
-    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
+    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (!VMERGE && ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
   }
-  if (scene === "dun") { updateDun(dt); return; }
+  if (scene === "dun") { updateDun(dt); if (VMERGE && dun && dun.kind === "world" && WORLD && WORLD.vreg) inVilFrame(() => villageTick(dt)); return; }
   if (scene === "home") { if (Math.floor((player.y + 8) / T) >= RH) leaveHome(); return; }
+  villageTick(dt);
+  if ((saveT += dt) > 10) { saveT = 0; save(); }
+}
+/* 마을 시뮬레이션(과일·꽃·동물·주민·곤충·바닥 아이템). 월드에서는 30-village-merge.js의 inVilFrame 안에서 돌아요 */
+function villageTick(dt) {
   // 바닥 아이템 줍기
   const ptx = Math.floor(player.x / T), pty = Math.floor((player.y + 8) / T);
   for (let i = ground.length - 1; i >= 0; i--) if (ground[i].x === ptx && ground[i].y === pty && add(ground[i].k)) { ground.splice(i, 1); sfx("pick"); }
-  // 낚시
-  if (fishing) {
-    fishing.t -= dt;
-    if (fishing.t <= 0) {
-      if (fishing.state === "wait") { fishing.state = "bite"; fishing.t = .9; sfx("ui"); }
-      else { say("놓쳤어요…"); fishing = null; }
-    }
-  }
   // 나무 성장
   for (const t of trees) {
     t.age += dt;
@@ -1691,7 +1689,6 @@ function update(dt) {
     if (nx < 0 || ny < 0 || nx > VW || ny > VH || terrain[ny / T | 0]?.[nx / T | 0] === "w") b.a += Math.PI; else { b.x = nx; b.y = ny; }
     if (b.life <= 0 || (b.id === "butterfly" ? !day : !night)) bugs.splice(i, 1);
   }
-  if ((saveT += dt) > 10) { saveT = 0; save(); }
 }
 
 /* ---------- 그리기: 3D 로우폴리 툰 (Three.js) ---------- */
@@ -3024,7 +3021,7 @@ function drawDun() {
   if (!world && !dun.g3) buildDun();
   showScene("dun"); setEnv(wild ? "wild" : "dun");
   const D = (wild ? 21 : 19) / (Z > 1 ? 1.55 : 1), pz = (P.y + 8) / T, dk = darkness(), fr = vtime;
-  if (world) { drawWorldTerrain(); if (SEAM()) { drawVillageEnts(false); drawHomeEnts(false); } } else {
+  if (world) { drawWorldTerrain(); if (SEAM()) { drawVillageEntsW(); drawHomeEnts(false); } } else {
   G.dyn.children.forEach(c => { if (c.name === "dun3") c.visible = c === dun.g3; });
   if (dun.terr.userData.water) dun.terr.userData.water.position.y = Math.sin(vtime * 1.6) * .02;
   if (wild) for (const n of dun.nodes) { const on = dun.map[n.y][n.x] === n.c; n.m.visible = on; if (on) { const w = dun.wob && dun.wob.t > 0 && dun.wob.x === n.x && dun.wob.y === n.y; n.m.position.x = n.x + .5 + (w ? Math.sin(vtime * 50) * .06 : 0); } }
@@ -3642,7 +3639,7 @@ function presetCells(p) {   // [{x,y,c}] 월드 칸
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = PCELL[p.rows[j][i]]; if (!c) continue; const a = i - Math.floor(w / 2), bb = h - 1 - j; out.push({ x: ftx + r[0] * a + f[0] * bb, y: fty + r[1] * a + f[1] * bb, c }); }
   return out;
 }
-const cellFree = (x, y) => x > 0 && y > 0 && x < WN - 1 && y < WN - 1 && wb(x, y) !== 0 && wc(x, y) === 0 && !inTown(x, y) && !dun.mons.some(m => Math.floor(m.x / T) === x && Math.floor((m.y + 8) / T) === y);
+const cellFree = (x, y) => !inVreg(x, y) && x > 0 && y > 0 && x < WN - 1 && y < WN - 1 && wb(x, y) !== 0 && wc(x, y) === 0 && !inTown(x, y) && !dun.mons.some(m => Math.floor(m.x / T) === x && Math.floor((m.y + 8) / T) === y);
 function placePreset(p) {
   const cs = presetCells(p), bad = cs.filter(q => !cellFree(q.x, q.y));
   if (bad.length) return say(`🚧 ${bad.length}칸이 막혀 있어요(나무·바위·물·마을). 빨간 칸을 치우거나 🔄로 방향을 바꿔 보세요.`, 2600);
@@ -3815,7 +3812,7 @@ function worldTick(dt) {
     for (const p of NP) if (p.wp && !S.wp[p.id] && Math.hypot(p.x - px, p.y - py) < 4) discoverWp(p);
     const tw = inTown(px, py); if (tw && dun.inTown !== tw.id && !document.body.classList.contains("m2")) say(`🏘️ ${tw.name} — 안전지대예요`, 2500); dun.inTown = tw ? tw.id : null;
     const mz = NP.find(q => q.type === "maze" && Math.abs(q.x - px) <= 16 && Math.abs(q.y - py) <= 16); if ((mz ? mz.id : null) !== dun.inMaze) { dun.inMaze = mz ? mz.id : null; if (mz) say(`🏛️ ${mz.name} · 위험도 ${"★".repeat(mz.tier + 1)}${S.wcl[mz.id] ? " (소탕 완료)" : " — 가운데 방의 보스를 쓰러뜨리세요"}`, 3000); dun.areaB = -2; }
-    const b = wb(px, py); if (b !== dun.areaB && !tw && !dun.inMaze) { dun.areaB = b; if (b > 0) say(`${BIO_E[b]} ${BIO_N[b]} · 위험도 ${"★".repeat(wTier(px, py) + 1)}`, 2200); }
+    const b = wb(px, py); if (b !== dun.areaB && !tw && !dun.inMaze && !inVreg(px, py)) { dun.areaB = b; if (b > 0) say(`${BIO_E[b]} ${BIO_N[b]} · 위험도 ${"★".repeat(wTier(px, py) + 1)}`, 2200); }
   }
   dun.discT += dt; if (dun.discT > .5) { dun.discT = 0; const cx = px >> 2, cy = py >> 2; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 10) W.disc.add(DKEY(cx + i, cy + j)); }
   dun.regT += dt; if (dun.regT > 2) { dun.regT = 0; const now = Date.now(); for (let i = W.regrow.length - 1; i >= 0; i--) { const r = W.regrow[i]; if (now > r.t) { if (W.ed[r.k] === 0) { delete W.ed[r.k]; markDirty(r.k % WN, Math.floor(r.k / WN)); } delete S.wreg[r.k]; W.regrow.splice(i, 1); } } }
@@ -3988,9 +3985,6 @@ function drawWorldEnts(g, P, pz) {
     e.g.position.set(v.x / T, 0, (v.y + 8) / T); if (mv) face(e.g, v.vx, v.vy); else if (v.talk > 0 || (v.fixed && Math.hypot(v.x - P.x, v.y - P.y) < 6 * T)) face(e.g, P.x - v.x, P.y - v.y); else if (v.fixed) face(e.g, 0, 1); animE(e, mv, e.mon ? 5 : 8, .5);
     if (v.model === "king") { labelT("👑 " + v.name, v.x / T, (v.y + 8) / T, 2.4, "#ffe27a"); if (FEAT.story && S.story.stage < STORY.length) labelT(storyReady() ? "❗" : "❓", v.x / T, (v.y + 8) / T, 3.1, "#ffd34d"); } else if (Math.hypot(v.x - P.x, v.y - P.y) < 90) labelT(v.name, v.x / T, (v.y + 8) / T, 2, "#fff3d6");
   }
-  if (WORLD.vreg && scene === "dun") { const ox = WORLD.vreg.x * T, oy = WORLD.vreg.y * T, near = q => Math.abs(q.x / T - camT.x) < 22 && Math.abs((q.y + 8) / T - camT.z) < 16;   // 마을 사람·동물은 밖에서도 보여요
-    for (const v of villagers) { const q = v.__w ||= { name: v.name, cb: v.cb, e: v.e, job: v.job }; q.x = v.x + ox; q.y = v.y + oy; if (!near(q)) continue; const e = entM(q, () => mkVilEnt(q), g.dyn); e.g.position.set(q.x / T, 0, (q.y + 8) / T); face(e.g, v.vx || 0, v.vy || 1); animE(e, false, 8, .5); }
-    if (MONM.ready) for (const c of critters) { const q = c.__w ||= { k: c.k }; q.x = c.x + ox; q.y = c.y + oy; if (!near(q)) continue; const e = ent(q, () => mkMonG(q.k), g.dyn); e.g.position.set(q.x / T, 0, (q.y + 8) / T); face(e.g, c.vx || 0, c.vy || 1, 6); animE(e, false, 5, .5); } }
   for (const o of NET.others.values()) {
     const mkO = () => o.look && o.look.cbk && KAY.ready ? Object.assign(mkChibi(o.look, null, false), { walk: null }) : mkHeroFromLook(o.look, o.col || 0x3d6ed0), e = ent(o, mkO, g.dyn); { const sg = KAY.ready + "" + JSON.stringify(o.look || 0); if (e.osig !== undefined && e.osig !== sg) swapInto(e, mkO()); e.osig = sg; } e.g.position.set(o.x / T, 0, (o.y + 8) / T); face(e.g, o.dx || 0, o.dy || 1); animE(e, !!o.mv, 10, .75);
     labelT(o.name || "모험가", o.x / T, (o.y + 8) / T, 2.1, "#9be39b"); if (o.sayT > 0) labelT(o.say, o.x / T, (o.y + 8) / T, 2.7, "#ffffff");
@@ -4564,9 +4558,9 @@ function ctxWorld() {
 }
 /* 마을(휴대폰): 도구 줄 없이 앞에 있는 것에 맞는 도구를 자동으로(나무·꽃 손 · 물 낚싯대 · 곤충 잠자리채 · 빈 땅 삽) */
 function autoTool() { const { px, py, tx, ty } = target(), t = terrain[ty]?.[tx]; if (bugs.some(b => Math.hypot(b.x - px, b.y - py) < 40)) return 1; if (treeAt(tx, ty) || flowerAt(tx, ty) || rockAt(tx, ty)) return 0; if (t === "w") return 2; if ((t === "g" || t === "s") && !solidTile(tx, ty)) return 3; return 0; }
-const AUTO_T = () => M2 && scene === "out" && !fishing;
+const AUTO_T = () => scene === "out" && !fishing;   // 마을이 월드에 합쳐져서 모든 기기에서 자동
 { const a0 = act; act = function (...a) { if (AUTO_T()) player.tool = autoTool(); return a0.apply(this, a); }; }
-{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") return ctxWorld(); if (started && !modal && AUTO_T()) { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; } return base(); }; }
+{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") { if (!buildSel && !fishing && vilFacing() && !dun.mons.some(m => !(m.wild && !m.hostile) && Math.hypot(m.x - player.x, m.y - player.y) < 72)) return inVilFrame(() => { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; }); return ctxWorld(); } if (started && !modal && AUTO_T()) { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; } return base(); }; }
 
 /* ---- 상태 카드 ---- */
 const HST = document.createElement("div"); HST.id = "hst"; $("stage").appendChild(HST);
@@ -4593,7 +4587,7 @@ const SUBS = {
   home: [["✋", "집기", "KeyX"]],
   dun: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
-  world: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
+  world: [["🍙", "먹기", "eat"], ["🌱", "심기", "plant"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
   more: [["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   building: [["🔄", "돌리기", "rot"], ["🗑️", "철거", "KeyX"], ["✅", "건설 끝", "KeyB"]],
 };
@@ -4609,7 +4603,7 @@ function renderSubs() {
 ACT.addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || !started) return; e.preventDefault(); sfx("ui");
   if (b.dataset.k) { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("down"); press(b.dataset.k); const up = () => { b.classList.remove("down"); release(b.dataset.k); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); return; }
-  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else { player.tool = 4; act(); player.tool = 0; } } else if (a === "rot") { bRot = (bRot + 1) % 4; }
+  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
 });
 function renderAct() {
   const h = started && !modal ? ctxHint() : "", ab = $("abtn"), x = $("actx");
@@ -4630,6 +4624,7 @@ const BAN = document.createElement("div"); BAN.id = "banner"; BAN.hidden = true;
 const AREA = { cur: "", cand: "", t: 0, hideT: 0 };
 function areaName() {
   if (scene === "out") return "🏘️ 포근 마을"; if (scene === "home") return "🏠 내 집";
+  if (scene === "dun" && dun && dun.kind === "world" && inVreg(Math.floor(player.x / T), Math.floor((player.y + 8) / T))) return "🏘️ 포근 마을";
   if (scene !== "dun" || !dun) return "";
   if (dun.kind === "world") { const px = Math.floor(player.x / T), py = Math.floor((player.y + 8) / T), tw = inTown(px, py); if (tw) return "🏘️ " + tw.name; const b = wb(px, py); return b === 9 ? AREA.cur || REGN[9] : REGN[b] || ""; }
   if (dun.kind === "wild") return "🌿 야생 지대"; if (dun.arena) return "🏟️ 아레나";
@@ -4663,6 +4658,45 @@ function hudTick(dt) {
 { let lt = performance.now(); (function loop(now) { const dt = clamp((now - lt) / 1000, 0, .1); lt = now; hudTick(dt); requestAnimationFrame(loop); })(lt); }
 Object.assign(window.__game, { JOY, ctxWorld, areaName, AREA, M2, setCell: (...a) => setCell(...a), worldGather: () => worldGather(), save: () => save(), CRAFT2, craft2: id => craft2(id), eatBest: () => eatBest(), SV, survTick: dt => survTick(dt), dash: () => dash(), PRESETS, presetCells: p => presetCells(p), setBuildSel: v => { buildSel = v; }, FURN_CODE: id => FURN_CODE(id), worldRemove: () => worldRemove() });
 Object.defineProperties(window.__game, { bRot: { get: () => bRot, set: v => { bRot = v; } }, buildSel: { get: () => buildSel } });
+
+/* ===== 마을을 월드 안으로 합치기 (2026-11-29 사용자: 맵 넘어갈 때 이상함 → 진행) =====
+   예전: 마을은 따로 된 장면(scene "out")이라 경계를 넘을 때 카메라·조명·버튼·사람이 바뀌었어요.
+   이제: 마을 장면에 들어가지 않고 늘 넓은 세상(월드) 안에 있어요. 마을의 기존 코드(과일나무·꽃·연못 낚시·곤충·화석·상점·동굴·주민)는
+   그대로 두고, 월드에서 '마을 좌표계'로 잠깐 바꿔서(inVilFrame) 실행해요. 마을 지형·건물은 원래도 월드 위치에 그려지고 있었어요.
+   집 안(scene "home")은 그대로예요(문으로 걸어 들어가는 실내). */
+const VMERGE = true;
+const inVreg = (x, y) => { const V = WORLD && WORLD.vreg; return !!V && x >= V.x && x < V.x + W && y >= V.y && y < V.y + H; };
+// 마을 좌표계에서 fn 실행: 플레이어 좌표를 마을 기준으로, scene을 "out"으로 잠깐 바꿨다가 돌려놓아요.
+// fn이 장면을 바꾸면(동굴 입장 등) 되돌리지 않아요.
+function inVilFrame(fn) {
+  const V = WORLD.vreg, ox = V.x * T, oy = V.y * T, P = player, sc = scene, sd = dun;
+  P.x -= ox; P.y -= oy; scene = "out"; dun = null;
+  try { return fn(); }
+  finally { if (scene === "out") { scene = sc; dun = sd; P.x += ox; P.y += oy; } }
+}
+// 마을 칸이 막혀 있는지(연못·건물·나무·바위) — 장면과 상관없이
+const vilSolid = (x, y) => terrain[y][x] === "w" || inRect(HOUSE, x, y) || inRect(SHOP, x, y) || inRect(CAVE, x, y) || !!treeAt(x, y) || !!rockAt(x, y);
+{ const ws = wsolid; wsolid = function (x, y) { if (VMERGE && inVreg(x, y)) return vilSolid(x - WORLD.vreg.x, y - WORLD.vreg.y); return ws.call(this, x, y); }; }
+const inWorld = () => scene === "dun" && dun && dun.kind === "world";
+function vilFacing() { if (!VMERGE || !inWorld() || !WORLD || !WORLD.vreg) return false; const P = player; return inVreg(Math.floor((P.x + P.dx * 26) / T), Math.floor((P.y + 8 + P.dy * 26) / T)); }
+// 월드 행동: 마을 쪽을 바라보면 마을 행동(도구 자동). 몬스터가 가까우면 공격이 먼저
+{ const wa = worldAct; worldAct = function () {
+  if (!fishing && !buildSel && vilFacing() && !dun.mons.some(m => !(m.wild && !m.hostile) && Math.hypot(m.x - player.x, m.y - player.y) < 72)) { inVilFrame(() => act()); if (fishing && inWorld() && !fishing.wv) { fishing.tx += WORLD.vreg.x; fishing.ty += WORLD.vreg.y; fishing.wv = 1; } return true; }   // 마을 연못 낚시는 월드 낚시로 이어서 처리
+  return wa.call(this); }; }
+// 마을 안에는 건설 금지
+{ const bp = buildPlace; buildPlace = function (tx, ty) { if (inVreg(tx, ty)) return say("마을 안에는 지을 수 없어요.", 1400); return bp.call(this, tx, ty); }; }
+// 마을 장면으로 들어가는 모든 길(시작·동굴에서 나오기·포털)은 바로 월드로
+function vilToWorld() { if (VMERGE && scene === "out" && started) { getWorld(); seamToWorld(); } }
+/* 그리기: 마을 주민·동물·나무·꽃·곤충을 마을 좌표계로 그리고, 이름표는 월드 좌표로 옮겨요 */
+function drawVillageEntsW() {
+  if (!VMERGE || !inWorld()) return drawVillageEnts(false);
+  const n0 = labels.length, P = player, V = WORLD.vreg, near = Math.abs(P.x / T - (V.x + W / 2)) < W && Math.abs((P.y + 8) / T - (V.y + H / 2)) < H;
+  inVilFrame(() => { drawVillageEnts(near); if (near) { labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); } });
+  for (let i = n0; i < labels.length; i++) { labels[i].x += V.x; labels[i].z += V.y; }
+}
+// 데스크톱: 5 = 묘목 심기(마을 땅을 바라볼 때)
+addEventListener("keydown", e => { if (e.code === "Digit5" && !e.repeat && started && !modal && !buildSel && vilFacing()) { e.stopImmediatePropagation(); if (!(S.inv.sapling > 0)) return say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); } }, true);
+Object.assign(window.__game, { inVreg, vilFacing, inVilFrame: f => inVilFrame(f), villageTick: dt => villageTick(dt) });
 
 </script>
 </body>

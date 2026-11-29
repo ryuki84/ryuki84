@@ -29,8 +29,8 @@ const D = open.OUT + '/';
     const g = window.__game, W = g.WORLD, sl = ms => new Promise(r => setTimeout(r, ms)); const po = W.pois.find(p => p.type === 'portal');
     g.player.x = (po.x + .5) * 32; g.player.y = (po.y + .5) * 32 + 18; g.player.dx = 0; g.player.dy = -1; g.dun.mons.length = 0; g.worldAct();
   });
-  await p.waitForFunction(() => window.__game.scene() === 'out', null, { timeout: 120000 }).catch(() => {});
-  r.portal = await p.evaluate(() => ({ scene: window.__game.scene() }));
+  await p.waitForFunction(() => { const g = window.__game, P = g.player; return g.scene() === 'dun' && g.inVreg(Math.floor(P.x / 32), Math.floor((P.y + 8) / 32)); }, null, { timeout: 120000 }).catch(() => {});   // 마을은 월드 안이라 포털로 오면 마을 자리(월드)
+  r.portal = await p.evaluate(() => { const g = window.__game, P = g.player; return { scene: g.scene(), inV: g.inVreg(Math.floor(P.x / 32), Math.floor((P.y + 8) / 32)) }; });
   // 저장/불러오기: 편집 내용이 유지되는지
   r.save = await p.evaluate(() => { const raw = localStorage.getItem('pokgeun-sandbox'); const o = JSON.parse(raw); return { edits: Object.keys(o.wedits || {}).length, wp: Object.keys(o.wp || {}).length, disc: (o.disc || '').length, bytes: raw.length }; });
   await p.screenshot({ timeout: 180000, path: D + 'w_after.png' });

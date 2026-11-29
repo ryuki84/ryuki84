@@ -26,7 +26,7 @@ function presetCells(p) {   // [{x,y,c}] 월드 칸
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = PCELL[p.rows[j][i]]; if (!c) continue; const a = i - Math.floor(w / 2), bb = h - 1 - j; out.push({ x: ftx + r[0] * a + f[0] * bb, y: fty + r[1] * a + f[1] * bb, c }); }
   return out;
 }
-const cellFree = (x, y) => x > 0 && y > 0 && x < WN - 1 && y < WN - 1 && wb(x, y) !== 0 && wc(x, y) === 0 && !inTown(x, y) && !dun.mons.some(m => Math.floor(m.x / T) === x && Math.floor((m.y + 8) / T) === y);
+const cellFree = (x, y) => !inVreg(x, y) && x > 0 && y > 0 && x < WN - 1 && y < WN - 1 && wb(x, y) !== 0 && wc(x, y) === 0 && !inTown(x, y) && !dun.mons.some(m => Math.floor(m.x / T) === x && Math.floor((m.y + 8) / T) === y);
 function placePreset(p) {
   const cs = presetCells(p), bad = cs.filter(q => !cellFree(q.x, q.y));
   if (bad.length) return say(`🚧 ${bad.length}칸이 막혀 있어요(나무·바위·물·마을). 빨간 칸을 치우거나 🔄로 방향을 바꿔 보세요.`, 2600);

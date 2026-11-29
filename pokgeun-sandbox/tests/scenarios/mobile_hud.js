@@ -23,6 +23,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   r.villageArea = await until(() => __game.AREA.cur === '🏘️ 포근 마을', null, 20000);
   // 월드: 나무를 바라보면 행동 버튼이 '나무 베기'로 바뀌어요
   await p.evaluate(() => __game.enterWorld()); await until(() => __game.scene() === 'dun' && __game.dun.kind === 'world');
+  await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player; P.x = (W.spawn.x + .5) * 32; P.y = (W.spawn.y + 4.5) * 32; });
   r.tree = await p.evaluate(() => { const g = __game, P = g.player, tx = Math.floor(P.x / 32), ty = Math.floor((P.y + 8) / 32); g.dun.mons.length = 0; g.setCell(tx, ty - 1, 1, false); P.dx = 0; P.dy = -1; return true; });
   r.ctxTree = await until(() => /나무 베기/.test(document.getElementById('actx').textContent) && document.getElementById('abtn').textContent.includes('🪓'), null, 20000);
   r.sameName = await until(() => __game.AREA.cur === '🏘️ 포근 마을', null, 20000);   // 광장도 같은 '포근 마을'이라 경계를 넘어도 이름이 바뀌지 않아요

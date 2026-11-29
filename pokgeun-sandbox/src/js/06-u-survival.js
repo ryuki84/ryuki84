@@ -40,7 +40,7 @@ function nearFire(r = 3) {
 /* 매 프레임 */
 function survTick(dt) {
   if (!started || modal || resetting) return;
-  const P = player, out = scene === "dun", lowF = S.surv.food < 30, zero = S.surv.food <= 0;
+  const P = player, wpx = Math.floor(P.x / T), wpy = Math.floor((P.y + 8) / T), out = scene === "dun" && !(dun && dun.kind === "world" && (inVreg(wpx, wpy) || inTown(wpx, wpy))), lowF = S.surv.food < 30, zero = S.surv.food <= 0;
   S.surv.food = Math.max(0, S.surv.food - dt / (out ? 30 : 90));
   if ((SV.actT += dt) > .6) P.sta = Math.min(100, P.sta + dt * 14 * (zero ? .3 : lowF ? .5 : 1));
   if (lowF && !SV.low) { SV.low = true; say("🍙 배가 고파요. 먹으면(🍙 · T) 스태미나가 다시 잘 차올라요.", 3000); }

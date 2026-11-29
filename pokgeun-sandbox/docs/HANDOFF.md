@@ -43,6 +43,12 @@
 - 칸 코드: 22 작업대, 40~(40+가구 수) 밖에 놓은 가구. 서버 `ALLOWED`에도 넣어야 멀티에서 보여요.
 - 기존 함수는 덮어쓰지 않고 감싸서(`attack`·`dash`·`sleepAt`·`buildPlace`·`worldRemove`·`worldCursor`·`bodyCraft`·`bodyBuild`) 확장했어요. 파일 이름 순서가 곧 실행 순서라 앞 파일의 상수를 쓰려면 이름이 뒤에 와야 해요(예: `06-u-survival`은 `06-tools-craft` 뒤).
 
+## 마을은 월드 안 (2026-11-29)
+- `src/js/30-village-merge.js`: 게임은 시작부터 월드(scene "dun", kind world)예요. 마을 장면 "out"으로 가는 길(시작·동굴에서 나오기·포털)은 `vilToWorld()`가 바로 월드로 바꿔요.
+- 마을 기존 코드는 `inVilFrame(fn)` 안에서 돌아요: 플레이어 좌표를 마을 기준으로, scene을 "out"으로 잠깐 바꿨다 되돌려요(fn이 장면을 바꾸면 되돌리지 않음). 마을 시뮬레이션은 `villageTick(dt)`(09-update.js)
+- 마을 주민·동물·나무의 좌표는 **마을 기준(로컬)**이에요. 월드 좌표 = 로컬 + `WORLD.vreg * T`.
+- 마을 칸 충돌은 `wsolid` 감싸기 → `vilSolid`. `inVreg(x,y)`로 마을 칸인지 확인. 집 안(scene "home")은 그대로 실내 장면.
+
 ## 꼭 지킬 것 (기존 게임에서 이어짐)
 - `src/js/00-boot.js`의 `GLTFLoader` `data:`→`blob:` 보정은 지우지 않기(아티팩트에서 모델 전부 실패)
 - 전체 회귀 중 `src/`·`index.html` 수정 금지, 테스트는 "상태가 바뀔 때까지 기다리기"로 작성

@@ -9,9 +9,10 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   r.loaded = await until(() => __game.curPE && __game.curPE.cbk, null, 240000);
   r.parts0 = await parts();
   await p.evaluate(() => { __game.setClock(13); __game.setYaw(0); });
-  r.idle = await until(() => __game.curPE.base === 'Unarmed_Idle', null, 60000);
+  r.idle = await until(() => /Idle/.test(__game.curPE.base || ''), null, 60000);
   await p.keyboard.down('ArrowUp'); r.run = await until(() => __game.curPE.base === 'Running_A', null, 60000); await p.keyboard.up('ArrowUp');
   await p.evaluate(() => __game.enterWorld()); await until(() => __game.scene() === 'dun' && __game.dun.kind === 'world');
+  await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player; P.x = (W.spawn.x + .5) * 32; P.y = (W.spawn.y + 4.5) * 32; });   // 마을 밖 광장(마을 안에서는 행동 버튼이 마을 행동)
   r.armed = await until(() => __game.curPE.cbk && __game.curPE.armed, null, 60000);
   r.weapon = await p.evaluate(() => { let n = 0; __game.curPE.root.traverse(o => { if (o.name === 'handslotr') n = o.children.length; }); return n; });
   await p.evaluate(() => { __game.dun.mons.length = 0; __game.player.atkCd = 0; __game.attack(); });

@@ -6,9 +6,10 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.keyboard.press('Space');
   await until(() => __game.MONM.ready && __game.KAY.ready, null, 180000);
   const r = {};
-  await p.evaluate(() => { const g = __game, P = g.player; g.setClock(13); g.setYaw(0);
-    g.critters.forEach((c, i) => { c.x = P.x + (i - 2) * 50; c.y = P.y - 30; });
-    (function hold() { g.villagers.forEach((v, i) => { v.vx = v.vy = 0; v.t = 99; v.x = P.x + (i - 2.5) * 44; v.y = P.y - 80; }); requestAnimationFrame(hold); })(); });
+  await p.evaluate(() => { const g = __game, P = g.player, V = g.WORLD.vreg; g.setClock(13); g.setYaw(0); P.x = (V.x + 12.5) * 32; P.y = (V.y + 13.5) * 32;   // 마을(월드 안) 한가운데. 주민·동물 좌표는 마을 기준
+    const lx = () => P.x - V.x * 32, ly = () => P.y - V.y * 32;
+    g.critters.forEach((c, i) => { c.x = lx() + (i - 1) * 50; c.y = ly() - 30; });
+    (function hold() { g.villagers.forEach((v, i) => { v.vx = v.vy = 0; v.t = 99; v.x = lx() + (i - 1.5) * 44; v.y = ly() - 80; }); requestAnimationFrame(hold); })(); });
   r.models = await until(() => __game.villagers.length === 4 && __game.villagers.every(v => { const e = __game.ENT.get(v); return e && e.cbk; }));
   await until(() => __game.villagers.every(v => { const e = __game.ENT.get(v); return e && e.base === 'Unarmed_Idle'; }), null, 60000);
   r.list = await p.evaluate(() => __game.villagers.map(v => { const e = __game.ENT.get(v), parts = []; e && e.root.traverse(o => o.isMesh && parts.push(o.name)); return { n: v.name, job: v.job, cbk: !!(e && e.cbk), st: e && e.base, sig: parts.filter(n => /_(Head|Body|Hat|Helmet|Cape)$/.test(n)).sort().join('+') }; }));

@@ -26,9 +26,9 @@ function ctxWorld() {
 }
 /* 마을(휴대폰): 도구 줄 없이 앞에 있는 것에 맞는 도구를 자동으로(나무·꽃 손 · 물 낚싯대 · 곤충 잠자리채 · 빈 땅 삽) */
 function autoTool() { const { px, py, tx, ty } = target(), t = terrain[ty]?.[tx]; if (bugs.some(b => Math.hypot(b.x - px, b.y - py) < 40)) return 1; if (treeAt(tx, ty) || flowerAt(tx, ty) || rockAt(tx, ty)) return 0; if (t === "w") return 2; if ((t === "g" || t === "s") && !solidTile(tx, ty)) return 3; return 0; }
-const AUTO_T = () => M2 && scene === "out" && !fishing;
+const AUTO_T = () => scene === "out" && !fishing;   // 마을이 월드에 합쳐져서 모든 기기에서 자동
 { const a0 = act; act = function (...a) { if (AUTO_T()) player.tool = autoTool(); return a0.apply(this, a); }; }
-{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") return ctxWorld(); if (started && !modal && AUTO_T()) { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; } return base(); }; }
+{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") { if (!buildSel && !fishing && vilFacing() && !dun.mons.some(m => !(m.wild && !m.hostile) && Math.hypot(m.x - player.x, m.y - player.y) < 72)) return inVilFrame(() => { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; }); return ctxWorld(); } if (started && !modal && AUTO_T()) { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; } return base(); }; }
 
 /* ---- 상태 카드 ---- */
 const HST = document.createElement("div"); HST.id = "hst"; $("stage").appendChild(HST);
@@ -55,7 +55,7 @@ const SUBS = {
   home: [["✋", "집기", "KeyX"]],
   dun: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
-  world: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
+  world: [["🍙", "먹기", "eat"], ["🌱", "심기", "plant"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
   more: [["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   building: [["🔄", "돌리기", "rot"], ["🗑️", "철거", "KeyX"], ["✅", "건설 끝", "KeyB"]],
 };
@@ -71,7 +71,7 @@ function renderSubs() {
 ACT.addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || !started) return; e.preventDefault(); sfx("ui");
   if (b.dataset.k) { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("down"); press(b.dataset.k); const up = () => { b.classList.remove("down"); release(b.dataset.k); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); return; }
-  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else { player.tool = 4; act(); player.tool = 0; } } else if (a === "rot") { bRot = (bRot + 1) % 4; }
+  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
 });
 function renderAct() {
   const h = started && !modal ? ctxHint() : "", ab = $("abtn"), x = $("actx");
@@ -92,6 +92,7 @@ const BAN = document.createElement("div"); BAN.id = "banner"; BAN.hidden = true;
 const AREA = { cur: "", cand: "", t: 0, hideT: 0 };
 function areaName() {
   if (scene === "out") return "🏘️ 포근 마을"; if (scene === "home") return "🏠 내 집";
+  if (scene === "dun" && dun && dun.kind === "world" && inVreg(Math.floor(player.x / T), Math.floor((player.y + 8) / T))) return "🏘️ 포근 마을";
   if (scene !== "dun" || !dun) return "";
   if (dun.kind === "world") { const px = Math.floor(player.x / T), py = Math.floor((player.y + 8) / T), tw = inTown(px, py); if (tw) return "🏘️ " + tw.name; const b = wb(px, py); return b === 9 ? AREA.cur || REGN[9] : REGN[b] || ""; }
   if (dun.kind === "wild") return "🌿 야생 지대"; if (dun.arena) return "🏟️ 아레나";

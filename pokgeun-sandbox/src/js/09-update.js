@@ -3,6 +3,7 @@ function update(dt) {
   vtime += dt;
   clock = (clock + dt / 3600 * (fast ? 180 : 1)) % 24;
   if (!started || modal) return;
+  vilToWorld();   // 마을은 월드 안에 합쳐져 있어요
   // 이동
   let ix = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
   let iy = (keys.has("ArrowDown") || keys.has("KeyS") ? 1 : 0) - (keys.has("ArrowUp") || keys.has("KeyW") ? 1 : 0);
@@ -22,21 +23,18 @@ function update(dt) {
   if (WORLD && WORLD.vreg && started) {   // 한 맵: 지역 경계를 걸어서 넘으면 바로 이어짐
     const ftx = Math.floor(player.x / T), fty = Math.floor((player.y + 8) / T);
     if (scene === "out" && (ftx < 0 || fty < 0 || ftx >= W || fty >= H)) seamToWorld();
-    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
+    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (!VMERGE && ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
   }
-  if (scene === "dun") { updateDun(dt); return; }
+  if (scene === "dun") { updateDun(dt); if (VMERGE && dun && dun.kind === "world" && WORLD && WORLD.vreg) inVilFrame(() => villageTick(dt)); return; }
   if (scene === "home") { if (Math.floor((player.y + 8) / T) >= RH) leaveHome(); return; }
+  villageTick(dt);
+  if ((saveT += dt) > 10) { saveT = 0; save(); }
+}
+/* 마을 시뮬레이션(과일·꽃·동물·주민·곤충·바닥 아이템). 월드에서는 30-village-merge.js의 inVilFrame 안에서 돌아요 */
+function villageTick(dt) {
   // 바닥 아이템 줍기
   const ptx = Math.floor(player.x / T), pty = Math.floor((player.y + 8) / T);
   for (let i = ground.length - 1; i >= 0; i--) if (ground[i].x === ptx && ground[i].y === pty && add(ground[i].k)) { ground.splice(i, 1); sfx("pick"); }
-  // 낚시
-  if (fishing) {
-    fishing.t -= dt;
-    if (fishing.t <= 0) {
-      if (fishing.state === "wait") { fishing.state = "bite"; fishing.t = .9; sfx("ui"); }
-      else { say("놓쳤어요…"); fishing = null; }
-    }
-  }
   // 나무 성장
   for (const t of trees) {
     t.age += dt;
@@ -68,5 +66,4 @@ function update(dt) {
     if (nx < 0 || ny < 0 || nx > VW || ny > VH || terrain[ny / T | 0]?.[nx / T | 0] === "w") b.a += Math.PI; else { b.x = nx; b.y = ny; }
     if (b.life <= 0 || (b.id === "butterfly" ? !day : !night)) bugs.splice(i, 1);
   }
-  if ((saveT += dt) > 10) { saveT = 0; save(); }
 }

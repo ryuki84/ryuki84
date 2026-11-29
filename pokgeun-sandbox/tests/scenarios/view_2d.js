@@ -7,7 +7,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   const r = {};
   r.on = await until(() => __game.v2on && __game.v2on(), null, 180000);
   r.cvHidden = await p.evaluate(() => document.getElementById('c').style.visibility === 'hidden');
-  await p.evaluate(() => { const g = __game, P = g.player; g.setClock(13); g.villagers.forEach((v, i) => { v.x = P.x + (i - 1.5) * 40; v.y = P.y - 64; }); });
+  await until(() => __game.WORLD && __game.scene() === 'dun', null, 60000); await p.evaluate(() => { const g = __game, P = g.player, V = g.WORLD.vreg; g.setClock(13); g.villagers.forEach((v, i) => { v.x = P.x - V.x * 32 + (i - 1.5) * 40; v.y = P.y - V.y * 32 - 64; }); });   // 마을은 월드 안(주민 좌표는 마을 기준)
   await p.waitForTimeout(1500); await p.screenshot({ timeout: 180000, path: D + 'v2d_village.png' });
   // 걷기
   const x0 = await p.evaluate(() => __game.player.x); await p.keyboard.down('ArrowRight'); await until(() => true); await p.waitForTimeout(1200); await p.keyboard.up('ArrowRight');

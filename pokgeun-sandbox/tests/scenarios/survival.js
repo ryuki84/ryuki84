@@ -6,6 +6,7 @@ const open = require('../lib/harness');
   await p.keyboard.press('Space'); await until(() => __game.WORLD, null, 180000);
   const r = {};
   r.start = await p.evaluate(() => __game.S.surv.food);
+  await until(() => __game.scene() === 'dun', null, 60000);
   r.village = await p.evaluate(() => { const g = __game; g.S.surv.food = 80; g.survTick(.1); for (let i = 0; i < 300; i++) g.survTick(.1); return +(80 - g.S.surv.food).toFixed(2); });   // 30초
   await p.evaluate(() => { __game.setClock(13); __game.enterWorld(); }); await until(() => __game.scene() === 'dun' && __game.dun.kind === 'world');
   await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player, x = W.spawn.x + 40, y = W.spawn.y - 60; P.x = (x + .5) * 32; P.y = (y + .5) * 32 - 8; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) g.setCell(x + i, y + j, 0, false); g.dun.mons.length = 0; });

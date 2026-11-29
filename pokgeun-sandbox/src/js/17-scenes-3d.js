@@ -137,7 +137,7 @@ function drawDun() {
   if (!world && !dun.g3) buildDun();
   showScene("dun"); setEnv(wild ? "wild" : "dun");
   const D = (wild ? 21 : 19) / (Z > 1 ? 1.55 : 1), pz = (P.y + 8) / T, dk = darkness(), fr = vtime;
-  if (world) { drawWorldTerrain(); if (SEAM()) { drawVillageEnts(false); drawHomeEnts(false); } } else {
+  if (world) { drawWorldTerrain(); if (SEAM()) { drawVillageEntsW(); drawHomeEnts(false); } } else {
   G.dyn.children.forEach(c => { if (c.name === "dun3") c.visible = c === dun.g3; });
   if (dun.terr.userData.water) dun.terr.userData.water.position.y = Math.sin(vtime * 1.6) * .02;
   if (wild) for (const n of dun.nodes) { const on = dun.map[n.y][n.x] === n.c; n.m.visible = on; if (on) { const w = dun.wob && dun.wob.t > 0 && dun.wob.x === n.x && dun.wob.y === n.y; n.m.position.x = n.x + .5 + (w ? Math.sin(vtime * 50) * .06 : 0); } }
