@@ -157,6 +157,11 @@
   #help .hcards div { background:rgba(255,255,255,.6); border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; gap:3px; }
   #help .hcards b { font-size:14px; } #help .hcards span { font-size:12px; line-height:1.55; }
   #help .goals { font-size:12px; opacity:.85; }
+  #touchhelp { font-size:13px; line-height:1.7; background:rgba(255,255,255,.55); border-radius:12px; padding:8px 12px; margin:8px 0; }
+  body.touchy #help .hcards { display:none; } body.touchy #touchhelp { display:block !important; }
+  #guide { position:absolute; left:12px; top:122px; z-index:7; max-width:240px; background:rgba(255,248,230,.93); border:2px solid #f2c46a; border-radius:12px; padding:6px 10px; font-size:12px; line-height:1.45; box-shadow:0 2px 8px rgba(0,0,0,.18); cursor:pointer; }
+  #guide b { font-size:12.5px; } #guide .gh { opacity:.8; font-size:11px; } #guide.min .gh, #guide.min .gp { display:none; }
+  @media (max-width:760px), (pointer:coarse) { #guide { left:8px; top:calc(94px + env(safe-area-inset-top)); max-width:200px; font-size:11px; padding:5px 8px; } }
   #gfxinfo { font-size:11px; opacity:.8; margin:4px 0 8px; } #gfxinfo button { font-size:11px; padding:3px 8px; margin-left:6px; }
   #help .news { font-size:12px; background:#fff1c9; border:2px solid #f2c46a; border-radius:10px; padding:6px 10px; margin:8px 0; line-height:1.5; }
   #joy { width:128px; height:128px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,.18)); border:2px solid rgba(74,59,42,.25); position:relative; touch-action:none; flex:none; }
@@ -257,7 +262,7 @@
     #touch .acts > * { pointer-events:auto; }
     #touch .row2 { grid-template-columns:repeat(3,40px) !important; gap:5px !important; direction:rtl; }
     #touch .row2 button { width:40px; height:40px !important; font-size:16px !important; border-radius:50% !important; background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.6); box-shadow:0 2px 8px rgba(0,0,0,.2); direction:ltr; }
-    #touch .row2 button small { display:none !important; }
+    #touch .row2 button { flex-direction:column; line-height:1; } #touch .row2 button small { display:block !important; font-size:8px !important; line-height:1; margin-top:1px; opacity:.85; letter-spacing:-.3px; }   /* 아이콘만으로는 뜻을 알기 어려워 작은 이름표를 보여요 */
     #touch .big { width:68px !important; height:68px !important; font-size:22px !important; opacity:.95; }
     #gear, #shop { max-height:72vh !important; z-index:40 !important; }
     #help { max-height:86vh; }
@@ -287,6 +292,7 @@
   <div id="sty" class="pill" title="렌더링 스타일 비교 (눌러서 변경, 새로고침돼요)">🖌️</div>
   <div id="view" class="pill" title="시점 전환 (P)">🎥</div>
   <div id="cfgbtn" class="pill" title="설정">⚙️</div>
+  <div id="guide" hidden></div>
   <div id="cfg" hidden></div>
   <div id="dock"></div>
   <div id="menubtn" class="pill" title="메뉴">☰</div>
@@ -302,7 +308,8 @@
   <div id="shop" hidden></div>
   <div id="help">
     <h2>🌳 포근 마을에 오신 걸 환영해요</h2>
-    <p class="sub">동물 친구들과 살면서 숲을 탐험하고, 던전과 대마왕에 도전하는 3D 모험이에요.</p>
+    <p class="sub">공룡이 사는 원시 숲에서 채집하고, 집을 짓고, 농사·사냥·길들이기로 나만의 마을을 키우는 3D 모험이에요.</p>
+    <div id="touchhelp" hidden><b>🕹️ 왼쪽 조이스틱</b> 이동 · <b>Ⓐ</b> 행동(채집·대화·공격) · <b>동그란 버튼</b> 기술 · <b>☰</b> 메뉴(건설·제작·지도)<br><small>처음엔 화면 왼쪽의 🧭 목표를 따라가 보세요.</small></div>
     <div class="hcards">
       <div><b>🕹️ 이동</b><span>WASD · 방향키<br>📱 왼쪽 조이스틱</span></div>
       <div><b>🎥 카메라</b><span>마우스 드래그 · <kbd>,</kbd> <kbd>.</kbd><br><kbd>P</kbd> 시점 전환</span></div>
@@ -311,7 +318,7 @@
       <div><b>📋 메뉴</b><span>오른쪽 아이콘을 누르거나<br>단축키 (<kbd>H</kbd> 전체 보기)</span></div>
       <div><b>🧰 마을 도구</b><span><kbd>1</kbd>~<kbd>5</kbd> 손·채·낚싯대·삽·묘목</span></div>
     </div>
-    <p class="news">🆕 <b>최근 업데이트</b> · <b>그래픽을 원신풍 3D 하나로 맞췄어요</b>(나무·풀까지 같은 화풍) · 애니 캐릭터 6명 + 머리·옷 물들이기(🧑 외형) · 캐릭터가 늦게 바뀌던 문제 개선 · 새 마을 주민과 시바·여우</p>
+    <p class="news">🆕 <b>최근 업데이트</b> · <b>🧭 첫 목표 안내</b>(마을 밖→채집→모닥불→사냥→침대→밭→길들이기) · 휴대폰 화면·버튼 이름표·세로 화면 시야 개선 · 그래픽을 원신풍 3D로 통일 · 애니 캐릭터 6명</p>
     <p class="goals">🏪 상점에서 팔고 사기 · 🕳️ 던전 · 🌍 오픈월드(건설·채집·의뢰) · 🏟️ 아레나 · 👑 국왕의 의뢰로 대마왕 토벌</p>
     <p id="nickrow" hidden>🌐 닉네임 <input id="nick" maxlength="12" placeholder="모험가" style="font:inherit;padding:3px 8px;border:2px solid var(--ink);border-radius:8px;width:9em"></p>
     <p id="gfxinfo"></p>
@@ -1147,7 +1154,7 @@ function feed() {
   if (m.tp >= m.tame) {
     if (S.pets.length >= 4) { m.tp = m.tame - 1; return say("동료가 가득 찼어요 (최대 4). K 캐릭터창에서 확인하세요."); }
     sfx("tame"); burst(m.x, m.y - 10, 24, ["#f28cb0", "#fff3d6", "#ffd34d"], 110, .9, -30);
-    dun.mons.splice(dun.mons.indexOf(m), 1); S.pets.push({ idx: m.idx, lv: 1, xp: 0 });
+    dun.mons.splice(dun.mons.indexOf(m), 1); S.pets.push({ idx: m.idx, lv: 1, xp: 0 }); guideStat("tame");
     if (S.petA < 0) { S.petA = S.pets.length - 1; dun.pet = { x: m.x, y: m.y, cd: 0 }; }
     say(`🎉 ${m.e} ${obj(m.n)} 길들였어요! (K: 동료 관리 · G: 탈것)`, 3500); hud();
   }
@@ -1331,7 +1338,7 @@ $("reset").onclick = () => {
 };
 addEventListener("visibilitychange", () => { if (document.hidden) save(); });
 addEventListener("pagehide", save);
-function begin() { started = true; $("help").hidden = true; hud(); say("나무를 흔들고, 낚시하고, 곤충을 잡아 보세요!", 3500); setTimeout(idleToast, 4000); }
+function begin() { started = true; $("help").hidden = true; hud(); guideTick(); say("나무를 흔들고, 낚시하고, 곤충을 잡아 보세요!", 3500); setTimeout(idleToast, 4000); }
 $("start").onclick = () => {   // 애니 캐릭터가 아직 준비 중이면 잠깐 기다렸다가 시작(최대 12초)
   const vk = vrmKey(), ok = () => !vk || VIEW2D || (VRMS.cur && VRMS.cur.k === vk) || VRMS.failed[vk] || !R3;
   if (ok()) return begin(); const b = $("start"), t0 = performance.now(), txt = b.textContent; b.disabled = true; b.textContent = "✨ 캐릭터 준비 중…";
@@ -2528,7 +2535,7 @@ function finish(D, dim) {
   const tp = TPV(), f0 = tp ? 52 : 30, fov = cam.aspect >= 1.5 ? f0 : Math.min(f0 * 1.55, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   if (tp) {
     const P = player; if (P.mv && P.rawF && vtime - camManT > 1.2) { let d = Math.atan2(-P.dx, -P.dy) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.2) camYaw += clamp(d, -DT * 1.6, DT * 1.6); }
-    const px = P.x / T, pz = (P.y + 8) / T, R = 9.6 * camZoom, pt = .36 + (camZoom - 1) * .12, sy = Math.sin(camYaw), cy = Math.cos(camYaw);
+    const tall = cam.aspect < .9, px = P.x / T, pz = (P.y + 8) / T, R = 9.6 * camZoom * (tall ? 1.1 : 1), pt = .36 + (camZoom - 1) * .12 + (tall ? .2 : 0), sy = Math.sin(camYaw), cy = Math.cos(camYaw);   // 세로 화면(tall): 하늘 대신 주변 땅이 더 보이게 내려다봐요
     cam.position.set(px + sy * R * Math.cos(pt) + sh, 1.4 + R * Math.sin(pt) + sv, pz + cy * R * Math.cos(pt)); cam.lookAt(px - sy * 3, 1.15, pz - cy * 3);
   } else { D *= camZoom * 1.12; cam.position.set(camT.x + sh, D * (REAL ? .58 : .82) + sv, camT.z + D * (REAL ? .86 : .574)); cam.lookAt(camT.x + sh, 0, camT.z); }
   if (lookMode() && curPE) { const hp = curPE.g.position; if (innerWidth >= 700) { const ox = .95; cam.position.set(hp.x + ox, 1.5, hp.z + 6.2); cam.lookAt(hp.x + ox, .95, hp.z); } else { const fv = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * 1.5 / Math.max(.4, cam.aspect)) * 180 / Math.PI; if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(hp.x, 1.0, hp.z + 4.3); cam.lookAt(hp.x, -.5, hp.z); } if (vtime - lookManT > 2.5) lookYaw += DT * .5; curPE.g.rotation.y = lookYaw; }
@@ -3469,7 +3476,7 @@ function buildPlace(tx, ty) {
   if (SOLIDC[b.code] && ptx === tx && pty === ty) return say("서 있는 자리에는 지을 수 없어요.", 1400);
   if (SOLIDC[b.code] && dun.mons.some(m => Math.floor(m.x / T) === tx && Math.floor((m.y + 8) / T) === ty)) return say("몬스터가 있어요!", 1200);
   if (!canAfford(b.cost)) return say("재료가 부족해요. (I 키가 아니라 상단 주머니의 재료를 확인하세요)", 2000);
-  for (const k in b.cost) S.mat[k] -= b.cost[k]; setCell(tx, ty, b.code, false); sfx("place"); burst((tx + .5) * T, (ty + .5) * T, 8, ["#d9b07c", "#fff"], 60, .4, 160, .5); hud(); save();
+  for (const k in b.cost) S.mat[k] -= b.cost[k]; setCell(tx, ty, b.code, false); guideStat("b_" + b.id); sfx("place"); burst((tx + .5) * T, (ty + .5) * T, 8, ["#d9b07c", "#fff"], 60, .4, 160, .5); hud(); save();
 }
 function worldRemove() {
   const P = player, tx = Math.floor((P.x + P.dx * 26) / T), ty = Math.floor((P.y + 8 + P.dy * 26) / T), c = wc(tx, ty);
@@ -3493,8 +3500,30 @@ function genOffers() {
   if (ri(2)) o.push(mk("disc", 2, "새 이동석 2곳 발견하기", { bells: 300, xp: 150, gear: true })); else o.push(mk("lair", 1, "몬스터 소굴 1곳 소탕하기", { bells: 600, xp: 300, gear: true }));
   return o;
 }
+/* ----- 🧭 첫 목표(듀랑고식 첫 30분 안내) — 단계마다 보상, 화면 왼쪽 작은 카드 ----- */
+const GUIDE = [
+  { t: "🌍 마을 밖으로 나가기", h: "마을 왼쪽 끝 출구(빨간 문)로 걸어가요", ok: () => scene === "dun" && dun && dun.kind === "world", r: 20 },
+  { t: "🪵 나무 3개 모으기", h: "나무 앞에서 Ⓐ(Space)를 여러 번 눌러요", n: g => g.wood || 0, need: 3, r: 30 },
+  { t: "🪨 돌 2개 모으기", h: "회색 바위 앞에서 Ⓐ", n: g => g.stone || 0, need: 2, r: 30 },
+  { t: "🔥 모닥불 짓기", h: "☰ 메뉴 → 🏗️ 건설 → 🔥 모닥불 → 땅을 눌러요(나무 3·돌 2)", n: g => g.b_fire || 0, need: 1, r: 60 },
+  { t: "🦖 공룡 사냥으로 고기 얻기", h: "들판의 공룡을 공격해요. 체력이 낮으면 🧪 물약!", n: g => g.meat || 0, need: 1, r: 60 },
+  { t: "🌿 섬유 4·🧶 가죽 3 모으기", h: "덤불에서 섬유, 공룡에게서 가죽을 얻어요", n: g => Math.min(4, g.fiber || 0) + Math.min(3, g.hide || 0), need: 7, r: 60 },
+  { t: "🛏️ 침대 짓기 (리스폰 지점)", h: "☰ → 🏗️ 건설 → 🛏️ 침대. 쓰러지면 여기서 깨어나요", n: g => g.b_bed || 0, need: 1, r: 100 },
+  { t: "🌱 밭 일구기", h: "☰ → 🏗️ 건설 → 🌱 밭(섬유 2). 열매를 심어 길러요", n: g => g.b_farm || 0, need: 1, r: 60 },
+  { t: "🐾 공룡 길들이기", h: "얌전한 공룡에게 🍖 먹이(V)를 여러 번 줘요", n: g => g.tame || 0, need: 1, r: 150 },
+];
+function guideStat(k, n = 1) { const G = S.guide ||= { i: 0, g: {}, min: false }; if (G.done) return; G.g[k] = (G.g[k] || 0) + n; guideTick(); }
+function guideTick() {
+  const G = S.guide ||= { i: 0, g: {}, min: false }, el = $("guide"); if (!el) return;
+  if (!started || G.done || G.off) { el.hidden = true; return; }
+  const st = GUIDE[G.i]; if (!st) { G.done = true; el.hidden = true; return; }
+  const have = st.ok ? (st.ok() ? 1 : 0) : Math.min(st.need, st.n(G.g)), need = st.ok ? 1 : st.need;
+  if (have >= need) { S.bells += st.r; gainXp(Math.round(st.r / 2)); sfx("gear"); say(`🧭 목표 달성! ${st.t} — 🔔 ${st.r}벨`, 2600); G.i++; G.g = {}; hud(); save(); if (G.i >= GUIDE.length) { G.done = true; say("🎉 첫 목표를 모두 마쳤어요! 이제 마음대로 세상을 넓혀 보세요 (J 의뢰 · L 왕국)", 5000); el.hidden = true; return; } return guideTick(); }
+  el.hidden = !!modal; el.className = G.min ? "min" : "";
+  el.innerHTML = `<b>🧭 ${G.i + 1}/${GUIDE.length} ${st.t}</b>${need > 1 ? ` <span class="gp">(${have}/${need})</span>` : ""}<div class="gh">💡 ${st.h}</div>`;
+}
 function qEvent(type, a, n = 1) {
-  sEvent(type, a, n); let ch = false;
+  sEvent(type, a, n); if (type === "mat") guideStat(a, n); let ch = false;
   for (const q of S.quests) {
     if (q.have >= q.need) continue; let ok = false;
     if (q.type === "kill" && type === "kill") ok = true; else if (q.type === "dino" && type === "kill" && a && a.wild) ok = true; else if (q.type === "disc" && type === "disc") ok = true;
@@ -4021,6 +4050,9 @@ function ctxHint() {
   return "";
 }
 const TOUCHY = matchMedia("(pointer:coarse)").matches;
+if (TOUCHY) document.body.classList.add("touchy");
+$("guide").onclick = () => { const G = S.guide ||= { i: 0, g: {} }; G.min = !G.min; guideTick(); save(); };   // 눌러서 접기·펴기
+setInterval(guideTick, 1000);
 function updHint() { const h = ctxHint(), el = $("hint"); el.hidden = !h; if (h) el.innerHTML = `<kbd>${TOUCHY ? "A" : "Space"}</kbd> ${h}`; renderDock(); }
 /* 스킬 바: 아이콘 · 단축키 · 쿨다운 */
 function renderBar() {
@@ -4101,7 +4133,7 @@ for (const id of ["gear", "shop"]) { const el = $(id); let y0 = null;
   const up = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; el.style.transform = ""; if (dy > 70 && !(id === "gear" && gearTab === "perk")) closeShop(); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); }
 renderDock();
-window.__game = { get VRMPRE() { return VRMPRE; }, RSTYLE, get V2() { return V2; }, VIEW2D, v2on, critters, get VRMV() { return VRMV; }, get NAT() { return NAT; }, get R3() { return R3; }, get VRMS() { return VRMS; }, spawnNearV: () => spawnNear(), VILM, get hitStop() { return hitStop; }, get MONM() { return MONM; }, ENT, MON_WIND, ELITE, eliteify, eliteAI, saveApi: { save, exportSave, importSave, listBackups, restoreBackup, backupNow, SAVE, SAVE_VER },  get DINOM() { return DINOM; }, wsolid, bioBase,  equipBag, unequip, homeTileAt, openShop, enterHome: () => enterHome(), get furnSel() { return furnSel; }, ctxHint, renderBar,  get sun() { return sun; }, get GRD() { return GRD; }, get S3() { return S3; }, setYaw: v => { camYaw = v; camManT = vtime + 999; }, get MAN() { return MAN; }, get KAY() { return KAY; }, get curPE() { return curPE; }, pAnim, WX, setWeather: t => { WX.type = t; WX.t = 9999; }, startArena, arenaTick, startWave, gemGain, choosePerk, finishArena, openPerk, autoFight, idleStored, dailyTouch, genArena, mkMonT, get PERKS() { return PERKS; }, get ARES() { return ARES; }, sEvent, storyReady, reportStory, openKing, nearKing, demonAI, finalizeDemon, enterDemon, onDemonDefeat, mkDemon, damageP, addFame, get STORY() { return STORY; }, NET, spawnNear, worldTick, killMon, setBuild: i => { buildSel = i == null ? null : BUILD[i]; }, farmAct, winteract, genOffers, turnIn, warpTo, worldAct, enterWorld, getWorld, get WORLD() { return WORLD; }, get dun() { return dun; }, wc, wb, setClock: v => { clock = v; }, fireball, feed, toggleMount, craft, togglePanel, enterDungeon, get dun() { return dun; }, pstats, genGear, attack, scene: () => scene, furnSelSet: v => { furnSel = v; renderFurn(); }, player, trees, S, keys, act, get fishing() { return fishing; }, bugs, villagers }; // 디버그/테스트용
+window.__game = { matAdd, GUIDE, guideTick, guideStat, get VRMPRE() { return VRMPRE; }, RSTYLE, get V2() { return V2; }, VIEW2D, v2on, critters, get VRMV() { return VRMV; }, get NAT() { return NAT; }, get R3() { return R3; }, get VRMS() { return VRMS; }, spawnNearV: () => spawnNear(), VILM, get hitStop() { return hitStop; }, get MONM() { return MONM; }, ENT, MON_WIND, ELITE, eliteify, eliteAI, saveApi: { save, exportSave, importSave, listBackups, restoreBackup, backupNow, SAVE, SAVE_VER },  get DINOM() { return DINOM; }, wsolid, bioBase,  equipBag, unequip, homeTileAt, openShop, enterHome: () => enterHome(), get furnSel() { return furnSel; }, ctxHint, renderBar,  get sun() { return sun; }, get GRD() { return GRD; }, get S3() { return S3; }, setYaw: v => { camYaw = v; camManT = vtime + 999; }, get MAN() { return MAN; }, get KAY() { return KAY; }, get curPE() { return curPE; }, pAnim, WX, setWeather: t => { WX.type = t; WX.t = 9999; }, startArena, arenaTick, startWave, gemGain, choosePerk, finishArena, openPerk, autoFight, idleStored, dailyTouch, genArena, mkMonT, get PERKS() { return PERKS; }, get ARES() { return ARES; }, sEvent, storyReady, reportStory, openKing, nearKing, demonAI, finalizeDemon, enterDemon, onDemonDefeat, mkDemon, damageP, addFame, get STORY() { return STORY; }, NET, spawnNear, worldTick, killMon, setBuild: i => { buildSel = i == null ? null : BUILD[i]; }, farmAct, winteract, genOffers, turnIn, warpTo, worldAct, enterWorld, getWorld, get WORLD() { return WORLD; }, get dun() { return dun; }, wc, wb, setClock: v => { clock = v; }, fireball, feed, toggleMount, craft, togglePanel, enterDungeon, get dun() { return dun; }, pstats, genGear, attack, scene: () => scene, furnSelSet: v => { furnSel = v; renderFurn(); }, player, trees, S, keys, act, get fishing() { return fishing; }, bugs, villagers }; // 디버그/테스트용
 </script>
 </body>
 </html>
