@@ -363,10 +363,10 @@ const RENDER_VER = "2026-11-28";
 let SAFE_FROM = "";   // 툰이 된 이유: "safe"(기기 검사 실패 기록) / "url"(주소 지정) / ""
 const RSTYLE = (() => { try { const h = (location.hash.match(/style=(\w+)/) || [])[1]; let v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
   let pref = null; try { pref = localStorage.getItem("pokgeun-style"); } catch (e) {}   // 설정에서 고른 그래픽 스타일
-  if (!v && (!pref || pref === "real" || pref === "pbr")) try { const raw = localStorage.getItem("pokgeun-safe"); if (raw) { let o = null; try { o = JSON.parse(raw); } catch (e) {} if (o && o.v === RENDER_VER) { v = o.style; SAFE_FROM = "safe"; } else localStorage.removeItem("pokgeun-safe"); } } catch (e) {}
-  if (!v) v = pref;
-  return ["toon", "cel", "pbr", "real"].includes(v) ? v : "real"; } catch (e) { return "toon"; } })();
-const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL;
+  if (!v) try { localStorage.removeItem("pokgeun-safe"); } catch (e) {}   // 원신풍(셀)은 실사 셰이더가 필요 없어서 예전 '툰 대체' 기록은 지워요(주소로 실사를 고른 경우에만 기기 검사가 돌아요)
+  if (!v && pref === "cel") v = pref;   // 2026-11-29 방향 확정: 메인 그래픽은 원신풍(셀) 하나. 예전 선택(실사·툰·부드러운 3D)은 정리
+  return ["toon", "cel", "pbr", "real"].includes(v) ? v : "cel"; } catch (e) { return "toon"; } })();
+const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL, NATON = REAL || RSTYLE === "cel";   // NATON: Quaternius 나무·바위·풀을 쓰는 스타일
 const VIEW2D = (() => { try { const q = new URLSearchParams(location.search).get("view"); if (q) return q === "2d"; return localStorage.getItem("pokgeun-view") === "2d"; } catch (e) { return false; } })();
 THREE.ColorManagement.enabled = REAL;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
 const RX = REAL ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
@@ -374,7 +374,7 @@ const PBRX = PBRL ? await Promise.all([import("three/addons/postprocessing/GTAOP
 function TOON(o) { if (!PBRL) return new THREE.MeshToonMaterial(o); const { gradientMap, ...r } = o; return new THREE.MeshStandardMaterial({ roughness: REAL ? .88 : .72, metalness: 0, ...r }); }
 /* 듀랑고풍: Quaternius Ultimate Stylized Nature (CC0) 나무·덤불·바위·풀 */
 const NEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
-const NAT = REAL ? await (async () => {
+const NAT = NATON ? await (async () => {
   try {
     const L = new THREE.GLTFLoader(), TL = new THREE.TextureLoader(), base = "assets/nature/", tex = {}, parts = {}, mats = {};
     const TN = ["NormalTree_Bark", "NormalTree_Leaves", "PineTree_Bark", "PineTree_Leaves", "BirchTree_Bark", "BirchTree_Leaves", "PalmTree_Trunk", "PalmTree_Leaves", "Bush_Leaves", "Grass", "Flowers", "Rocks", "Rocks_Desert"];
@@ -1674,7 +1674,7 @@ function terrainGroup(w, h, at, kind) {
     const GV = GRD && kind !== "dun";
     top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], GV ? [tvc(x, y), tvc(x, y + 1), tvc(x + 1, y + 1), tvc(x + 1, y)] : tileCol(kind, c, x, y), [0, 1, 0], [[x * .5, y * .5], [x * .5, (y + 1) * .5], [(x + 1) * .5, (y + 1) * .5], [(x + 1) * .5, y * .5]], GV ? [tvw(x, y), tvw(x, y + 1), tvw(x + 1, y + 1), tvw(x + 1, y)] : undefined);
     if (c === "w") water.quad([x, -.12, y], [x, -.12, y + 1], [x + 1, -.12, y + 1], [x + 1, -.12, y], [fc(x, y), fc(x, y + 1), fc(x + 1, y + 1), fc(x + 1, y)], [0, 1, 0]);
-    if (kind !== "dun" && REAL && NAT && (c === "." || c === "g")) { for (let i = 0; i < 2; i++) if (rn(x, y, 60 + i) < .45) tufts.push([x + .1 + rn(x, y, 62 + i) * .8, H, y + .1 + rn(x, y, 64 + i) * .8]); } else if (kind !== "dun" && (c === "." || c === "g") && rn(x, y, 3) < .55) tufts.push([x + .15 + rn(x, y, 4) * .7, H, y + .15 + rn(x, y, 5) * .7]);
+    if (kind !== "dun" && NAT && (c === "." || c === "g")) { for (let i = 0; i < 2; i++) if (rn(x, y, 60 + i) < .45) tufts.push([x + .1 + rn(x, y, 62 + i) * .8, H, y + .1 + rn(x, y, 64 + i) * .8]); } else if (kind !== "dun" && (c === "." || c === "g") && rn(x, y, 3) < .55) tufts.push([x + .15 + rn(x, y, 4) * .7, H, y + .15 + rn(x, y, 5) * .7]);
     for (const [dx, dy] of DIR) {
       const c2 = at(x + dx, y + dy); if (c2 === undefined) continue; const H2 = hh(c2); if (H2 >= H) continue;
       const ex = dx > 0 ? x + 1 : x, ez = dy > 0 ? y + 1 : y, nrm = [dx, 0, dy];
@@ -1687,7 +1687,7 @@ function terrainGroup(w, h, at, kind) {
   if (side.p.length) grp.add(side.build(GRD && kind !== "dun" ? toonPatch(TOON({ vertexColors: true, map: GRD.RK, normalMap: GRD.RKN, color: new THREE.Color(2.6, 2.5, 2.3) })) : VMAT()));
   if (brick.p.length) { const m = brick.build(TOON({ map: getBrick(), gradientMap: gradTex })); grp.add(m); }
   if (water.p.length) { const m = water.build(WATERMAT, false); m.userData.water = 1; grp.add(m); grp.userData.water = m; }
-  if (tufts.length && REAL && NAT) {
+  if (tufts.length && NAT) {
     const by = {}; tufts.forEach((t, i) => { const v = i % 9 === 4 ? "Flower_3_Clump" : i % 2 ? "Grass_Small" : "Grass_Large"; (by[v] ||= []).push(t); }); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
     for (const v in by) for (const p of NAT.parts[v]) { const L = by[v], im = new THREE.InstancedMesh(p.g, natMat(p.m), L.length); L.forEach((t, i) => { e.set(0, i * 2.4, 0); q.setFromEuler(e); const k = .8 + (i % 5) * .12; sv.set(k, k, k); pv.set(t[0], t[1], t[2]); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); }); im.receiveShadow = true; grp.add(im); }
   } else if (tufts.length) {
@@ -2229,7 +2229,7 @@ function mkTreeBody(t) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   if (t.age < 20) { C(inner, .025, .035, .2, 0x4a9a4a, 0, .1, 0, 5); Sp(inner, .09, 0x6dbb4f, -.08, .22, 0, { s: [1.3, .5, .8] }); Sp(inner, .09, 0x6dbb4f, .08, .24, 0, { s: [1.3, .5, .8] }); }
   else if (t.age < 60) { C(inner, .05, .07, .55, 0x7d5433, 0, .28, 0, 6); Sp(inner, .38, 0x4a9a4a, 0, .8, 0); Sp(inner, .26, 0x6dbb4f, -.1, .95, .1); }
-  else if (REAL && NAT) {
+  else if (NAT) {
     inner.add(natModel(NATV.oak[(t.x * 7 + t.y * 3) % 3], .36));
     const col = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 }[t.kind];
     t.fruitMeshes = []; [[-.55, 1.55, .45], [.2, 1.35, .62], [.6, 1.7, .2]].forEach((p, i) => { const f = Sp(inner, .1, col, p[0], p[1], p[2]); f.visible = i < t.fruit; t.fruitMeshes.push(f); });
@@ -2243,9 +2243,9 @@ function mkTreeBody(t) {
   }
   return { g, inner, key: "" };
 }
-function mkPine() { if (REAL && NAT) return natModel(NATV.pine[Math.floor(Math.random() * 3)], .5); const g = new THREE.Group(); C(g, .09, .13, .5, 0x7d5433, 0, .25, 0, 6); for (let k = 0; k < 3; k++) K(g, .62 - k * .14, .75, k % 2 ? 0x3d8444 : 0x2f6b3a, 0, .8 + k * .5, 0, 7); g.scale.setScalar(.95); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g; }
-function mkRock() { if (REAL && NAT) return natModel(NATV.rock[Math.floor(Math.random() * 4)], .7); const g = new THREE.Group(); I(g, .42, 0x8a8e9e, 0, .22, 0, { s: [1.1, .7, 1], r: [.2, .6, 0] }); I(g, .22, 0xb8bcc8, -.2, .2, .15, { s: [1, .7, 1] }); return g; }
-function mkBush() { if (REAL && NAT) return natModel(NATV.bush[Math.floor(Math.random() * 4)], .75); const g = new THREE.Group(); Sp(g, .38, 0x3d8444, 0, .25, 0, { s: [1.2, .75, 1] }); Sp(g, .28, 0x6dbb4f, -.1, .38, .1); for (const [x, y, z] of [[.3, .3, .25], [-.25, .25, .3], [.1, .5, .2], [.35, .2, -.1]]) Sp(g, .06, 0x6b4a9e, x, y, z); return g; }
+function mkPine() { if (NAT) return natModel(NATV.pine[Math.floor(Math.random() * 3)], .5); const g = new THREE.Group(); C(g, .09, .13, .5, 0x7d5433, 0, .25, 0, 6); for (let k = 0; k < 3; k++) K(g, .62 - k * .14, .75, k % 2 ? 0x3d8444 : 0x2f6b3a, 0, .8 + k * .5, 0, 7); g.scale.setScalar(.95); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g; }
+function mkRock() { if (NAT) return natModel(NATV.rock[Math.floor(Math.random() * 4)], .7); const g = new THREE.Group(); I(g, .42, 0x8a8e9e, 0, .22, 0, { s: [1.1, .7, 1], r: [.2, .6, 0] }); I(g, .22, 0xb8bcc8, -.2, .2, .15, { s: [1, .7, 1] }); return g; }
+function mkBush() { if (NAT) return natModel(NATV.bush[Math.floor(Math.random() * 4)], .75); const g = new THREE.Group(); Sp(g, .38, 0x3d8444, 0, .25, 0, { s: [1.2, .75, 1] }); Sp(g, .28, 0x6dbb4f, -.1, .38, .1); for (const [x, y, z] of [[.3, .3, .25], [-.25, .25, .3], [.1, .5, .2], [.35, .2, -.1]]) Sp(g, .06, 0x6b4a9e, x, y, z); return g; }
 const FLC = { "🌷": [0xe8505a, 0xf5d142], "🌼": [0xfff3d6, 0xf5b942], "🌸": [0xf6a8c8, 0xfff3d6], "🌺": [0xd9408a, 0xf5d142] };
 function mkFlower(em) { const [c, c2] = FLC[em] || FLC["🌷"], g = new THREE.Group(); C(g, .015, .015, .3, 0x3d8444, 0, .15, 0, 4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; Sp(g, .06, c, Math.cos(a) * .08, .32, Math.sin(a) * .08, { s: [1, .6, 1] }); } Sp(g, .045, c2, 0, .34, 0); return g; }
 const FRC = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 };
@@ -3197,7 +3197,7 @@ function buildChunk(cx, cy) {
     else if (c === CELL.ROCK) pushI("rock", x, y, H, .8 + rn(x, y, 6) * .6); else if (c === CELL.BUSH) pushI("bush", x, y, H, .9 + rn(x, y, 6) * .3);
     else if (c === CELL.ORE) pushI("ore", x, y, H, 1); else if (c === CELL.CACT) pushI("cactus", x, y, H, .8 + rn(x, y, 6) * .5);
     else if (c === CELL.WALL) pushI("wall", x, y, H, 1); else if (c === CELL.SWALL) pushI("swall", x, y, H, 1);
-    else if (REAL && NAT && c === 0 && (b === 2 || b === 3 || b === 6 || b === 7 || b === 8)) { const k = Math.max(1, Math.round((b === 3 ? 3 : 2) * GRASS_DENS())); for (let i = 0; i < k; i++) if (rn(x, y, 20 + i) < .7 * Math.min(1, GRASS_DENS() * 1.4)) pushI("tuft", x + rn(x, y, 30 + i) * .9 - .45, y + rn(x, y, 40 + i) * .9 - .45, H, .7 + rn(x, y, 50 + i) * .6); }
+    else if (NAT && c === 0 && (b === 2 || b === 3 || b === 6 || b === 7 || b === 8)) { const k = Math.max(1, Math.round((b === 3 ? 3 : 2) * GRASS_DENS())); for (let i = 0; i < k; i++) if (rn(x, y, 20 + i) < .7 * Math.min(1, GRASS_DENS() * 1.4)) pushI("tuft", x + rn(x, y, 30 + i) * .9 - .45, y + rn(x, y, 40 + i) * .9 - .45, H, .7 + rn(x, y, 50 + i) * .6); }
     else if (c === 0 && (b === 2 || b === 3 || b === 8) && rn(x, y, 4) < .4) pushI("tuft", x + rn(x, y, 5) * .8 - .4, y + rn(x, y, 9) * .8 - .4, H, .8 + rn(x, y, 10) * .5);
     else if (c === CELL.FIRE) { const m = mkCampfire(); m.position.set(x + .5, H, y + .5); grp.add(m); ch.flames.push(m.userData.flame); ch.lit.push({ x: x + .5, z: y + .5, c: 0xffa040, r: 7, h: 1, i: 1.4 }); }
     else if (c === CELL.BED) { const m = mkFurn("bed"); m.position.set(x + .5, H, y + .5); grp.add(m); }
@@ -3206,7 +3206,7 @@ function buildChunk(cx, cy) {
   grp.add(top.build(M_.top)); if (side.p.length) grp.add(side.build(M_.side)); if (water.p.length) { const m = water.build(M_.water, false); grp.add(m); ch.water = m; }
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), eu = new THREE.Euler();
   for (const nm in inst) {
-    if (REAL && NAT && NATV[nm]) {
+    if (NAT && NATV[nm]) {
       const vs = NATV[nm], by = {};
       for (const it of inst[nm]) { const v = vs[Math.floor(rn(Math.floor(it[0] * 3), Math.floor(it[1] * 3), 11) * vs.length)]; (by[v] ||= []).push(it); }
       for (const v in by) for (const lod of NAT.parts["lod/" + v] ? [0, 1] : [0]) for (const p of NAT.parts[lod ? "lod/" + v : v]) {
@@ -3959,7 +3959,7 @@ function renderCfg() {
   const sb = $("cfg").querySelector('[data-cfg="snd"] b'); if (sb) sb.textContent = muted ? "꺼짐" : "켜짐";
 }
 $("cfgbtn").onclick = e => { e.stopPropagation(); const c = $("cfg"); c.hidden = !c.hidden; if (!c.hidden) renderCfg(); sfx("ui"); };
-$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = VIEW2D ? "2d" : RSTYLE, opt = [["real", "🌄 듀랑고풍", "실사 조명·안개·그림자"], ["cel", "✨ 원신풍", "애니 셀 셰이딩·외곽선·밝은 색"], ["toon", "🍭 파스텔 툰", "둥글고 부드러운 툰"], ["pbr", "🪵 부드러운 3D", "실사와 툰 사이"], ["2d", "🧸 귀여운 2D", "위에서 보는 도트 그림(가장 가벼움)"]];
+$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = VIEW2D ? "2d" : RSTYLE, opt = [["cel", "✨ 원신풍 3D (기본)", "애니 셀 셰이딩 — 포근 마을의 메인 그래픽"], ["2d", "🧸 가벼운 2D", "위에서 보는 도트 그림(아주 가벼움, 새 기능은 3D에 먼저)"]];
       $("cfg").innerHTML = `<h3>🎨 그래픽 스타일</h3>` + opt.map(([k, n, d]) => `<button data-cfg="st:${k}"${k === cur ? ' style="outline:3px solid #ff8f5e"' : ""}><span>${n}<br><small style="opacity:.75">${d}</small></span><b>${k === cur ? "✓" : ""}</b></button>`).join("") + `<button data-cfg="back"><span>‹ 돌아가기</span></button>`; return; }
     if (id === "back") return renderCfg();
     if (id.startsWith("st:")) { const k = id.slice(3); try { if (k === "2d") localStorage.setItem("pokgeun-view", "2d"); else { localStorage.setItem("pokgeun-view", "3d"); localStorage.setItem("pokgeun-style", k); localStorage.removeItem("pokgeun-safe"); } } catch (e) {} save(); say("🎨 스타일을 바꾸는 중…", 2000);
