@@ -5,6 +5,9 @@
 
 ---
 
+## 0. 🧭 현재 방향 (2026-11-29 확정)
+**포근 원시 샌드박스**: 듀랑고식 자유도(집·마을 짓기, 공룡과 원시 자연, 농사·요리·건설·사냥·채집)가 핵심, **원신풍 셀 3D 하나로 화풍 통일**, **휴대폰 우선**. 실사·툰·부드러운 3D는 선택지에서 정리, 가벼운 2D·아레나·마왕성·멀티는 동결. 단계: D1 그래픽 통일(완료) → D2 휴대폰 첫 30분 → D3 시스템 심화(요리·건설·공룡) → D4 정리. 자세한 대기열은 `docs/WORK_QUEUE.md`.
+
 ## 1. 한눈에 보기
 
 | 항목 | 내용 |
@@ -16,7 +19,7 @@
 | 공개 사본(아티팩트) | https://claude.ai/artifact/53tz7aBPXaNxT3dw6JAHUv (최신 38판, 비공개 — 공유는 Share 메뉴) |
 | 3D 엔진 | three.js r187(CDN, import map), 애니 캐릭터 three-vrm 3.5.5 |
 | 테스트 | `npm test` — Playwright 시나리오 29개(소프트웨어 WebGL) |
-| 기본 그래픽 | 듀랑고풍(실사). 설정에서 원신풍·파스텔 툰·부드러운 3D·귀여운 2D 선택 |
+| 기본 그래픽 | **원신풍(셀) 3D**. 설정에서 원신풍·가벼운 2D만 선택(실사·툰·부드러운 3D는 `?style=` 개발용) |
 
 ---
 
@@ -52,7 +55,7 @@ npm run build:artifact         # 아티팩트 게시용 사본 → dist/artifact
 
 | 영역 | 핵심 이름 | 설명 |
 |---|---|---|
-| 렌더 스타일 | `RSTYLE`, `RENDER_VER`, `SAFE_FROM`, `pbrProbe` | real/cel/toon/pbr. 사용자 선택 `localStorage pokgeun-style`. 실사 기기 검사 실패 시 `pokgeun-safe`({style,v})로 툰 대체 — 버전이 바뀌면 다시 시도 |
+| 렌더 스타일 | `RSTYLE`, `NATON`, `pbrProbe` | 기본 cel. `NATON`(실사·셀)이면 Quaternius 자연물 사용. 저장된 선택은 cel만 인정, 예전 `pokgeun-safe` 기록은 지움. 주소 `?style=real/toon/pbr`은 개발·테스트용(실사일 때만 기기 검사) |
 | 2D 화면 | `VIEW2D`, `V2`, `load2D`, `draw2D`, `frame2D`, `v2on`, `v2sprite`, `v2proj` | `localStorage pokgeun-view=2d` 또는 `?view=2d`. 2D일 때 `draw()`가 3D를 건너뛰고 오버레이 캔버스(`ov`)에 그려요 |
 | 화질·휴대폰 | `QLEVELS`, `QUAL`, `TOUCHDEV`, `touchCap`, `LITE`, `LOD_NEAR`, `GRASS_NEAR`, `GRASS_DENS` | 휴대폰: 해상도 ≤1.5, 보통 화질 블룸 끔, 그림자 1024·2프레임마다, 구역 5×5·안개 46칸 |
 | 저장 | `SAVE_KEY`, `SAVE_VER=3`, `migrateSave`, `save`, `backupNow`, `exportSave`, `importSave` | 백업 3개 순환, 손상 시 백업 복구, ⚙️ 설정 → 💾 저장 관리 |
