@@ -3519,7 +3519,7 @@ function guideTick() {
   const st = GUIDE[G.i]; if (!st) { G.done = true; el.hidden = true; return; }
   const have = st.ok ? (st.ok() ? 1 : 0) : Math.min(st.need, st.n(G.g)), need = st.ok ? 1 : st.need;
   if (have >= need) { S.bells += st.r; gainXp(Math.round(st.r / 2)); sfx("gear"); say(`🧭 목표 달성! ${st.t} — 🔔 ${st.r}벨`, 2600); G.i++; G.g = {}; hud(); save(); if (G.i >= GUIDE.length) { G.done = true; say("🎉 첫 목표를 모두 마쳤어요! 이제 마음대로 세상을 넓혀 보세요 (J 의뢰 · L 왕국)", 5000); el.hidden = true; return; } return guideTick(); }
-  el.hidden = !!modal; el.className = G.min ? "min" : "";
+  el.hidden = !!modal || scene === "home"; el.className = G.min ? "min" : "";   // 집 안에서는 가구 목록과 겹쳐서 숨겨요
   el.innerHTML = `<b>🧭 ${G.i + 1}/${GUIDE.length} ${st.t}</b>${need > 1 ? ` <span class="gp">(${have}/${need})</span>` : ""}<div class="gh">💡 ${st.h}</div>`;
 }
 function qEvent(type, a, n = 1) {
