@@ -24,7 +24,11 @@ function ctxWorld() {
   if (wb(tx, ty) === 0 && !inTown(tx, ty)) return "🎣 낚시하기";
   return "✋ 행동";
 }
-{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") return ctxWorld(); return base(); }; }
+/* 마을(휴대폰): 도구 줄 없이 앞에 있는 것에 맞는 도구를 자동으로(나무·꽃 손 · 물 낚싯대 · 곤충 잠자리채 · 빈 땅 삽) */
+function autoTool() { const { px, py, tx, ty } = target(), t = terrain[ty]?.[tx]; if (bugs.some(b => Math.hypot(b.x - px, b.y - py) < 40)) return 1; if (treeAt(tx, ty) || flowerAt(tx, ty) || rockAt(tx, ty)) return 0; if (t === "w") return 2; if ((t === "g" || t === "s") && !solidTile(tx, ty)) return 3; return 0; }
+const AUTO_T = () => M2 && scene === "out" && !fishing;
+{ const a0 = act; act = function (...a) { if (AUTO_T()) player.tool = autoTool(); return a0.apply(this, a); }; }
+{ const base = ctxHint; ctxHint = function () { if (started && !modal && scene === "dun" && dun && dun.kind === "world") return ctxWorld(); if (started && !modal && AUTO_T()) { const t0 = player.tool; player.tool = autoTool(); const h = base(); player.tool = t0; return h; } return base(); }; }
 
 /* ---- 상태 카드 ---- */
 const HST = document.createElement("div"); HST.id = "hst"; $("stage").appendChild(HST);
@@ -47,7 +51,7 @@ const JZ = document.createElement("div"); JZ.id = "jzone"; JZ.innerHTML = '<div 
 /* ---- 행동 버튼 + 장면별 보조 버튼 ---- */
 const ACT = document.createElement("div"); ACT.id = "act2"; ACT.innerHTML = '<div id="actx" hidden></div><div id="subs"></div><button id="abtn" data-k="Space"><b>✋</b><small>행동</small></button>'; $("stage").appendChild(ACT);
 const SUBS = {
-  out: [["🎒", "주머니", "inv"], ["🍙", "먹기", "eat"]],
+  out: [["🍙", "먹기", "eat"], ["🎒", "주머니", "inv"], ["🌱", "심기", "plant"]],
   home: [["✋", "집기", "KeyX"]],
   dun: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
@@ -67,7 +71,7 @@ function renderSubs() {
 ACT.addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || !started) return; e.preventDefault(); sfx("ui");
   if (b.dataset.k) { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("down"); press(b.dataset.k); const up = () => { b.classList.remove("down"); release(b.dataset.k); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); return; }
-  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "rot") { bRot = (bRot + 1) % 4; }
+  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else { player.tool = 4; act(); player.tool = 0; } } else if (a === "rot") { bRot = (bRot + 1) % 4; }
 });
 function renderAct() {
   const h = started && !modal ? ctxHint() : "", ab = $("abtn"), x = $("actx");

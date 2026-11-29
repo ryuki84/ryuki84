@@ -7,7 +7,7 @@ const BIO_C = [0xb9a56c, 0xead9a0, 0x78c455, 0x4f9a3e, 0xe6cf8a, 0xeaf2f8, 0x5f7
 const BIO_CS = BIO_C.map(c => "#" + c.toString(16).padStart(6, "0"));
 const CELL = { TREE: 1, ROCK: 2, BUSH: 3, ORE: 4, CACT: 5, STRUCT: 10, PILLAR: 11, WALL: 12, FLOOR: 13, FIRE: 14, BED: 15, CHEST: 16, BOARD: 17, FARM: 18, CLIFF: 20, SWALL: 21, BENCH: 22 };
 const SOLIDC = new Uint8Array(256); [1, 2, 4, 5, 10, 11, 12, 14, 15, 16, 17, 20, 21, 22].forEach(c => SOLIDC[c] = 1);
-const TOWN_NAMES = ["포근 왕국 왕도", "이끼 언덕", "바람 항구", "솔잎 마을", "붉은 모래촌", "눈꽃 마을", "달무리 나루", "구름 정거장", "노을 마을", "은행나무 촌", "금빛 들판", "고래 포구"];
+const TOWN_NAMES = ["포근 마을", "이끼 언덕", "바람 항구", "솔잎 마을", "붉은 모래촌", "눈꽃 마을", "달무리 나루", "구름 정거장", "노을 마을", "은행나무 촌", "금빛 들판", "고래 포구"];
 const BIOSPAWN = {
   1: { d: [["d", 0]], n: [["m", 0], ["m", 2]] },
   2: { d: [["d", 0], ["d", 1], ["m", 0]], n: [["m", 4], ["m", 2], ["m", 1]] },
@@ -44,15 +44,17 @@ function bioBase(x, y) {
   if (e < .3) return 0; if (e < .335) return 1; if (e > .74) return e > .85 ? 17 : 7;   // 17 = 고원 절벽
   if (t < .27) return 5; if (t > .68 && m < .5) return 4; if (m > .66 && e < .52) return 6; if (m > .5) return 3; return 2;
 }
+let SPAWN0 = null;   // 시작 지점(나무를 듬성듬성하게 할 범위). genWorld가 정해요
 function cellBase(x, y, b) {
   if (b === 17) return CELL.CLIFF; if (b < 1 || b > 7) return 0;
-  const r = hash2(x, y, WSEED + 5), cl = .35 + 1.3 * vnoise(x / 7, y / 7, WSEED + 21);
+  // 나무 밀도(2026-11-29 사용자: 나무가 너무 많아 움직이기 불편): 숲도 빈터가 생기게, 시작 지점 근처는 더 듬성듬성
+  const r = hash2(x, y, WSEED + 5), n = vnoise(x / 9, y / 9, WSEED + 21), cl = n < .38 ? 0 : (n - .38) * 1.9, sp = SPAWN0 && Math.hypot(x - SPAWN0.x, y - SPAWN0.y) < 70 ? .5 : 1;
   switch (b) {
-    case 3: return r < .28 * cl ? 1 : r < .3 ? 2 : r < .34 ? 3 : 0;
-    case 2: return r < .035 * cl ? 1 : r < .045 ? 2 : r < .08 ? 3 : 0;
+    case 3: { const t = .3 * cl * sp; return r < t ? 1 : r < t + .015 ? 2 : r < t + .05 ? 3 : 0; }   // 숲: 평균 약 10%, 빽빽한 곳도 35% 안팎 + 빈터
+    case 2: { const t = .03 * cl * sp; return r < t ? 1 : r < t + .008 ? 2 : r < t + .035 ? 3 : 0; }
     case 4: return r < .03 * cl ? 5 : r < .04 ? 2 : r < .046 ? 1 : 0;
-    case 5: return r < .13 * cl ? 1 : r < .15 ? 2 : r < .16 ? 3 : 0;
-    case 6: return r < .15 * cl ? 1 : r < .2 ? 3 : r < .21 ? 2 : 0;
+    case 5: { const t = .14 * cl * sp; return r < t ? 1 : r < t + .015 ? 2 : r < t + .025 ? 3 : 0; }
+    case 6: { const t = .16 * cl * sp; return r < t ? 1 : r < t + .05 ? 3 : r < t + .06 ? 2 : 0; }
     case 7: return r < .07 ? 2 : r < .095 ? 4 : r < .105 ? 1 : 0;
     case 1: return r < .004 ? 2 : r < .02 ? 3 : 0;
   }
@@ -154,16 +156,22 @@ function genWorld() {
   S.wedits = S.wedits || {};
   let sx = WC0, sy = WC0;
   for (let r = 0, found = false; r < 3000 && !found; r += 6) for (let a = 0; a < 16 && !found; a++) { const px = Math.round(WC0 + Math.cos(a * .3927) * r), py = Math.round(WC0 + Math.sin(a * .3927) * r); if ([2, 3].includes(bioBase(px, py)) && [2, 3].includes(bioBase(px, py + 25)) && [2, 3].includes(bioBase(px - 40, py + 20)) && [2, 3].includes(bioBase(px + 40, py)) && okAreaB(px, py, 14) && okAreaB(px, py - 12, 8) && okAreaB(px, py + 25, 14)) { sx = px; sy = py; found = true; } }
+  SPAWN0 = { x: sx, y: sy };
   const W = { N: WN, pois: [], towns: [], guard: [], byId: new Map(), plans: new Map(), regs: new Map(), spec: [], spawn: { x: sx, y: sy }, ed: NET.on ? NET.ed : S.wedits, chunks: new Map(), disc: new Set(), regrow: [], first: true };
   const spec = W.spec, add = p => { W.pois.push(p); W.byId.set(p.id, p); return p; }, struct = (x, y, w, h, poi, code = CELL.STRUCT) => spec.push({ k: "struct", x, y, w, h, poi, code });
   const VOX = sx - 15, VOY = sy + 15, HOX = VOX - 15, HOY = VOY + 1; W.vreg = { x: VOX, y: VOY }; W.hreg = { x: HOX, y: HOY };
-  W.noPlan = (x, y) => (x > HOX - 30 && x < VOX + 50 && y > sy - 40 && y < VOY + 40);
+  W.noPlan = (x, y) => (x > HOX - 30 && x < VOX + 50 && y > sy - 40 && y < VOY + 40) || (x > sx - 40 && x < sx + 50 && y > sy - 130 && y < sy - 40);   // 마을과 포근성 둘레는 다른 장소를 두지 않아요
   spec.push({ k: "disc", x: sx, y: sy, r: 11, b: BIO.TOWN, force: true }, { k: "disc", x: sx, y: sy - 10, r: 9, b: BIO.TOWN, force: true });
   const cap = add({ id: "t0", type: "town", name: TOWN_NAMES[0], x: sx, y: sy, r: 17, tier: 0, w: 1, h: 1, capital: true }); W.towns.push(cap);
   const sub = (k, type, nm, ox, oy, w, h, code) => { const p = add({ id: "t0" + k, type, name: nm, x: sx + ox, y: sy + oy, w, h, town: cap, tier: 0 }); struct(p.x, p.y, w, h, p, code); return p; };
   sub("s", "shop", "상점", -5, -4, 3, 2); sub("i", "inn", "여관", 2, -4, 3, 2); sub("b", "board", "의뢰 게시판", -1, 3, 1, 1, CELL.BOARD); sub("w", "shrine", TOWN_NAMES[0] + " 이동석", 0, -1, 1, 1, CELL.PILLAR).wp = true;
-  const keep = add({ id: "castle", type: "castle", name: "포근성", x: sx - 5, y: sy - 15, w: 10, h: 5, town: cap, tier: 0 }); struct(keep.x, keep.y, 10, 5, keep);
-  for (const ox of [-10, 8]) { const tw = add({ id: "tower" + ox, type: "castle", name: "포근성", x: sx + ox, y: sy - 14, w: 3, h: 3, town: cap, tier: 0, deco: true }); struct(tw.x, tw.y, 3, 3, tw); }
+  // 포근성: 마을과 떨어진 북쪽(2026-11-29 사용자: 성과 마을을 구분). 마을 광장에서 길을 따라 약 95칸
+  { const kx = sx + 4, ky = sy - 95; spec.push({ k: "disc", x: kx, y: ky, r: 13, b: BIO.TOWN, force: true }, { k: "disc", x: kx, y: ky + 9, r: 6, b: BIO.TOWN, force: true });
+    const ct = add({ id: "tc", type: "town", name: "포근성", x: kx, y: ky + 6, r: 15, tier: 0, w: 1, h: 1, castleTown: true }); W.towns.push(ct); W.castle = ct;
+    const keep = add({ id: "castle", type: "castle", name: "포근성", x: kx - 5, y: ky - 4, w: 10, h: 5, town: ct, tier: 0 }); struct(keep.x, keep.y, 10, 5, keep);
+    for (const ox of [-10, 8]) { const tw = add({ id: "tower" + ox, type: "castle", name: "포근성", x: kx + ox, y: ky - 3, w: 3, h: 3, town: ct, tier: 0, deco: true }); struct(tw.x, tw.y, 3, 3, tw); }
+    const wp = add({ id: "tcw", type: "shrine", name: "포근성 이동석", x: kx, y: ky + 10, w: 1, h: 1, town: ct, tier: 0, wp: true, keepName: true }); struct(wp.x, wp.y, 1, 1, wp, CELL.PILLAR);
+    for (let k = 1; k < 16; k++) { const t = k / 16; spec.push({ k: "rect", x: Math.round(sx - 1 + (kx - sx) * t), y: Math.round(sy - 12 - (95 - 24) * t), w: 3, h: 6, b: BIO.ROAD }); } }
   { const p = add({ id: "portal", type: "portal", name: "포근 마을 포털", x: sx + 6, y: sy + 3, w: 1, h: 1, town: cap, tier: 0 }); struct(p.x, p.y, 1, 1, p, CELL.PILLAR); }
   spec.push({ k: "rect", x: HOX - 3, y: VOY - 3, w: VOX + 33 - (HOX - 3), h: 26, b: BIO.PLAINS }, { k: "rect", x: sx - 1, y: sy + 10, w: 2, h: VOY - sy - 10, b: BIO.ROAD });
   // 마왕성: 왕도에서 북쪽으로 멀리

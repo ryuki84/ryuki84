@@ -26,6 +26,9 @@ function drawVillageEnts(act) {
     e.g.position.set(v.x / T, 0, (v.y + 8) / T); if (mv) face(e.g, v.vx, v.vy); else if (act && v.talk > 0) face(e.g, P.x - v.x, P.y - v.y);
     animE(e, mv, e.mon ? 5 : 8, .5); if (act && Math.hypot(v.x - P.x, v.y - P.y) < 80) labelT(v.name, v.x / T, (v.y + 8) / T, 2, "#fff3d6");
   }
+  if (WDUN && WORLD && WORLD.vreg) { const ox = WORLD.vreg.x * T, oy = WORLD.vreg.y * T;   // 마을 밖(광장) 사람도 그대로 보이게 — 경계를 넘어도 사람이 사라지거나 생기지 않아요
+    for (const v of WDUN.vil) { const lx = v.x - ox, ly = v.y - oy; if (ly < -18 * T || ly > (H + 6) * T || lx < -14 * T || lx > (W + 14) * T) continue; const q = v.__l ||= { name: v.name, cb: v.cb, e: v.e, model: v.model }; q.x = lx; q.y = ly;
+      const e = entM(q, () => v.model === "king" ? mkKingM() : v.model === "guard" ? mkGuardM() : mkVilEnt(q), g.vdyn); e.g.position.set(lx / T, 0, (ly + 8) / T); face(e.g, 0, 1); animE(e, false, 8, .5); } }
   if (MONM.ready) for (const c of critters) { const e = ent(c, () => mkMonG(c.k), g.vdyn), mv = !!(c.vx || c.vy); e.g.position.set(c.x / T, 0, (c.y + 8) / T); if (mv) face(e.g, c.vx, c.vy, 6); animE(e, mv, Math.hypot(c.vx, c.vy) > 40 ? 9 : 5, .5); }
   for (const b of bugs) {
     const e = ent(b, () => mkBug(b.id), g.vdyn); e.g.position.set(b.x / T, .7 + Math.sin(vtime * 6 + b.a) * .1, (b.y + 8) / T); face(e.g, Math.cos(b.a), Math.sin(b.a));
@@ -45,7 +48,7 @@ function drawVillage() {
   }
   if (night) { for (const wx of [-.9, .9]) light(HOUSE.x + HOUSE.w / 2 + wx, HOUSE.y + HOUSE.h / 2 + 1.1, 4.5, 0xffd870, .8, 1.3); light(SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h / 2 + 1.2, 5, 0xffd870, 1, 1.4); light(G.gateX - .75, G.gateZ, 4, 0xffa534, 2, 1.3); light(G.gateX + .75, G.gateZ, 4, 0xffa534, 2, 1.3); }
   PL0.x = P.x / T; PL0.z = pz; PL0.r = night ? 6 : 3; PL0.i = night ? 1.5 : .0; PL0.h = 1.8; PL0.c = 0xffd9a0;
-  labelT("내 집", HOUSE.x + HOUSE.w / 2, HOUSE.y + HOUSE.h + .3, .3); labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏰 왕도 ↑", 15, -.6, .3); if (FEAT.arena) labelT("서바이벌 아레나", ARENA.x + 1.5, ARENA.y + ARENA.h + .3, .3);
+  labelT("내 집", HOUSE.x + HOUSE.w / 2, HOUSE.y + HOUSE.h + .3, .3); labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); if (FEAT.arena) labelT("서바이벌 아레나", ARENA.x + 1.5, ARENA.y + ARENA.h + .3, .3);
   if (started && !modal) { const { tx, ty } = target(); cursorAt(tx, ty, terrain[ty] && terrain[ty][tx] === "w" ? -.1 : .03); } else G.cursor.visible = false;
   follow(P.x / T, pz, W, H, D); finish(D); overlay(WORLD && WORLD.vreg && MOBUI() ? drawMiniWorld : null);
 }

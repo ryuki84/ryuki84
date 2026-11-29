@@ -9,7 +9,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.evaluate(() => { const g = __game, P = g.player; g.setClock(13); g.setYaw(0);
     g.critters.forEach((c, i) => { c.x = P.x + (i - 2) * 50; c.y = P.y - 30; });
     (function hold() { g.villagers.forEach((v, i) => { v.vx = v.vy = 0; v.t = 99; v.x = P.x + (i - 2.5) * 44; v.y = P.y - 80; }); requestAnimationFrame(hold); })(); });
-  r.models = await until(() => __game.villagers.every(v => { const e = __game.ENT.get(v); return e && e.cbk; }));
+  r.models = await until(() => __game.villagers.length === 4 && __game.villagers.every(v => { const e = __game.ENT.get(v); return e && e.cbk; }));
   await until(() => __game.villagers.every(v => { const e = __game.ENT.get(v); return e && e.base === 'Unarmed_Idle'; }), null, 60000);
   r.list = await p.evaluate(() => __game.villagers.map(v => { const e = __game.ENT.get(v), parts = []; e && e.root.traverse(o => o.isMesh && parts.push(o.name)); return { n: v.name, job: v.job, cbk: !!(e && e.cbk), st: e && e.base, sig: parts.filter(n => /_(Head|Body|Hat|Helmet|Cape)$/.test(n)).sort().join('+') }; }));
   r.critters = await until(() => __game.critters.every(c => { const e = __game.ENT.get(c); return e && e.mon === c.k && /^p\//.test(c.k); }), null, 60000);

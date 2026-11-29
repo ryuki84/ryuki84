@@ -381,3 +381,5 @@
   body.m2 #hst .sb i.st { bottom:0; background:linear-gradient(90deg,#4fb0e8,#8fd8ff); }
   body.m2 #hst .sb span { position:absolute; inset:0; text-align:center; line-height:13px; font-size:9.5px; color:#3a2a1a; text-shadow:0 0 2px #fff,0 0 2px #fff; }
   body.m2 #subs { grid-template-columns:repeat(2,46px); } body.m2 #subs button { width:46px; height:46px; }
+  body.m2[data-scene="out"] #tools { display:none !important; }   /* 마을도 행동 버튼 하나로(도구 자동) */
+  body.m2[data-scene="out"] #jzone { bottom:0; height:62%; }

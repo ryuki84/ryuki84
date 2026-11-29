@@ -8,7 +8,7 @@
 | 저장소·브랜치 | `ryuki84/ryuki84`, 브랜치 `claude/chatgpt-share-link-k3f3we` |
 | 코드 | `src/`에서 편집 → `npm run build` → `index.html`(생성 파일, 커밋함) |
 | 저장 | `localStorage` 키 `pokgeun-sandbox`(+`.bak1~3`), 형식은 기존 v3 그대로 |
-| 테스트 | `npm test` — 시나리오 31개(빌드 최신 확인 후 실행) |
+| 테스트 | `npm test` — 시나리오 29개(빌드 최신 확인 후 실행) |
 | 작업 순서 | `docs/WORK_QUEUE.md` |
 | 아티팩트 | https://claude.ai/artifact/Aoc5seu2i8uMxrq32mo6mz (4판: 도구·작업대·요리·집 짓기, 비공개). `npm run build:artifact` → `dist/artifact/`를 root로, 파일 161개 게시 |
 

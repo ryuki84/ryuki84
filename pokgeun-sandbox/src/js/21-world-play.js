@@ -2,7 +2,7 @@
 /* ----- 멀티플레이 (server/server.js 와 통신) ----- */
 const NET = {
   rank: null, on: false, ws: null, id: null, col: 0x3d6ed0, name: "", others: new Map(), ed: {}, away: true, posT: 0, retryT: 0, count: 1, mySay: "", mySayT: 0,
-  url: (() => { try { const q = new URLSearchParams(location.search), sv = q.get("server"); if (sv) return sv; if (q.has("online") && /^https?:/.test(location.protocol)) return location.origin.replace(/^http/, "ws"); } catch (e) {} return null; })(),
+  url: (() => { if (!FEAT.online) return null; try { const q = new URLSearchParams(location.search), sv = q.get("server"); if (sv) return sv; if (q.has("online") && /^https?:/.test(location.protocol)) return location.origin.replace(/^http/, "ws"); } catch (e) {} return null; })(),
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); },
 };
 function useEdits(o) { if (!WORLD) return; WORLD.ed = o; for (const ch of WORLD.chunks.values()) ch.dirty = true; }
@@ -63,12 +63,15 @@ function enterWorld(pos, msg) {
   const P = player, p = pos || S.wpos || { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   P.x = p.x; P.y = p.y; P.dx = 0; P.dy = 1; P.mounted = false; P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0; P.hp = Math.max(P.hp, 1);
   if (wsolid(Math.floor(P.x / T), Math.floor((P.y + 8) / T))) { for (let r = 1; r < 8; r++) { let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = Math.floor(P.x / T + Math.cos(a * .785) * r), y = Math.floor((P.y + 8) / T + Math.sin(a * .785) * r); if (!wsolid(x, y)) { P.x = (x + .5) * T; P.y = (y + .5) * T - 8; ok = true; } } if (ok) break; } }
-  W.towns.forEach((t, i) => townVil(t, i));
+  W.towns.forEach((t, i) => { if (!t.capital && !t.castleTown) townVil(t, i); });   // 시작 마을은 마을 주민이, 포근성은 경비병이 있어요
   { const c = W.towns[0], mkv = (nm, model, ox, oy, lines, e) => { const x = (c.x + ox + .5) * T, y = (c.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e, model, fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
-    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 0, -8, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "백성들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "멀리 나가면 귀한 재료가 많다 하오. 조심히 다녀오시게."], "👑"); mkv("근위병", "guard", -2, -8, GUARD_LINES, "🛡️"); mkv("근위병", "guard", 2, -8, GUARD_LINES, "🛡️"); mkv("성문 경비병", "guard", -7, -3, GUARD_LINES2, "🛡️"); mkv("성문 경비병", "guard", 7, -3, GUARD_LINES2, "🛡️");
+    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 0, -7, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 길을 따라가면 포근성이 있다오. 멀리 나가면 귀한 재료가 많다 하오."], "👑");
+    for (const v of VILLAGERS.filter(v => v.square)) { const x = (c.x + v.square[0] + .5) * T, y = (c.y + v.square[1] + .5) * T - 8; dun.vil.push({ ...v, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); }
+    const k = W.castle; if (k) { const kv = (nm, ox, oy, lines) => { const x = (k.x + ox + .5) * T, y = (k.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e: "🛡️", model: "guard", fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
+      kv("근위병", -2, -2, GUARD_LINES); kv("근위병", 2, -2, GUARD_LINES); kv("성문 경비병", -4, 3, GUARD_LINES); kv("성문 경비병", 4, 3, GUARD_LINES); }
     if (!S.wp[c.id + "w"]) S.wp[c.id + "w"] = 1; }
   dun.pet = activePet() ? { x: P.x - 20, y: P.y, cd: 0 } : null; S.wpos = { x: P.x, y: P.y }; WDUN = dun; storyCheck(); hud();
-  say(msg || "🌍 오픈월드 — 어디로든 갈 수 있어요. 마을·동굴·이동석을 찾아보세요! (B 건설 · N 지도 · J 의뢰)", 4500);
+  if (msg !== null) say(msg || "🌍 넓은 세상 — 어디로든 갈 수 있어요. 마을·동굴·이동석을 찾아보세요! (B 건설 · N 지도 · J 의뢰)", 4500);
 }
 function mkMonT(i, depth, x, y) { const b = MONS[i], sc = 1 + .3 * (depth - 1), hp = Math.round(b.hp * sc); return eliteify({ ...b, x, y, hp, mhp: hp, dmg: Math.round(b.dmg * sc), xp: Math.round(b.xp * sc), cd: 0, flash: 0, kb: 0, kx: 0, ky: 0, boss: false, dpt: depth, tier: Math.floor((depth - 1) / 2), world: true }); }
 function spawnNear() {

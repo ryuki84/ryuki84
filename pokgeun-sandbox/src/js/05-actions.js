@@ -64,7 +64,7 @@ function act() {
 let WDUN = null;
 function seamToWorld() {
   const r = scene === "home" ? WORLD.hreg : WORLD.vreg, P = player, wx = P.x + r.x * T, wy = P.y + r.y * T, dx = P.dx, dy = P.dy; cancelFish(); furnSel = null; save();
-  if (WDUN && WDUN.kind === "world") { scene = "dun"; dun = WDUN; hud(); } else enterWorld({ x: wx, y: wy }, "🌍 넓은 세상으로 나왔어요 — 북쪽 길을 따라가면 포근 왕국 왕도예요.");
+  if (WDUN && WDUN.kind === "world") { scene = "dun"; dun = WDUN; hud(); } else enterWorld({ x: wx, y: wy }, null);
   P.x = wx; P.y = wy; P.dx = dx; P.dy = dy; S.wpos = { x: wx, y: wy }; hud();
 }
 function seamToLocal(kind) {

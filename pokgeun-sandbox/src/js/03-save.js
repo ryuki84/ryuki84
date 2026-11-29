@@ -70,5 +70,5 @@ const player = { x: 8.5 * T, y: 8.5 * T, dx: 0, dy: 1, tool: 0, hp: 100, atkCd: 
 const SPAWNS = [[11, 9], [13, 8], [5, 11], [12, 14], [9, 6], [4, 15]];
 // 마을을 돌아다니는 동물(말은 안 걸어요): Quaternius Ultimate Animated Animals(CC0)
 // 마을 동물(Kenney Cube Pets, CC0): 강아지·고양이 + 가축(소·돼지·병아리)
-const critters = [["p/dog", "강아지", 1, 2.5], ["p/cat", "고양이", 3, -2.5], ["p/cow", "소", 2, 2.5], ["p/pig", "돼지", 5, -2], ["p/chick", "병아리", 4, 2]].map(([k, n, si, dx], i) => ({ k, n, x: (SPAWNS[si][0] + dx) * T, y: (SPAWNS[si][1] + 1.5) * T, vx: 0, vy: 0, t: i }));
-const villagers = VILLAGERS.map((v, i) => ({ ...v, vilLocal: true, x: (SPAWNS[i][0] + .5) * T, y: (SPAWNS[i][1] + .5) * T, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }));
+const critters = [["p/dog", "강아지", 1, 2.5], ["p/cat", "고양이", 3, -2.5], ["p/chick", "병아리", 2, 2]].map(([k, n, si, dx], i) => ({ k, n, x: (SPAWNS[si][0] + dx) * T, y: (SPAWNS[si][1] + 1.5) * T, vx: 0, vy: 0, t: i }));
+const villagers = VILLAGERS.filter(v => !v.square).map((v, i) => ({ ...v, vilLocal: true, x: (SPAWNS[i][0] + .5) * T, y: (SPAWNS[i][1] + .5) * T, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }));
