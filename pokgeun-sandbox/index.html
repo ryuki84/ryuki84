@@ -3301,7 +3301,8 @@ function bioBase(x, y) {
   const s = WSEED, e = fbm(x / 70, y / 70, s) * .58 + fbm(x / 460, y / 460, s + 3) * .8 - .2, m = fbm(x / 55 + 100, y / 55 + 100, s + 7);
   const t = clamp(fbm(x / 340, y / 340, s + 13) * 1.5 - .25 + (fbm(x / 80, y / 80, s + 17) - .5) * .35, 0, 1);
   if (e < .3) return 0; if (e < .335) return 1; if (e > .74) return e > .85 ? 17 : 7;   // 17 = 고원 절벽
-  if (t < .27) return 5; if (t > .68 && m < .5) return 4; if (m > .66 && e < .52) return 6; if (m > .5) return 3; return 2;
+  const nearS = SPAWN0 && Math.hypot(x - SPAWN0.x, y - SPAWN0.y) < 75;   // 시작 마을 둘레는 눈밭·사막이 바로 붙지 않게(2026-11-29: 마을 남쪽이 하얗게 보이던 문제)
+  if (t < .27 && !nearS) return 5; if (t > .68 && m < .5 && !nearS) return 4; if (m > .66 && e < .52) return 6; if (m > .5) return 3; return 2;
 }
 let SPAWN0 = null;   // 시작 지점(나무를 듬성듬성하게 할 범위). genWorld가 정해요
 function cellBase(x, y, b) {
