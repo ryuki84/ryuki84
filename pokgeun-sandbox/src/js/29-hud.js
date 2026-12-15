@@ -51,7 +51,7 @@ const JZ = document.createElement("div"); JZ.id = "jzone"; JZ.innerHTML = '<div 
 /* ---- 행동 버튼 + 장면별 보조 버튼 ---- */
 const ACT = document.createElement("div"); ACT.id = "act2"; ACT.innerHTML = '<div id="actx" hidden></div><div id="subs"></div><button id="abtn" data-k="Space"><b>✋</b><small>행동</small></button>'; $("stage").appendChild(ACT);
 const SUBS = {
-  out: [["🍙", "먹기", "eat"], ["🎒", "주머니", "inv"], ["🌱", "심기", "plant"]],
+  out: [["🍙", "먹기", "eat"], ["🎒", "가방", "inv"], ["🌱", "심기", "plant"]],
   home: [["✋", "집기", "KeyX"]],
   dun: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
@@ -71,7 +71,7 @@ function renderSubs() {
 ACT.addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || !started) return; e.preventDefault(); sfx("ui");
   if (b.dataset.k) { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("down"); press(b.dataset.k); const up = () => { b.classList.remove("down"); release(b.dataset.k); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); return; }
-  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") document.body.classList.toggle("showinv"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
+  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") togglePanel("bag"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
 });
 function renderAct() {
   const h = started && !modal ? ctxHint() : "", ab = $("abtn"), x = $("actx");
@@ -105,7 +105,7 @@ function tickArea(dt) {
 }
 
 /* ---- 패널: 휴대폰에서는 단축키 표시를 빼고 탭을 아이콘+이름으로 ---- */
-{ const base = renderGear; renderGear = function (...a) { const r = base.apply(this, a); if (M2) $("gear").querySelectorAll("[data-tab]").forEach(b => { b.textContent = b.textContent.replace(/\s*\([A-Z]\)\s*$/, ""); }); return r; }; }
+{ const base = renderGear; renderGear = function (...a) { const r = base.apply(this, a); if (M2) $("gear").querySelectorAll("[data-tab]").forEach(b => { b.textContent = b.textContent.replace(/\s*\([A-Za-z]+\)\s*$/, ""); }); return r; }; }
 
 /* ---- 미니맵 누르면 지도 ---- */
 const MTAP = document.createElement("div"); MTAP.id = "minitap"; $("stage").appendChild(MTAP);
@@ -125,4 +125,5 @@ function hudTick(dt) {
 }
 { let lt = performance.now(); (function loop(now) { const dt = clamp((now - lt) / 1000, 0, .1); lt = now; hudTick(dt); requestAnimationFrame(loop); })(lt); }
 Object.assign(window.__game, { JOY, ctxWorld, areaName, AREA, M2, setCell: (...a) => setCell(...a), worldGather: () => worldGather(), save: () => save(), CRAFT2, craft2: id => craft2(id), eatBest: () => eatBest(), SV, survTick: dt => survTick(dt), dash: () => dash(), PRESETS, presetCells: p => presetCells(p), setBuildSel: v => { buildSel = v; }, FURN_CODE: id => FURN_CODE(id), worldRemove: () => worldRemove() });
+Object.assign(window.__game, { bagApi: window.__bagApi, add: (id, n) => add(id, n), hud: () => hud() });
 Object.defineProperties(window.__game, { bRot: { get: () => bRot, set: v => { bRot = v; } }, buildSel: { get: () => buildSel } });

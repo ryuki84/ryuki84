@@ -54,7 +54,7 @@ const RECIPES = [
 function craft(i) {
   const r = RECIPES[i];
   if (!Object.entries(r.cost).every(([k, v]) => (S.mat[k] || 0) >= v)) return;
-  if (r.make && S.bag.length >= BAGCAP) return say("가방이 가득 찼어요.");
+  if (r.make && bagFull()) return say("가방이 가득 찼어요.");
   for (const k in r.cost) S.mat[k] -= r.cost[k];
   if (r.make) { const it = r.make(); S.bag.push(it); say(`${it.e} ${it.n} 제작 완료! (${RARITY[it.rar].n})`, 2500); } else { S.potions++; say("🧪 약초 물약을 만들었어요!"); }
   hud(); renderGear();
@@ -68,7 +68,7 @@ function bodyEquip() {
     <div>체력 ${st.maxhp} · 공격력 ${st.dmg} · 방어 ${st.armor}<br>치명타 ${st.crit}% · 공속 ×${st.as.toFixed(2)} · 이속 ×${st.ms.toFixed(2)} · 흡혈 ${st.ls}%</div>${sets}
     <h3>착용 중 <small class="hintsm">${TOUCHY ? "길게 눌러 " : ""}끌어서 가방에 놓거나 눌러서 해제</small></h3>
     <div class="slots">${["weapon", "armor", "ring"].map(k => { const it = S.eq[k]; return `<div class="slot g" data-drop="slot:${k}" ${it ? `data-un="${k}" data-drag="eq:${k}" data-icon="${it.e}"` : ""} style="${it ? `--rc:${RD[it.rar]}` : ""}"><b>${it ? it.e : { weapon: "🗡️", armor: "🛡️", ring: "💍" }[k]}</b><span>${it ? it.n : SLOTS[k].n + " 비어 있음"}</span>${it ? `<small>${statTxt(it.st) || ""}</small>` : ""}</div>`; }).join("")}</div>
-    <h3>가방 ${S.bag.length}/${BAGCAP} <small class="hintsm">눌러서 착용 · ${TOUCHY ? "길게 눌러 " : ""}장비 칸으로 끌어 놓기</small></h3>
+    <h3>장비 (가방 ${usedSlots()}/${bagCap()}칸) <small class="hintsm">눌러서 착용 · ${TOUCHY ? "길게 눌러 " : ""}장비 칸으로 끌어 놓기</small></h3>
     <div class="bagg" data-drop="bag:">${S.bag.map((it, i) => `<div class="tile g" data-eq="${i}" data-drag="bag:${i}" data-icon="${it.e}" style="--rc:${RD[it.rar]}" title="${it.n} · ${statTxt(it.st)}"><b>${it.e}</b><span>${it.n}</span><small>${RARITY[it.rar].n} · iLv${it.ilvl}</small></div>`).join("") || "<div class='empty'>비어 있어요. 던전·야생에서 장비를 찾거나 제작해 보세요!</div>"}</div>`;
 }
 function bodyChar() {
@@ -89,9 +89,9 @@ function bodyCraft() {
   }).join("");
 }
 function renderGear() {
-  const tabs = [["equip", "⚔️ 장비 (I)"], ["char", "📜 캐릭터 (K)"], ["craft", "🔨 제작 (C)"], ["build", "🏗️ 건설 (B)"], ["quest", "📜 의뢰 (J)"], ["map", "🗺️ 지도 (N)"], ["king", "👑 왕국 (L)"], ["arena", "⚔️ 아레나 (Y)"], ["look", "🧑 외형 (O)"]].filter(([k]) => (k !== "king" || FEAT.story) && (k !== "arena" || FEAT.arena)).map(([k, l]) => `<button data-tab="${k}" style="margin:0 6px 8px 0;padding:3px 10px;${gearTab === k ? "background:#fff" : ""}">${l}</button>`).join("");
+  const tabs = [["equip", "⚔️ 장비 (I)"], ["bag", "🎒 가방 (Tab)"], ["char", "📜 캐릭터 (K)"], ["craft", "🔨 제작 (C)"], ["build", "🏗️ 건설 (B)"], ["quest", "📜 의뢰 (J)"], ["map", "🗺️ 지도 (N)"], ["king", "👑 왕국 (L)"], ["arena", "⚔️ 아레나 (Y)"], ["look", "🧑 외형 (O)"]].filter(([k]) => (k !== "king" || FEAT.story) && (k !== "arena" || FEAT.arena)).map(([k, l]) => `<button data-tab="${k}" style="margin:0 6px 8px 0;padding:3px 10px;${gearTab === k ? "background:#fff" : ""}">${l}</button>`).join("");
   $("gear").classList.toggle("side", gearTab === "look" && innerWidth >= 700); $("gear").classList.toggle("lookt", gearTab === "look");
-  $("gear").innerHTML = `<div class="grip"></div>` + (gearTab === "perk" ? "" : `<button id="closeX" class="x" title="닫기 (Esc)">✕</button>`) + `<div class="gtabs">` + (["ending", "perk", "arenaend"].includes(gearTab) ? "" : tabs) + `</div>` + (gearTab === "char" ? bodyChar() : gearTab === "craft" ? bodyCraft() : gearTab === "build" ? bodyBuild() : gearTab === "quest" ? bodyQuest() : gearTab === "map" ? bodyMap() : gearTab === "king" ? bodyKing() : gearTab === "ending" ? bodyEnding() : gearTab === "arena" ? bodyArena() : gearTab === "look" ? bodyLook() : gearTab === "perk" ? bodyPerk() : gearTab === "arenaend" ? bodyArenaEnd() : bodyEquip()) + (gearTab === "perk" ? "" : `<button id="closeGear">닫기</button>`);
+  $("gear").innerHTML = `<div class="grip"></div>` + (gearTab === "perk" ? "" : `<button id="closeX" class="x" title="닫기 (Esc)">✕</button>`) + `<div class="gtabs">` + (["ending", "perk", "arenaend"].includes(gearTab) ? "" : tabs) + `</div>` + (gearTab === "char" ? bodyChar() : gearTab === "craft" ? bodyCraft() : gearTab === "build" ? bodyBuild() : gearTab === "quest" ? bodyQuest() : gearTab === "map" ? bodyMap() : gearTab === "king" ? bodyKing() : gearTab === "ending" ? bodyEnding() : gearTab === "arena" ? bodyArena() : gearTab === "look" ? bodyLook() : gearTab === "perk" ? bodyPerk() : gearTab === "arenaend" ? bodyArenaEnd() : gearTab === "bag" ? bodyBag() : bodyEquip()) + (gearTab === "perk" ? "" : `<button id="closeGear">닫기</button>`);
   if (gearTab === "map") drawWorldMap();
 }
 $("gear").addEventListener("click", e => {
@@ -126,7 +126,7 @@ $("gear").addEventListener("click", e => {
   else {
     const g = t.closest(".g"); if (!g) return;
     if (g.dataset.eq !== undefined) { const it = S.bag[+g.dataset.eq]; const old = S.eq[it.slot]; S.eq[it.slot] = it; S.bag.splice(+g.dataset.eq, 1); if (old) S.bag.push(old); }
-    else if (g.dataset.un) { if (S.bag.length >= BAGCAP) return say("가방이 가득 찼어요."); S.bag.push(S.eq[g.dataset.un]); S.eq[g.dataset.un] = null; }
+    else if (g.dataset.un) { if (bagFull()) return say("가방이 가득 찼어요."); S.bag.push(S.eq[g.dataset.un]); S.eq[g.dataset.un] = null; }
     else if (g.dataset.perk) { choosePerk(g.dataset.perk); return; }
     else return;
   }

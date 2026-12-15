@@ -4,7 +4,7 @@ function equipBag(i, want) {
   const it = S.bag[i]; if (!it) return; if (want && it.slot !== want) { say(`${SLOTS[want].n} 칸에는 ${SLOTS[it.slot].n}만 낄 수 있어요.`, 1500); return; }
   const old = S.eq[it.slot]; S.eq[it.slot] = it; S.bag.splice(i, 1); if (old) S.bag.push(old); sfx("gear"); afterGear();
 }
-function unequip(k) { if (!S.eq[k]) return; if (S.bag.length >= BAGCAP) return say("가방이 가득 찼어요."); S.bag.push(S.eq[k]); S.eq[k] = null; sfx("gear"); afterGear(); }
+function unequip(k) { if (!S.eq[k]) return; if (bagFull()) return say("가방이 가득 찼어요."); S.bag.push(S.eq[k]); S.eq[k] = null; sfx("gear"); afterGear(); }
 function afterGear() { player.hp = Math.min(player.hp, pstats().maxhp); if (!$("gear").hidden) renderGear(); if (!$("shop").hidden) renderShop(); hud(); save(); }
 function sellPouch(k) { const n = S.inv[k] || 0; if (!n || !ITEMS[k] || !(ITEMS[k].p > 0)) return; S.bells += ITEMS[k].p * n; S.inv[k] = 0; sfx("coin"); hud(); renderShop(); }
 function sellBag(i) { const it = S.bag[i]; if (!it) return; S.bag.splice(i, 1); S.bells += it.price; sfx("coin"); hud(); renderShop(); }

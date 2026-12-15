@@ -312,7 +312,7 @@ function updateDun(dt) {
     else if (l.t === "pot") { sfx("pick"); S.potions++; fx(P.x, P.y - 24, "🧪 +1", "#7bd88f"); }
     else if (l.t === "furn") { S.fin[l.id] = (S.fin[l.id] || 0) + 1; say(`${FURN[l.id].e} ${obj(FURN[l.id].n)} 주웠어요! 집에 놓아 보세요.`); }
     else if (l.t === "gear") {
-      if (S.bag.length >= BAGCAP) { if (!l.warn) { l.warn = 1; say("가방이 가득 찼어요! (I: 장비창)"); } continue; }
+      if (bagFull()) { if (!l.warn) { l.warn = 1; say("가방이 가득 찼어요! (I: 장비창)"); } continue; }
       sfx("gear"); burst(l.x, l.y, 10, [RARITY[l.it.rar].c, "#fff"], 90, .5); S.bag.push(l.it); fx(P.x, P.y - 24, l.it.n, RARITY[l.it.rar].c); if (l.it.rar >= 2) say(`✨ ${RARITY[l.it.rar].n} 장비: ${l.it.e} ${l.it.n}!`, 2500);
     }
     dun.loot.splice(i, 1); hud();

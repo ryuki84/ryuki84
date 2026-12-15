@@ -12,6 +12,7 @@ function press(code) {
   else if (scene === "dun" && code === "KeyE") dash();
   else if (scene === "dun" && code === "KeyF") drinkPotion();
   else if (code === "KeyI") togglePanel("equip");
+  else if (code === "Tab") togglePanel("bag");
   else if (code === "KeyK") togglePanel("char");
   else if (code === "KeyC") togglePanel("craft");
   else if (scene === "dun" && code === "KeyR") fireball();
@@ -36,7 +37,7 @@ function press(code) {
 function release(code) { keys.delete(code); }
 addEventListener("keydown", e => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   press(e.code);
 });
@@ -48,7 +49,7 @@ document.querySelectorAll("#touch [data-k]").forEach(b => {
   const up = () => { b.classList.remove("down"); codes.forEach(release); };
   b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
 });
-$("tinv").onclick = () => document.body.classList.toggle("showinv");
+$("tinv").onclick = () => started && togglePanel("bag");
 let resetArmed = false;
 $("reset").onclick = () => {
   if (!resetArmed) { resetArmed = true; $("reset").textContent = "정말 지울까요? 한 번 더 누르세요"; setTimeout(() => { resetArmed = false; $("reset").textContent = "새로 시작"; }, 4000); return; }

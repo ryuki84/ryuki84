@@ -37,7 +37,7 @@ function revealDemon() {
 function reportStory() {
   const st = STORY[S.story.stage]; if (!st || !storyReady() || !nearKing()) return; const rw = st.reward;
   S.bells += rw.bells || 0; if (rw.xp) gainXp(rw.xp); if (rw.potions) S.potions += rw.potions; if (rw.fame) addFame(rw.fame);
-  if (rw.gear) for (let i = 0; i < (rw.gear.count || 1); i++) { if (S.bag.length >= BAGCAP) { say("가방이 가득 차서 장비 보상 일부를 받지 못했어요."); break; } const o = {}; if (rw.gear.slot) o.slot = rw.gear.slot; if (rw.gear.rar != null) o.rar = rw.gear.rar; if (rw.gear.pre) o.pre = rw.gear.pre; S.bag.push(genGear(Math.max(3, Math.round(S.lv * 1.2 + 4)), rw.gear.boost || 0, o)); }
+  if (rw.gear) for (let i = 0; i < (rw.gear.count || 1); i++) { if (bagFull()) { say("가방이 가득 차서 장비 보상 일부를 받지 못했어요."); break; } const o = {}; if (rw.gear.slot) o.slot = rw.gear.slot; if (rw.gear.rar != null) o.rar = rw.gear.rar; if (rw.gear.pre) o.pre = rw.gear.pre; S.bag.push(genGear(Math.max(3, Math.round(S.lv * 1.2 + 4)), rw.gear.boost || 0, o)); }
   if (rw.reveal) revealDemon(); if (rw.title) { S.title = "왕국의 용사"; say("🏅 칭호 「왕국의 용사」를 받았어요!", 5000); }
   S.story.stage++; S.story.p = {}; S.story.notified = false; sfx("lvl"); burst(player.x, player.y, 40, ["#ffd34d", "#fff3d6", "#e8505a"], 140, 1, 60, 1.2); hud(); save();
   if (storyReady()) storyCheck();

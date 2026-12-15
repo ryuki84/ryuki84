@@ -14,7 +14,7 @@ $("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]
       try { const u = new URL(location.href); u.searchParams.delete("style"); u.searchParams.delete("view"); u.hash = ""; history.replaceState(null, "", u); } catch (e) {} return setTimeout(() => location.reload(), 150); } $(id).click(); setTimeout(renderCfg, 60); });
 addEventListener("pointerdown", e => { if (!e.target.closest("#cfg, #cfgbtn")) $("cfg").hidden = true; });
 /* 메뉴 독: 단축키를 몰라도 클릭으로 */
-const DOCK = [["equip", "⚔️", "장비", "I"], ["char", "📜", "캐릭터", "K"], ["craft", "🔨", "제작", "C"], ["build", "🏗️", "건설", "B"], ["quest", "📋", "의뢰", "J"], ["map", "🗺️", "지도", "N"], ["look", "🧑", "외형", "O"], ["keys", "❓", "도움말", "H"]];
+const DOCK = [["equip", "⚔️", "장비", "I"], ["bag", "🎒", "가방", "Tab"], ["char", "📜", "캐릭터", "K"], ["craft", "🔨", "제작", "C"], ["build", "🏗️", "건설", "B"], ["quest", "📋", "의뢰", "J"], ["map", "🗺️", "지도", "N"], ["look", "🧑", "외형", "O"], ["keys", "❓", "도움말", "H"]];
 function renderDock() {
   const badge = { char: S.pts + S.sp > 0, king: typeof storyReady === "function" && (() => { try { return storyReady(); } catch (e) { return false; } })() };
   const sig = JSON.stringify(badge) + (!$("gear").hidden && gearTab); if (sig === renderDock.sig) return; renderDock.sig = sig;
@@ -80,7 +80,7 @@ function renderBar() {
 }
 $("abar").addEventListener("pointerdown", e => { const b = e.target.closest("[data-k]"); if (!b) return; e.preventDefault(); tapKey(b.dataset.k); });
 /* 주머니: 접었다 펴기 */
-$("inv").addEventListener("click", () => { document.body.classList.toggle("showinv"); sfx("ui"); });
+$("inv").addEventListener("click", () => { if (started) { sfx("ui"); togglePanel("bag"); } });
 /* 모바일: 아날로그 조이스틱 */
 { const J = $("joy"), K = J && J.querySelector("i"); let id = null, held = new Set();
   const set = (dx, dy) => { const want = new Set(), l = Math.hypot(dx, dy); if (l > 14) { const nx = dx / l, ny = dy / l; if (nx > .38) want.add("ArrowRight"); if (nx < -.38) want.add("ArrowLeft"); if (ny > .38) want.add("ArrowDown"); if (ny < -.38) want.add("ArrowUp"); }

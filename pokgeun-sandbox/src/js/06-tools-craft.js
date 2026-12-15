@@ -60,6 +60,7 @@ function craftState(r) {
   if (r.fire && !nearFire()) return "fire";
   if (r.fish && !FISHES.some(k => (S.inv[k] || 0) > 0)) return "cost";
   if (r.tool) { const o = S.tools[r.tool[0]]; if (o.t > r.tool[1] || (o.t === r.tool[1] && o.d > 0)) return "have"; }
+  if (r.bag) { if (S.bagLv >= r.bag) return "have"; if (S.bagLv < r.bag - 1) return "prev"; }
   if (r.repair && !Object.entries(S.tools).some(([k, o]) => o.t > 0 && o.d < TOOLDEF[k].tiers[o.t].dur)) return "full";
   return hasCost(r.cost) ? "ok" : "cost";
 }
@@ -72,6 +73,7 @@ function craft2(id) {
   for (const k in r.cost) S.mat[k] -= r.cost[k];
   if (r.tool) { const [k, t] = r.tool; S.tools[k] = { t, d: TOOLDEF[k].tiers[t].dur }; say(`${r.e} ${r.n}을(를) 만들었어요! 맞는 자원을 캘 때 자동으로 써요.`, 2600); }
   else if (r.repair) { for (const k in S.tools) { const o = S.tools[k]; if (o.t > 0) o.d = TOOLDEF[k].tiers[o.t].dur; } say("🔧 도구를 모두 고쳤어요.", 1800); }
+  else if (r.bag) { S.bagLv = r.bag; say(`${r.e} ${r.n}! 가방이 ${bagCap()}칸이 됐어요.`, 2600); }
   else if (r.give) { for (const k in r.give) S.mat[k] = (S.mat[k] || 0) + r.give[k]; say(`${r.e} ${r.n} 완성!`, 1500); }
   else if (r.furn) { S.fin[r.furn] = (S.fin[r.furn] || 0) + 1; say(`${r.e} ${r.n}을(를) 만들었어요! 내 집에서 놓을 수 있어요.`, 2600); }
   sfx("gear"); profAdd("craft"); hud(); save(); renderGear();
@@ -82,7 +84,7 @@ function bodyCraft2() {
   const pf = Object.entries(PROF).map(([k, [e, n]]) => `<span class="mchip">${e} ${n} <b>Lv.${profLv(k)}</b></span>`).join("");
   const bench = nearBench(), row = r => {
     const st = craftState(r), cost = Object.entries(r.cost).map(([k, v]) => `<span style="color:${(S.mat[k] || 0) >= v ? "inherit" : "#c0392b"}">${MAT[k][0]}${v}</span>`).join(" ") + (r.fish ? `<span style="color:${FISHES.some(k => (S.inv[k] || 0) > 0) ? "inherit" : "#c0392b"}">🐟1</span>` : "");
-    const lab = { ok: r.g === "food" ? "요리하기" : "만들기", cost: "재료 부족", bench: "작업대 필요", fire: "모닥불 필요", have: "가지고 있음", full: "고칠 것 없음" }[st];
+    const lab = { ok: r.g === "food" ? "요리하기" : "만들기", cost: "재료 부족", bench: "작업대 필요", fire: "모닥불 필요", have: "가지고 있음", full: "고칠 것 없음", prev: "앞 가방 먼저" }[st];
     return `<div class="crow"><span class="ci">${r.e}</span><span class="cn"><b>${r.n}</b>${r.d ? `<small>${r.d}</small>` : ""}<small>${cost}</small></span><button data-craft2="${r.id}" ${st === "ok" || st === "bench" || st === "fire" ? "" : "disabled"} class="${st === "bench" || st === "fire" ? "need" : ""}">${lab}</button></div>`;
   };
   const sec = (g, t) => `<h3>${t}</h3>` + CRAFT2.filter(r => r.g === g).map(row).join("");
@@ -90,7 +92,7 @@ function bodyCraft2() {
     return `<div class="crow"><span class="ci">${r.e}</span><span class="cn"><b>${r.n}</b><small>${cost}</small></span><button data-craft="${i}" ${ok ? "" : "disabled"}>만들기</button></div>`; }).join("");
   return `<h2>🔨 제작</h2><div class="mchips">${chips}</div><h3>🧰 내 도구</h3><div class="tcards">${tl}</div>
     <div class="benchst ${bench ? "on" : ""}">${bench ? "🧰 작업대 옆이에요 — 모든 제작법을 쓸 수 있어요" : "🧰 작업대 없음 — 건설(B)에서 작업대(목재 6·돌 2)를 지으면 판자·가구를 만들 수 있어요"}</div>
-    ${sec("tool", "🪓 도구")}${sec("mat", "🟫 재료")}${sec("furn", "🛋️ 가구 (내 집에 놓기)")}${sec("food", nearFire() ? "🍳 요리 — 🔥 모닥불 옆이에요" : "🍳 요리 (모닥불 옆에서)")}
+    ${sec("tool", "🪓 도구")}${sec("mat", "🟫 재료")}${sec("furn", "🛋️ 가구 (내 집에 놓기)")}${sec("bag", `🎒 가방 — 지금 ${bagCap()}칸`)}${sec("food", nearFire() ? "🍳 요리 — 🔥 모닥불 옆이에요" : "🍳 요리 (모닥불 옆에서)")}
     <h3>📈 숙련도</h3><div class="mchips">${pf}</div>
     <details class="oldc"><summary>⚔️ 모험 장비</summary>${old}</details>`;
 }

@@ -21,7 +21,7 @@ function qEvent(type, a, n = 1) {
 function turnIn(id) {
   const i = S.quests.findIndex(q => q.id === id), q = S.quests[i]; if (!q || q.have < q.need) return;
   S.quests.splice(i, 1); addFame(8); S.bells += q.reward.bells; sfx("coin"); gainXp(q.reward.xp);
-  if (q.reward.gear) { if (S.bag.length < BAGCAP) { const it = genGear(Math.max(2, Math.round(S.lv * 1.2 + 3)), 1.5); S.bag.push(it); say(`🎁 보상: ${it.e} ${it.n}!`, 3000); } else say("가방이 가득 차서 장비 보상은 받지 못했어요.", 2500); }
+  if (q.reward.gear) { if (!bagFull()) { const it = genGear(Math.max(2, Math.round(S.lv * 1.2 + 3)), 1.5); S.bag.push(it); say(`🎁 보상: ${it.e} ${it.n}!`, 3000); } else say("가방이 가득 차서 장비 보상은 받지 못했어요.", 2500); }
   else say(`🔔 ${q.reward.bells}벨 · 경험치 ${q.reward.xp} 보상!`, 2500);
   hud(); save();
 }
