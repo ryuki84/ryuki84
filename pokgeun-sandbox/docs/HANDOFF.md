@@ -8,7 +8,7 @@
 | 저장소·브랜치 | `ryuki84/ryuki84`, 브랜치 `claude/chatgpt-share-link-k3f3we` |
 | 코드 | `src/`에서 편집 → `npm run build` → `index.html`(생성 파일, 커밋함) |
 | 저장 | `localStorage` 키 `pokgeun-sandbox`(+`.bak1~3`), 형식은 기존 v3 그대로 |
-| 테스트 | `npm test` — 시나리오 30개(빌드 최신 확인 후 실행) |
+| 테스트 | `npm test` — 시나리오 31개(빌드 최신 확인 후 실행) |
 | 작업 순서 | `docs/WORK_QUEUE.md` |
 | 아티팩트 | https://claude.ai/artifact/Aoc5seu2i8uMxrq32mo6mz (7판: 새 가방 — 분해·팔기·버리기). `npm run build:artifact` → `dist/artifact/`를 root로, 파일 161개 게시 |
 
@@ -49,6 +49,10 @@
 - 마을 기존 코드는 `inVilFrame(fn)` 안에서 돌아요: 플레이어 좌표를 마을 기준으로, scene을 "out"으로 잠깐 바꿨다 되돌려요(fn이 장면을 바꾸면 되돌리지 않음). 마을 시뮬레이션은 `villageTick(dt)`(09-update.js)
 - 마을 주민·동물·나무의 좌표는 **마을 기준(로컬)**이에요. 월드 좌표 = 로컬 + `WORLD.vreg * T`.
 - 마을 칸 충돌은 `wsolid` 감싸기 → `vilSolid`. `inVreg(x,y)`로 마을 칸인지 확인. 집 안(scene "home")은 그대로 실내 장면.
+
+## 조작감 (2026-12-16)
+- 이동은 `player.vx/vy` 속도로(가속 18/s·감속 24/s), 벽에 걸리면 수직으로 5~9px 비켜 가요(09-update.js)
+- `src/js/31-feel.js`: `feelTarget()`가 가까운 대상을 골라 `attack`(감싼 것) 전에 그쪽으로 돌려요. `__game.attack`도 감싼 최신 함수로 바꿔 둠
 
 ## 꼭 지킬 것 (기존 게임에서 이어짐)
 - `src/js/00-boot.js`의 `GLTFLoader` `data:`→`blob:` 보정은 지우지 않기(아티팩트에서 모델 전부 실패)

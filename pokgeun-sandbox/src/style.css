@@ -419,3 +419,14 @@
   .bcap .bl { min-width:52px; font-weight:800; font-size:12.5px; } .bbell { font-size:13px; font-weight:700; opacity:.8; margin-left:6px; }
   #inv b span.full { color:#c0392b; }
   body.m2 #inv { padding:6px 10px !important; font-size:11.5px !important; letter-spacing:-.02em; }
+
+  /* ===== 조작감·UI 다듬기 (2026-12-16) ===== */
+  #msg { pointer-events:none; }
+  #msg.pop { animation:msgpop .22s ease-out; }
+  @keyframes msgpop { from { opacity:0; transform:translate(-50%,-6px) scale(.97); } to { opacity:1; transform:translate(-50%,0) scale(1); } }
+  body.m2 #gear:not([hidden]), body.m2 #shop:not([hidden]) { animation:sheetup .2s ease-out; }
+  @keyframes sheetup { from { transform:translateY(24px); opacity:.4; } to { transform:none; opacity:1; } }
+  @media (orientation:landscape) { body.m2 #gear:not([hidden]), body.m2 #shop:not([hidden]) { animation:sheetin .2s ease-out; } }
+  @keyframes sheetin { from { transform:translateX(30px); opacity:.4; } to { transform:none; opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { #msg.pop, body.m2 #gear:not([hidden]), body.m2 #shop:not([hidden]) { animation:none; } }
+  body.m2 #abtn { transition:transform .08s, filter .08s; } body.m2 #abtn:active { transform:scale(.93); }

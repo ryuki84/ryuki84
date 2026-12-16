@@ -2,7 +2,7 @@
 function update(dt) {
   vtime += dt;
   clock = (clock + dt / 3600 * (fast ? 180 : 1)) % 24;
-  if (!started || modal) return;
+  if (!started || modal) { player.vx = player.vy = 0; return; }
   vilToWorld();   // 마을은 월드 안에 합쳐져 있어요
   // 이동
   let ix = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
@@ -12,13 +12,20 @@ function update(dt) {
   if (keys.has("Comma") || keys.has("Period")) { camYaw += (keys.has("Comma") ? 1 : -1) * 2.2 * dt; camManT = vtime; }
   if (TPV() && (ix || iy)) { const c = Math.cos(camYaw), sn = Math.sin(camYaw), wx = ix * c + iy * sn, wz = -ix * sn + iy * c; ix = Math.abs(wx) < 1e-6 ? 0 : wx; iy = Math.abs(wz) < 1e-6 ? 0 : wz; }
   if (scene === "dun" && player.dash > 0 && !(ix || iy)) { ix = player.dx; iy = player.dy; }
-  if (ix || iy) {
-    cancelFish();
-    if (scene === "dun") { const l = Math.hypot(ix, iy); if (player.dash <= 0) { player.dx = ix / l; player.dy = iy / l; } }
-    else if (Math.abs(ix) >= Math.abs(iy)) { player.dx = Math.sign(ix); player.dy = 0; } else { player.dx = 0; player.dy = Math.sign(iy); }
-    const len = Math.hypot(ix, iy), sp = (scene === "dun" ? (player.dash > 0 ? 340 : 120 * pstats().ms) : 120) * dt / len * (player.dash > 0 ? 1 : amag);
-    if (!blocked(player.x + ix * sp, player.y + 8, 9, 6)) player.x += ix * sp;
-    if (!blocked(player.x, player.y + 8 + iy * sp, 9, 6)) player.y += iy * sp;
+  {   // 조작감(2026-12-16): 부드러운 가속·감속 + 벽 모서리에 걸리면 살짝 비켜 지나가기
+    const P = player, on = !!(ix || iy);
+    if (on) {
+      cancelFish();
+      if (scene === "dun") { const l = Math.hypot(ix, iy); if (P.dash <= 0) { P.dx = ix / l; P.dy = iy / l; } }
+      else if (Math.abs(ix) >= Math.abs(iy)) { P.dx = Math.sign(ix); P.dy = 0; } else { P.dx = 0; P.dy = Math.sign(iy); }
+    }
+    const len = Math.hypot(ix, iy) || 1, base = scene === "dun" ? (P.dash > 0 ? 340 : 120 * pstats().ms) : 120, tv = on ? base * (P.dash > 0 ? 1 : amag) : 0;
+    const k = P.dash > 0 ? 1 : Math.min(1, dt * (on ? 18 : 24));
+    P.vx = (P.vx || 0) + ((on ? ix / len * tv : 0) - (P.vx || 0)) * k; P.vy = (P.vy || 0) + ((on ? iy / len * tv : 0) - (P.vy || 0)) * k;
+    if (!on && Math.hypot(P.vx, P.vy) < 6) P.vx = P.vy = 0;
+    const sx = P.vx * dt, sy = P.vy * dt;
+    if (sx) { if (!blocked(P.x + sx, P.y + 8, 9, 6)) P.x += sx; else if (Math.abs(sy) < Math.abs(sx) * .6) { for (const n of [5, -5, 9, -9]) if (!blocked(P.x + sx, P.y + 8 + n, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sx) * 1.1, Math.abs(n)); if (!blocked(P.x, P.y + 8 + d, 9, 6)) P.y += d; break; } } else P.vx *= .5; }
+    if (sy) { if (!blocked(P.x, P.y + 8 + sy, 9, 6)) P.y += sy; else if (Math.abs(sx) < Math.abs(sy) * .6) { for (const n of [5, -5, 9, -9]) if (!blocked(P.x + n, P.y + 8 + sy, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sy) * 1.1, Math.abs(n)); if (!blocked(P.x + d, P.y + 8, 9, 6)) P.x += d; break; } } else P.vy *= .5; }
   }
   if (WORLD && WORLD.vreg && started) {   // 한 맵: 지역 경계를 걸어서 넘으면 바로 이어짐
     const ftx = Math.floor(player.x / T), fty = Math.floor((player.y + 8) / T);
