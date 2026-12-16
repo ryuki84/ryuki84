@@ -1,0 +1,40 @@
+3D 캐릭터·무기·애니메이션
+  KayKit : Adventurers Character Pack (1.0) — Kay Lousberg (www.kaylousberg.com)
+  라이선스: Creative Commons Zero (CC0) — http://creativecommons.org/publicdomain/zero/1.0/
+  원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+
+웹용 변환: 캐릭터에서 애니메이션·무기 분리, 애니메이션 22종만 남겨 리샘플(@gltf-transform).
+
+자연물(나무·덤불·바위·풀·꽃) — assets/nature/
+  Ultimate Stylized Nature Pack — Quaternius (quaternius.com), CC0
+  (FBX 소스: github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature)
+  웹용 변환: FBX → glb, 폴리곤 감소(meshoptimizer), 텍스처는 webp(최대 512px)로 분리해 공유.
+  먼 나무용 간략 모델 assets/nature/lod/ — 같은 원본을 meshoptimizer로 약 25%로 줄임(tools/make-nature-lod.mjs).
+
+지형 텍스처 — assets/ground/
+  Poly Haven (polyhaven.com), CC0: leafy_grass, forest_leaves_02, coast_sand_01, snow_02, rocky_terrain_02, brown_mud_dry, grey_plaster_02
+  웹용 변환: 1k 색상/노멀(GL) 맵을 512px webp로 줄임(plaster는 흑백 디테일로 변환).
+
+  추가(디테일 질감): clay_roof_tiles_02, weathered_planks, castle_brick_02_red, rough_wood, denim_fabric — Poly Haven, CC0
+
+공룡 — assets/dinos/ (T-Rex, Velociraptor, Triceratops, Parasaurolophus)
+  Ultimate Animated Dinosaur pack — Quaternius (quaternius.com), CC0 (poly.pizza 배포본, github.com/scarbone98/deep-time 경유)
+  웹용 변환: 애니메이션 이름 정리(Attack/Death/Idle/Jump/Run/Walk), 리샘플.
+
+몬스터 — assets/monsters/ (slime, bee, mushnub, ghost, orc, bluedemon, dragon)
+  Ultimate Monsters pack — Quaternius (quaternius.com), CC0 (github.com/mlflabs/brain 경유)
+  원본 이름: GreenBlob, Armabee, Mushnub, Ghost, Orc, BlueDemon, Dragon_Evolved
+  정예(spikyslime, hornet, mushking, skullghost, skullorc): GreenSpikyBlob, Armabee_Evolved, Mushnub_Evolved, Ghost_Skull, Orc_Skull
+  웹용 변환: glTF → glb(텍스처 내장), 리샘플·중복 제거(@gltf-transform).
+
+마을 동물 — assets/pets/ (animal-dog, cat, cow, pig, chick, bunny + Textures/colormap.png)
+  Cube Pets (1.0) — Kenney (www.kenney.nl), CC0 1.0 (License.txt 포함, kenney.nl/assets/cube-pets 에서 직접 받음)
+
+※ 포근 마을 샌드박스 캐릭터 셋(2026-11-28): 사람(플레이어·직업 주민·촌장·경비)은 위 KayKit Adventurers 다섯 캐릭터의 부위를 섞어 만들어요(src/js/12-chibi.js).
+  기존 게임의 VRoid 샘플(assets/vrm)·마네킹(assets/human)·주민 모델(assets/villagers)은 이 게임에서 쓰지 않아 지웠어요.
+
+귀여운 2D 화면 — assets/2d/ (타일셋·캐릭터·몬스터·동물·그림자)
+  Ninja Adventure Asset Pack — Pixel-boy & AAA (pixel-boy.itch.io/ninja-adventure-asset-pack), CC0 1.0
+  (파일: github.com/wojciech-bilicki/Zelda 의 Assets/Sprites 경유)
+
+3D 엔진 — three.js r187 (mrdoob, MIT) / 글꼴 — Noto Sans KR (Google Fonts, SIL OFL 1.1)
