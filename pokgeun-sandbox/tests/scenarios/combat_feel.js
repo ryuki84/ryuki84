@@ -4,7 +4,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   const { b, p, errs } = await open({ viewport: { width: 960, height: 600 } });
   const until = (fn, arg, t = 90000) => p.waitForFunction(fn, arg, { timeout: t }).then(() => true).catch(() => false);
   const r = {};
-  r.news = await p.evaluate(() => { const n = document.querySelector('#help .news'); return !!n && n.offsetHeight > 0 && n.textContent.includes('최근 업데이트'); });
+  r.noIntro = await p.evaluate(() => document.getElementById('help').hidden);
   await p.screenshot({ timeout: 180000, path: D + 'start_news.png' });
   await p.keyboard.press('Space');
   await until(() => __game.KAY.ready && __game.WORLD, null, 180000);

@@ -73,7 +73,7 @@ function craft2(id) {
   for (const k in r.cost) S.mat[k] -= r.cost[k];
   if (r.tool) { const [k, t] = r.tool; S.tools[k] = { t, d: TOOLDEF[k].tiers[t].dur }; say(`${r.e} ${r.n}을(를) 만들었어요! 맞는 자원을 캘 때 자동으로 써요.`, 2600); }
   else if (r.repair) { for (const k in S.tools) { const o = S.tools[k]; if (o.t > 0) o.d = TOOLDEF[k].tiers[o.t].dur; } say("🔧 도구를 모두 고쳤어요.", 1800); }
-  else if (r.bag) { S.bagLv = r.bag; say(`${r.e} ${r.n}! 가방이 ${bagCap()}칸이 됐어요.`, 2600); }
+  else if (r.bag) { S.bagLv = r.bag; say(`${r.e} ${r.n}! 장비 ${gearCap()}칸 · 재료 ${matCap()}칸이 됐어요.`, 2600); }
   else if (r.give) { for (const k in r.give) S.mat[k] = (S.mat[k] || 0) + r.give[k]; say(`${r.e} ${r.n} 완성!`, 1500); }
   else if (r.furn) { S.fin[r.furn] = (S.fin[r.furn] || 0) + 1; say(`${r.e} ${r.n}을(를) 만들었어요! 내 집에서 놓을 수 있어요.`, 2600); }
   sfx("gear"); profAdd("craft"); hud(); save(); renderGear();
@@ -92,7 +92,7 @@ function bodyCraft2() {
     return `<div class="crow"><span class="ci">${r.e}</span><span class="cn"><b>${r.n}</b><small>${cost}</small></span><button data-craft="${i}" ${ok ? "" : "disabled"}>만들기</button></div>`; }).join("");
   return `<h2>🔨 제작</h2><div class="mchips">${chips}</div><h3>🧰 내 도구</h3><div class="tcards">${tl}</div>
     <div class="benchst ${bench ? "on" : ""}">${bench ? "🧰 작업대 옆이에요 — 모든 제작법을 쓸 수 있어요" : "🧰 작업대 없음 — 건설(B)에서 작업대(목재 6·돌 2)를 지으면 판자·가구를 만들 수 있어요"}</div>
-    ${sec("tool", "🪓 도구")}${sec("mat", "🟫 재료")}${sec("furn", "🛋️ 가구 (내 집에 놓기)")}${sec("bag", `🎒 가방 — 지금 ${bagCap()}칸`)}${sec("food", nearFire() ? "🍳 요리 — 🔥 모닥불 옆이에요" : "🍳 요리 (모닥불 옆에서)")}
+    ${sec("tool", "🪓 도구")}${sec("mat", "🟫 재료")}${sec("furn", "🛋️ 가구 (내 집에 놓기)")}${sec("bag", `🎒 가방 — 지금 장비 ${gearCap()}칸 · 재료 ${matCap()}칸`)}${sec("food", nearFire() ? "🍳 요리 — 🔥 모닥불 옆이에요" : "🍳 요리 (모닥불 옆에서)")}
     <h3>📈 숙련도</h3><div class="mchips">${pf}</div>
     <details class="oldc"><summary>⚔️ 모험 장비</summary>${old}</details>`;
 }

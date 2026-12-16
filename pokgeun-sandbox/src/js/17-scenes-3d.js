@@ -40,7 +40,7 @@ function drawVillage() {
   const g = groups(); if (!VBUILT) buildVillage(); showScene("village"); setEnv("village");
   const P = player, dk = darkness(), night = dk > .25, D = 22 / (Z > 1 ? 1.55 : 1);
   drawVillageEnts(true); if (SEAM()) { drawWorldTerrain(ORIGIN[0], ORIGIN[1]); drawHomeEnts(false); }
-  const pe = refreshLook(ent(PK.v, mkPlayer, g.vdyn)), pz = (P.y + 8) / T; pe.g.position.set(P.x / T, 0, pz); face(pe.g, P.dx, P.dy, 16);
+  const pe = refreshLook(ent(PK.v, mkPlayer, g.vdyn)), pz = (P.y + 8) / T; pe.g.position.set(P.x / T, 0, pz); labelT(`Lv.${S.lv}`, P.x / T, pz, 2.75, "#ffe27a"); face(pe.g, P.dx, P.dy, 16);
   animE(pe, P.mv && !modal, 10, .75); pe.ra.rotation.x = pe.ra.rotation.x; flash(pe, false);
   if (fishing) {
     const be = ent(fishing, () => ({ g: mkBobber() }), g.vdyn); be.g.position.set(fishing.tx + .5, -.05 + (fishing.state === "bite" ? Math.abs(Math.sin(vtime * 20)) * .2 : Math.sin(vtime * 3) * .03), fishing.ty + .7);
@@ -91,7 +91,7 @@ function drawHome() {
   const g = groups(); if (!HBUILT) buildHome(); showScene("home"); setEnv(SEAM() ? "village" : "home");
   const P = player, D = 19 / (Z > 1 ? 1.2 : 1), dk = darkness();
   drawHomeEnts(true); if (SEAM()) { drawWorldTerrain(ORIGIN[0], ORIGIN[1]); drawVillageEnts(false); }
-  const pe = refreshLook(ent(PK.h, mkPlayer, g.hdyn)); pe.g.position.set(P.x / T, 0, (P.y + 8) / T); face(pe.g, P.dx, P.dy, 16); animE(pe, P.mv && !modal, 10, .75);
+  const pe = refreshLook(ent(PK.h, mkPlayer, g.hdyn)); pe.g.position.set(P.x / T, 0, (P.y + 8) / T); labelT(`Lv.${S.lv}`, P.x / T, (P.y + 8) / T, 2.75, "#ffe27a"); face(pe.g, P.dx, P.dy, 16); animE(pe, P.mv && !modal, 10, .75);
   PL0.x = P.x / T; PL0.z = (P.y + 8) / T; PL0.r = 5; PL0.i = .5 + dk * .5; PL0.h = 2; PL0.c = 0xffe6c0; light(6, RH - .3, 3, 0xffd9a0, 1.2, .8);
   labelT("⬇ 출구", 6, RH + .6, .2);
   if (!modal) { const { tx, ty } = target(); cursorAt(tx, ty, .04); } else G.cursor.visible = false;
@@ -184,7 +184,7 @@ function drawDun() {
   }
   const e = refreshLook(ent(PK.d, mkPlayer, g.dyn));
   const lift = P.mounted && pet && pe ? (DINOM.ready ? [.8, .9, 1.75, 1.45, 1.05] : [.8, .9, 1.3, .9, 1.4])[pe.idx] : 0;
-  e.g.position.set(P.x / T, lift, pz); face(e.g, P.dx, P.dy, 18); animE(e, P.mv && !modal && !P.mounted, 10, .75); flash(e, P.flash > 0);
+  e.g.position.set(P.x / T, lift, pz); labelT(`Lv.${S.lv}`, P.x / T, pz, 2.75 + lift, "#ffe27a"); face(e.g, P.dx, P.dy, 18); animE(e, P.mv && !modal && !P.mounted, 10, .75); flash(e, P.flash > 0);
   e.g.visible = !(P.inv > 0 && Math.floor(vtime * 20) % 2);
   e.pose = P.mounted ? "Sit_Chair_Idle" : null;
   if (!e.kay) { const wp = S.eq.weapon && S.eq.weapon.e; if (e.wk !== wp) { if (e.wm) e.ra.remove(e.wm); e.wk = wp; e.wm = wp ? outline(weaponModel(wp)) : null; if (e.wm) e.ra.add(e.wm); }

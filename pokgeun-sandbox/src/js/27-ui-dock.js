@@ -28,6 +28,7 @@ function openSaveBox(msg = "") {   // 저장 관리: 내보내기·가져오기�
   k.innerHTML = `<div class="kc"><button class="x" data-close>✕</button><h2>💾 저장 관리</h2><div style="padding:6px 22px 18px">
     <p style="margin:4px 0 10px;font-size:13px">게임은 이 브라우저에 자동 저장돼요(10분마다 이전 저장을 백업 3개까지 보관). 다른 기기로 옮기거나 따로 보관하려면 내보내기를 쓰세요.</p>
     ${SAVE.error ? `<p style="color:#c0392b;font-weight:700">⚠️ 마지막 저장 실패: ${String(SAVE.error.name || SAVE.error).slice(0, 60)}</p>` : ""}${msg ? `<p style="font-weight:700">${msg}</p>` : ""}
+    <h3>처음부터</h3><button data-sv="reset">🔄 새로 시작 (저장 지우기)</button>
     <h3>내보내기</h3><button data-sv="copy">📋 저장 데이터 복사</button><button data-sv="dl">⬇️ 파일로 받기</button>
     <h3>가져오기</h3><textarea id="svtext" rows="4" style="width:100%;font:12px monospace;border-radius:10px;padding:6px" placeholder="내보낸 저장 데이터를 붙여 넣거나 아래에서 파일을 고르세요"></textarea>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="file" id="svfile" accept=".json,application/json,text/plain"><button data-sv="imp">📂 가져와서 적용</button></div>
@@ -36,6 +37,7 @@ function openSaveBox(msg = "") {   // 저장 관리: 내보내기·가져오기�
 }
 $("keys").addEventListener("click", e => {
   const b = e.target.closest("[data-sv]"); if (!b) return; e.stopPropagation(); const a = b.dataset.sv;
+  if (a === "reset") { if (b.dataset.arm) { save(); backupNow(true); resetting = true; try { localStorage.removeItem(SAVE_KEY); } catch (_) {} return location.reload(); } b.dataset.arm = 1; b.textContent = "정말 지울까요? 한 번 더 누르세요 (백업은 남아요)"; return; }
   if (a === "copy") { const t = exportSave(); $("svtext").value = t; try { navigator.clipboard.writeText(t).then(() => say("📋 저장 데이터를 복사했어요.", 1800), () => say("아래 칸의 내용을 직접 복사해 주세요.", 2500)); } catch (_) { say("아래 칸의 내용을 직접 복사해 주세요.", 2500); } }
   else if (a === "dl") { const t = exportSave(), u = URL.createObjectURL(new Blob([t], { type: "application/json" })), l = document.createElement("a"); l.href = u; l.download = `pokgeun-save-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); $("svtext").value = t; }
   else if (a === "imp") { const f = $("svfile").files && $("svfile").files[0]; const go = t => { const m = importSave(t); if (m) openSaveBox("⚠️ " + m); else say("📂 저장을 가져왔어요. 다시 불러오는 중…", 2000); }; if (f) f.text().then(go); else go($("svtext").value); }

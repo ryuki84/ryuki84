@@ -13,7 +13,7 @@ function wxEff() {
   return t;
 }
 function thunder() {
-  if (muted || !started) return;
+  if (muted || !started || !AUDIO_OK) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(); f.type = "lowpass";
@@ -22,7 +22,7 @@ function thunder() {
   } catch (e) {}
 }
 function rainAudio() {
-  if (!WXA && (WX.rain < .03 || muted || !started)) return;
+  if (!WXA && (WX.rain < .03 || muted || !started || !AUDIO_OK)) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     if (!WXA) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf(); s.loop = true; f.type = "bandpass"; f.frequency.value = 2200; f.Q.value = .35; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); WXA = g; }
@@ -141,6 +141,6 @@ function overlay(extra, is2d) {
     if (L.box) { ctx.font = `bold ${12 * k}px sans-serif`; const w = ctx.measureText(L.t).width + 12 * k; ctx.fillStyle = "rgba(28,20,32,.78)"; ctx.fillRect(sx - w / 2, sy - 9 * k, w, 18 * k); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy + k); }
     else { ctx.globalAlpha = L.a; ctx.font = `bold ${L.size * k}px sans-serif`; ctx.lineWidth = 3 * k; ctx.strokeStyle = "#1c1420"; ctx.strokeText(L.t, sx, sy); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy); ctx.globalAlpha = 1; }
   }
-  labels.length = 0; ctx.setTransform(sc, 0, 0, sc, 0, 0); if (extra) extra();
+  LAST_LABELS = labels.map(l => l.t); labels.length = 0; ctx.setTransform(sc, 0, 0, sc, 0, 0); if (extra) extra();
 }
 function cursorAt(tx, tz, y = .03) { const c = G.cursor; c.visible = true; c.position.set(tx + .5, y, tz + .5); c.material.opacity = .55 + .35 * Math.sin(vtime * 6); }

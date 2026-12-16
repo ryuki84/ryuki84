@@ -119,7 +119,7 @@ function petXp(n) {
   pe.xp += n * .6;
   while (pe.xp >= pe.lv * 40 && pe.lv < 20) { pe.xp -= pe.lv * 40; pe.lv++; say(`🐾 ${DINOS[pe.idx].e} 동료가 Lv.${pe.lv}이 되었어요!`, 2000); }
 }
-function matAdd(k, n) { S.mat[k] = (S.mat[k] || 0) + n; fx(player.x, player.y - 26 - (dun.fx.length % 4) * 14, `${MAT[k][0]}+${n}`, "#ffffff"); qEvent("mat", k, n); hud(); }
+function matAdd(k, n) { const room = matRoom(k); if (n > room) { if (vtime - (matAdd.wT || -99) > 4) { matAdd.wT = vtime; say("🧺 재료 가방이 가득 찼어요! 가방(Tab)에서 팔거나 버려서 칸을 비워요.", 2400); } n = room; if (n <= 0) return; } S.mat[k] = (S.mat[k] || 0) + n; fx(player.x, player.y - 26 - (dun.fx.length % 4) * 14, `${MAT[k][0]}+${n}`, "#ffffff"); qEvent("mat", k, n); hud(); }
 function hitMon(m, mult) {
   const st = pstats(), crit = Math.random() * 100 < st.crit, d = Math.max(1, Math.round(st.dmg * mult * (.85 + Math.random() * .3) * (crit ? 2 : 1)));
   m.hp -= d; m.flash = .12; m.kb = .12; if (m.wild) m.hostile = true; hitStop = Math.max(hitStop, crit ? .1 : .055);
@@ -312,7 +312,7 @@ function updateDun(dt) {
     else if (l.t === "pot") { sfx("pick"); S.potions++; fx(P.x, P.y - 24, "🧪 +1", "#7bd88f"); }
     else if (l.t === "furn") { S.fin[l.id] = (S.fin[l.id] || 0) + 1; say(`${FURN[l.id].e} ${obj(FURN[l.id].n)} 주웠어요! 집에 놓아 보세요.`); }
     else if (l.t === "gear") {
-      if (bagFull()) { if (!l.warn) { l.warn = 1; say("가방이 가득 찼어요! (I: 장비창)"); } continue; }
+      if (bagFull()) { if (!l.warn) { l.warn = 1; say("⚔️ 장비 가방이 가득 찼어요! 가방(Tab)에서 분해·팔기로 비워요."); } continue; }
       sfx("gear"); burst(l.x, l.y, 10, [RARITY[l.it.rar].c, "#fff"], 90, .5); S.bag.push(l.it); fx(P.x, P.y - 24, l.it.n, RARITY[l.it.rar].c); if (l.it.rar >= 2) say(`✨ ${RARITY[l.it.rar].n} 장비: ${l.it.e} ${l.it.n}!`, 2500);
     }
     dun.loot.splice(i, 1); hud();

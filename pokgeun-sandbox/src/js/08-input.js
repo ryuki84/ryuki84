@@ -57,5 +57,5 @@ $("reset").onclick = () => {
 };
 addEventListener("visibilitychange", () => { if (document.hidden) save(); });
 addEventListener("pagehide", save);
-function begin() { started = true; $("help").hidden = true; hud(); say("🌳 포근 마을에 온 걸 환영해요! 마을 밖 넓은 세상에서 나무와 돌을 모아 보세요.", 3500); setTimeout(idleToast, 4000); }
+function begin() { if (started) return; started = true; $("help").hidden = true; hud(); setTimeout(idleToast, 4000); }   // 2026-12-16 사용자: 처음 소개 창 없이 바로 시작
 $("start").onclick = begin;

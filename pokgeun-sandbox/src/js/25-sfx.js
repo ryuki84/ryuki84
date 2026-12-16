@@ -1,8 +1,9 @@
 /* ---------- 효과음 (WebAudio, 파일 없이 합성) ---------- */
-let AC = null, muted = false;
+let AC = null, muted = false, AUDIO_OK = false;   // 브라우저는 사용자가 한 번 누르기 전에는 소리를 못 내게 해요(시작 화면이 없어져서 첫 터치·키 입력까지 기다려요)
+for (const ev of ["pointerdown", "keydown", "touchstart"]) addEventListener(ev, () => { AUDIO_OK = true; }, { capture: true, passive: true });
 try { muted = localStorage.getItem("pokgeun-mute") === "1"; } catch (e) {}
 function tone(wave, f0, f1, dur, vol = .1, delay = 0) {
-  if (muted || !started) return;
+  if (muted || !started || !AUDIO_OK) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime + delay, o = AC.createOscillator(), gn = AC.createGain();

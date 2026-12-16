@@ -7,7 +7,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   const r = {};
   // 광장(상점에서 먼 곳)으로
   await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player; P.x = (W.spawn.x + 40.5) * 32; P.y = (W.spawn.y - 60.5) * 32; const S = g.S; S.inv = { crucian: 7, fossil: 3, shell: 12 }; S.bag.length = 0; S.bag.push({ id: 991, slot: 'weapon', e: '🗡️', n: '철 검', rar: 2, ilvl: 6, st: { dmg: 9 }, price: 220 }); Object.assign(S.mat, { berry: 0, cmeat: 2, bone: 0, stone: 0, ore: 0, wood: 0, hide: 10, fiber: 10, plank: 4 }); S.bells = 100; S.surv.food = 50; });
-  r.slots = await p.evaluate(() => __game.bagApi.used());   // 1+1+1+2 = 5
+  r.slots = await p.evaluate(() => ({ gear: __game.bagApi.gearUsed(), mat: __game.bagApi.used(), gcap: __game.bagApi.gearCap(), mcap: __game.bagApi.cap() }));   // 장비 1 · 재료(붕어·화석·조개 3 + 가죽·섬유·판자·구운 고기 4) 7
   await p.keyboard.press('Tab'); r.open = await until(() => !document.getElementById('gear').hidden && /가방/.test(document.querySelector('#gear h2').textContent), null, 10000);
   r.chips = await p.evaluate(() => document.querySelectorAll('[data-bcat]').length);
   await p.click('[data-bcat="coll"]'); r.collTiles = await p.evaluate(() => document.querySelectorAll('[data-bsel]').length);   // 붕어·화석·조개
@@ -31,9 +31,9 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   // 상점 옆에서 팔면 제값: 마을 다람쥐 상점 앞
   r.sellNear = await p.evaluate(() => { const g = __game, V = g.WORLD.vreg, P = g.player; P.x = (V.x + 14.5) * 32; P.y = (V.y + 6.5) * 32; g.S.inv.crucian = 1; return g.bagApi.rate(); });
   // 가득 차면 못 주움: 24칸
-  r.full = await p.evaluate(() => { const g = __game, S = g.S; S.bag.length = 0; S.inv = { shell: 240 }; const a = g.bagApi.used(); const ok = g.add('fossil'); return { used: a, added: ok, cap: g.bagApi.cap() }; });
+  r.full = await p.evaluate(() => { const g = __game, S = g.S; S.bag.length = 0; S.inv = {}; for (const k in S.mat) S.mat[k] = 0; S.mat.stone = 40 * 50; Object.assign(S.mat, { hide: 0 }); const a = g.bagApi.used(); const ok = g.add('fossil'); return { used: a, added: ok, cap: g.bagApi.cap() }; });
   // 더 큰 가방(작업대 옆)
-  r.bigger = await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player, x = W.spawn.x + 40, y = W.spawn.y - 60; P.x = (x + .5) * 32; P.y = (y + .5) * 32 - 8; g.setCell(x + 1, y, 22, false); g.craft2('bag1'); return { cap: g.bagApi.cap(), lv: g.S.bagLv, add: g.add('fossil') }; });
+  r.bigger = await p.evaluate(() => { const g = __game, W = g.WORLD, P = g.player, x = W.spawn.x + 40, y = W.spawn.y - 60; P.x = (x + .5) * 32; P.y = (y + .5) * 32 - 8; g.setCell(x + 1, y, 22, false); Object.assign(g.S.mat, { hide: 10, fiber: 10, plank: 4 }); g.craft2('bag1'); return { cap: g.bagApi.cap(), gcap: g.bagApi.gearCap(), lv: g.S.bagLv, add: g.add('fossil') }; });
   r.saved = await p.evaluate(() => { __game.save(); const o = JSON.parse(localStorage.getItem('pokgeun-sandbox')); return o.bagLv; });
   r.pill = await p.evaluate(() => { __game.hud(); return document.getElementById('inv').textContent; });
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();

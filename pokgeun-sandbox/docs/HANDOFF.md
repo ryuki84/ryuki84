@@ -39,7 +39,7 @@
 |---|---|---|
 | `src/js/06-tools-craft.js` | 도구(`TOOLDEF`, 돌/철 도끼·곡괭이)·도구별 채집(`gatherHp`·`gatherYield`)·작업대 근처(`nearBench`)·생활 제작법(`CRAFT2`)·제작 창(`bodyCraft2`)·숙련도(`PROF`·`profAdd`) | `S.tools`, `S.prof`, `S.mat.plank` (저장 v4) |
 | `src/js/06-u-survival.js` | 배부름·스태미나·먹기(`eatBest`, T)·모닥불 요리(`CRAFT2` food, `nearFire`)·굶주림(최대 체력 25%까지만) | `S.surv.food` (스태미나는 저장 안 함) |
-| `src/js/06-v-bag.js` | 가방 칸(`usedSlots`·`bagCap`·`canAddInv`·`bagFull`), 가방 창(`bodyBag`)·분해(`gearSalvage`·`BAGINFO`·`furnSalvage`)·팔기(`sellRate`)·버리기, 더 큰 가방 제작법 | `S.bagLv` |
+| `src/js/06-v-bag.js` | 장비 가방(`gearUsed`·`gearCap`·`bagFull`)·재료 가방(`matUsed`·`matCap`·`canAddInv`·`matRoom` — `matAdd`가 확인), 가방 창(`bodyBag`)·분해(`gearSalvage`·`BAGINFO`·`furnSalvage`)·팔기(`sellRate`)·버리기, 더 큰 가방 제작법 | `S.bagLv` |
 | `src/js/21-build-presets.js` | 완성형 건물 `PRESETS`(블록 조각 틀, `presetCells`·미리보기·`bRot`)·밖에 가구 놓기(칸 40+ `FURN_CODE`)·건설 창(`bodyBuild2`) | 칸은 `S.wedits`, 바닥 위 가구 자리 `S.wfloor` |
 - 칸 코드: 22 작업대, 40~(40+가구 수) 밖에 놓은 가구. 서버 `ALLOWED`에도 넣어야 멀티에서 보여요.
 - 기존 함수는 덮어쓰지 않고 감싸서(`attack`·`dash`·`sleepAt`·`buildPlace`·`worldRemove`·`worldCursor`·`bodyCraft`·`bodyBuild`) 확장했어요. 파일 이름 순서가 곧 실행 순서라 앞 파일의 상수를 쓰려면 이름이 뒤에 와야 해요(예: `06-u-survival`은 `06-tools-craft` 뒤).

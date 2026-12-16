@@ -5,9 +5,8 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   const until = (fn, arg, t = 120000) => p.waitForFunction(fn, arg, { timeout: t }).then(() => true).catch(() => false);
   await until(() => window.__game && __game.KAY.ready, null, 180000);
   const r = {};
-  r.startBtn = await p.evaluate(() => { const s = document.getElementById('start').getBoundingClientRect(); return s.bottom <= innerHeight && s.top >= 0; });
-  r.touchText = await p.evaluate(() => document.querySelector('#help .tonly').offsetHeight > 0 && document.querySelector('#help .konly').offsetHeight === 0);
-  await p.tap('#start'); await until(() => __game.WORLD, null, 180000);
+  r.noIntro = await until(() => document.getElementById('help').hidden && __game.WORLD && __game.scene() === 'dun', null, 180000);   // 소개 창 없이 바로 시작
+  r.lvLabel = await until(() => __game.labelTexts().some(t => /^Lv\.\d+$/.test(t)), null, 30000);
   await p.evaluate(() => __game.setClock(13));
   r.hud = await until(() => { const v = id => { const e = document.getElementById(id); return e && e.offsetWidth > 0; }; return __game.M2 && v('hst') && v('abtn') && !v('bells') && !v('rpg'); });
   // 조이스틱: 왼쪽 아래를 터치해서 오른쪽 위로 밀면 그 방향(대각선)으로 걸어요

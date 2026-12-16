@@ -1,14 +1,18 @@
-/* ===== 가방 (2026-12-15 사용자: 분해·버리기·돈으로 바꾸기, 가방 크기·인벤토리 UI 개선) =====
-   - 가방 칸 하나로: 장비는 1개당 1칸, 수집품(물고기·곤충·화석·조개·꽃·과일·묘목)은 10개까지 한 칸에 겹쳐요
-     재료·음식(요리)·가구·도구는 칸을 차지하지 않아요(재료 주머니·가구 창고). 처음 24칸, 작업대에서 가방을 만들면 32·40·48칸
+/* ===== 가방 (2026-12-15 분해·버리기·팔기 / 2026-12-16 사용자: 칸 늘리기·재료와 장비 칸 나누기) =====
+   - ⚔️ 장비 가방: 장비 1개당 1칸. 처음 30칸 → 작업대 가방으로 40·50·60칸
+   - 🧺 재료 가방: 재료·음식은 50개, 수집품(물고기·곤충·화석·조개·꽃·과일·묘목)은 20개까지 한 칸에 겹쳐요. 처음 40칸 → 50·60·80칸
+     가구·물약·도구는 칸을 차지하지 않아요
    - 🎒 가방 창: 분류(전체·장비·수집품·음식·재료·가구) → 눌러서 자세히 → 쓰기·🔨 분해·💰 팔기·🗑️ 버리기(수량 선택)
    - 팔기: 상점 옆이면 제값, 그 밖에서는 70%(떠돌이 상인) */
-const STACK = 10, BAG_LV = [24, 32, 40, 48];
-S.bagLv = S.bagLv | 0; const bagCap = () => BAG_LV[Math.min(BAG_LV.length - 1, S.bagLv)];
-const invSlots = (k, n) => k === "sapling" ? 0 : Math.ceil((n || 0) / STACK);
-const usedSlots = () => S.bag.length + Object.entries(S.inv).reduce((a, [k, v]) => a + invSlots(k, v), 0);
-const bagFull = () => usedSlots() >= bagCap();
-function canAddInv(id, n) { const cur = S.inv[id] || 0; return usedSlots() - invSlots(id, cur) + invSlots(id, cur + n) <= bagCap(); }
+const GEAR_LV = [30, 40, 50, 60], MAT_LV = [40, 50, 60, 80], MSTACK = 50, ISTACK = 20;
+S.bagLv = S.bagLv | 0; const bLv = () => Math.min(GEAR_LV.length - 1, S.bagLv);
+const gearCap = () => GEAR_LV[bLv()], matCap = () => MAT_LV[bLv()], gearUsed = () => S.bag.length;
+const matUsed = () => Object.values(S.mat).reduce((a, v) => a + Math.ceil((v || 0) / MSTACK), 0) + Object.values(S.inv).reduce((a, v) => a + Math.ceil((v || 0) / ISTACK), 0);
+const bagFull = () => gearUsed() >= gearCap();   // 장비 가방
+const bagCap = gearCap, usedSlots = gearUsed;   // 예전 이름(장비 가방)
+function roomFor(cur, st) { return (matCap() - matUsed()) * st + (cur % st ? st - cur % st : 0); }   // 재료 가방에 더 들어갈 수 있는 개수
+const canAddInv = (id, n) => n <= roomFor(S.inv[id] || 0, ISTACK);
+const matRoom = k => Math.max(0, roomFor(S.mat[k] || 0, MSTACK));
 // 분류
 const FRUIT = new Set(["apple", "orange", "peach"]), FOODMAT = new Set(FOODS.filter(f => f.src === "mat").map(f => f.k));
 const MATP = { wood: 4, stone: 3, fiber: 2, berry: 5, meat: 12, hide: 15, bone: 10, ore: 18, plank: 9, cmeat: 30, soup: 30, gfish: 40 };   // 재료 판매가(벨)
@@ -29,7 +33,7 @@ function furnSalvage(id) { const r = CRAFT2.find(r => r.furn === id); if (!r) re
 function bagEntries() {
   const out = [];
   S.bag.forEach((it, i) => out.push({ key: "g:" + it.id, cat: "gear", e: it.e, n: it.n, cnt: 1, rc: RD[it.rar], sub: `${RARITY[it.rar].n} · iLv${it.ilvl}`, unit: it.price || 10, salv: gearSalvage(it), desc: statTxt(it.st) || "", use: "착용", gi: i }));
-  for (const [k, v] of Object.entries(S.inv)) if (v > 0 && ITEMS[k]) { const inf = BAGINFO[k] || ["", null]; out.push({ key: "i:" + k, cat: FRUIT.has(k) ? "food" : "coll", e: ITEMS[k].e, n: ITEMS[k].n, cnt: v, unit: ITEMS[k].p || 0, salv: inf[1], desc: inf[0], use: FRUIT.has(k) ? "먹기" : k === "sapling" ? "심기" : null, slots: invSlots(k, v) }); }
+  for (const [k, v] of Object.entries(S.inv)) if (v > 0 && ITEMS[k]) { const inf = BAGINFO[k] || ["", null]; out.push({ key: "i:" + k, cat: FRUIT.has(k) ? "food" : "coll", e: ITEMS[k].e, n: ITEMS[k].n, cnt: v, unit: ITEMS[k].p || 0, salv: inf[1], desc: inf[0], use: FRUIT.has(k) ? "먹기" : k === "sapling" ? "심기" : null, }); }
   if (S.potions > 0) out.push({ key: "p:potion", cat: "food", e: "🧪", n: "물약", cnt: S.potions, unit: 40, salv: null, desc: "체력을 크게 회복해요(F).", use: "마시기" });
   for (const [k, [e, n]] of Object.entries(MAT)) if ((S.mat[k] || 0) > 0) { const food = FOODMAT.has(k), f = FOODS.find(f => f.k === k); out.push({ key: "m:" + k, cat: food ? "food" : "mat", e, n, cnt: S.mat[k], unit: MATP[k] || 3, salv: null, desc: food ? `먹으면 배부름 +${f.f}${f.sta ? " · 스태미나 +" + f.sta : ""}${f.raw ? " (익히면 더 든든)" : ""}` : "제작·건설 재료예요.", use: food ? "먹기" : null }); }
   for (const [k, v] of Object.entries(S.fin)) if (v > 0 && FURN[k]) out.push({ key: "f:" + k, cat: "furn", e: FURN[k].e, n: FURN[k].n, cnt: v, unit: Math.round((FURN[k].p || 100) / 2), salv: furnSalvage(k), desc: "내 집 안이나 지은 집 바닥에 놓을 수 있어요.", use: "놓기" });
@@ -46,7 +50,7 @@ function nearShop() {
 const sellRate = () => nearShop() ? 1 : .7;
 const salvTxt = o => o ? Object.entries(o).map(([k, v]) => `${MAT[k][0]}${v}`).join(" ") : "";
 function bodyBag() {
-  const all = bagEntries(), list = bagCat === "all" ? all : all.filter(e => e.cat === bagCat), used = usedSlots(), cap = bagCap(), sel = all.find(e => e.key === bagSel) || null;
+  const all = bagEntries(), list = bagCat === "all" ? all : all.filter(e => e.cat === bagCat), sel = all.find(e => e.key === bagSel) || null;
   if (!sel) bagSel = null;
   const chips = BCAT.map(([k, n]) => { const c = k === "all" ? all.length : all.filter(e => e.cat === k).length; return `<button class="bchip${bagCat === k ? " on" : ""}" data-bcat="${k}">${n} <i>${c}</i></button>`; }).join("");
   const tiles = list.map(e => `<button class="btile${e.key === bagSel ? " on" : ""}" data-bsel="${e.key}" style="${e.rc ? `--rc:${e.rc}` : ""}"><b>${e.e}</b><span>${e.n}</span>${e.cnt > 1 ? `<i>${e.cnt}</i>` : ""}${e.cat === "gear" ? `<em>${e.sub.split(" ·")[0]}</em>` : ""}</button>`).join("") || `<div class="bempty">${bagCat === "all" ? "가방이 비어 있어요. 채집·낚시·사냥으로 물건을 모아 보세요." : "이 분류에는 아직 물건이 없어요."}</div>`;
@@ -62,8 +66,9 @@ function bodyBag() {
       <button data-bact="drop" class="${arm ? "warn" : "ghost"}">🗑️ ${arm ? "정말 버릴까요? 한 번 더" : "버리기"}</button></div>
       ${rate < 1 && sel.unit > 0 ? `<small class="bnote">상점 옆에서 팔면 제값(100%)을 받아요.</small>` : ""}</div>`;
   }
-  return `<h2>🎒 가방</h2><div class="bcap"><div class="bbar"><i style="width:${Math.min(100, used / cap * 100).toFixed(0)}%" class="${used >= cap ? "full" : ""}"></i></div><span><b>${used}</b>/${cap}칸 · 🔔 ${S.bells.toLocaleString()}벨</span></div>
-    <small class="bhint">장비 1칸 · 수집품 10개당 1칸 · 재료·음식·가구는 칸을 차지하지 않아요${S.bagLv < BAG_LV.length - 1 ? " · 작업대에서 더 큰 가방을 만들 수 있어요" : ""}</small>
+  const bar = (ic, n, u, c) => `<div class="bcap"><span class="bl">${ic} ${n}</span><div class="bbar"><i style="width:${Math.min(100, u / c * 100).toFixed(0)}%" class="${u >= c ? "full" : ""}"></i></div><span><b>${u}</b>/${c}칸</span></div>`;
+  return `<h2>🎒 가방 <small class="bbell">🔔 ${S.bells.toLocaleString()}벨</small></h2>${bar("⚔️", "장비", gearUsed(), gearCap())}${bar("🧺", "재료", matUsed(), matCap())}
+    <small class="bhint">장비 1개 1칸 · 재료·음식 50개, 수집품 20개씩 한 칸 · 가구는 칸 밖${S.bagLv < GEAR_LV.length - 1 ? " · 작업대에서 더 큰 가방" : ""}</small>
     <div class="bchips">${chips}</div><div class="bgrid">${tiles}</div>${det}`;
 }
 function bagTake(sel, q) {   // 가방에서 q개 빼기
@@ -100,8 +105,8 @@ $("gear").addEventListener("click", e => {
 }, true);
 // 더 큰 가방(작업대)
 CRAFT2.push(
-  { id: "bag1", g: "bag", bench: 1, e: "🎒", n: "가죽 가방 (32칸)", cost: { hide: 4, fiber: 6, plank: 2 }, bag: 1, d: "가방이 8칸 늘어나요" },
-  { id: "bag2", g: "bag", bench: 1, e: "🎒", n: "튼튼한 가방 (40칸)", cost: { hide: 8, fiber: 10, plank: 4, ore: 2 }, bag: 2, d: "가방이 8칸 더" },
-  { id: "bag3", g: "bag", bench: 1, e: "🎒", n: "모험가 가방 (48칸)", cost: { hide: 12, fiber: 14, plank: 6, ore: 4, bone: 4 }, bag: 3, d: "가장 큰 가방" },
+  { id: "bag1", g: "bag", bench: 1, e: "🎒", n: "가죽 가방", cost: { hide: 4, fiber: 6, plank: 2 }, bag: 1, d: "장비 40칸 · 재료 50칸" },
+  { id: "bag2", g: "bag", bench: 1, e: "🎒", n: "튼튼한 가방", cost: { hide: 8, fiber: 10, plank: 4, ore: 2 }, bag: 2, d: "장비 50칸 · 재료 60칸" },
+  { id: "bag3", g: "bag", bench: 1, e: "🎒", n: "모험가 가방", cost: { hide: 12, fiber: 14, plank: 6, ore: 4, bone: 4 }, bag: 3, d: "장비 60칸 · 재료 80칸" },
 );
-window.__bagApi = { used: () => usedSlots(), cap: () => bagCap(), rate: () => sellRate(), entries: () => bagEntries() };
+window.__bagApi = { used: () => matUsed(), cap: () => matCap(), gearUsed: () => gearUsed(), gearCap: () => gearCap(), rate: () => sellRate(), entries: () => bagEntries() };

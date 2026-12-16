@@ -29,14 +29,14 @@ function say(text, ms = 2600) {
 }
 function count() { return Object.entries(S.inv).reduce((a, [k, v]) => a + (k === "sapling" ? 0 : v), 0); }
 function add(id, n = 1) {
-  if (!canAddInv(id, n)) { say("🎒 가방이 가득 찼어요! 가방(Tab)에서 팔거나 분해·버려서 칸을 비워요.", 2600); return false; }
+  if (!canAddInv(id, n)) { say("🧺 재료 가방이 가득 찼어요! 가방(Tab)에서 팔거나 분해·버려서 칸을 비워요.", 2600); return false; }
   S.inv[id] = (S.inv[id] || 0) + n; hud(); return true;
 }
 function hud() {
   document.body.dataset.scene = scene === "dun" && dun ? (dun.kind === "wild" ? "wild" : dun.kind === "world" ? "world" : "dun") : scene;
   $("bells").textContent = `🔔 ${S.bells.toLocaleString()} 벨 · ⚔️ Lv.${S.lv}${S.pts + S.sp > 0 ? " ✨" : ""}`;
   const rows = Object.entries(S.inv).filter(([, v]) => v > 0).map(([k, v]) => `<div><span>${ITEMS[k].e} ${ITEMS[k].n}</span><span>×${v}</span></div>`).join("");
-  { const u = usedSlots(), c = bagCap(); $("inv").innerHTML = `<b class="${u >= c ? "full" : ""}">🎒 <span class="konly">가방 </span>${u}/${c}</b>`; }   // 누르면 가방 창(06-v-bag.js)
+  { const g = gearUsed(), gc = gearCap(), m = matUsed(), mc = matCap(); $("inv").innerHTML = `<b><span class="konly">🎒 </span><span class="${g >= gc ? "full" : ""}">⚔️${g}/${gc}</span> <span class="${m >= mc ? "full" : ""}">🧺${m}/${mc}</span></b>`; }   // 누르면 가방 창(06-v-bag.js)
   renderFurn(); renderRpg();
   $("tools").style.display = scene === "dun" ? "none" : "flex";
   $("tools").innerHTML = TOOLS.map((t, i) => `<div class="tool ${i === player.tool ? "on" : ""}" data-i="${i}"><i>${i + 1}</i>${t.e}<small>${i === 4 ? "×" + (S.inv.sapling || 0) : t.n}</small></div>`).join("");

@@ -5,7 +5,7 @@ const HAS3D = typeof THREE !== "undefined";
 if (!HAS3D) { const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub, apply: () => stub, construct: () => stub, set: () => true }); window.THREE = stub; }   // 라이브러리 로드 실패 시에도 게임 로직이 죽지 않게
 let R3 = null, S3, cam, sun, amb, hemi, gradTex, PLs = [];
 const PL0 = { x: 0, z: 0, r: 5, c: 0xffd9a0, i: 0, h: 1.6 };
-const INK = 0x1c1420, lights = [], labels = [];
+const INK = 0x1c1420, lights = [], labels = []; let LAST_LABELS = [];   // 직전 화면의 이름표 글자(테스트용)
 const camT = { x: 15, z: 10 }; let camInit = false;
 
 /* ----- 그래픽 품질 ----- */

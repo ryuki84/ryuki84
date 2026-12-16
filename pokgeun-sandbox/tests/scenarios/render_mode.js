@@ -13,7 +13,7 @@ const open = require('../lib/harness');
   await p.evaluate(v => localStorage.setItem('pokgeun-safe', JSON.stringify({ style: 'toon', v })), ver); await reload();
   r.curFlag = await info();
   // 3) 다시 시도 버튼 → 실사
-  await Promise.all([p.waitForNavigation({ timeout: 120000 }), p.click('#tryReal')]);
+  await Promise.all([p.waitForNavigation({ timeout: 120000 }), p.evaluate(() => document.getElementById('tryReal').click())]);
   await p.waitForFunction(() => window.__game && document.getElementById('gfxinfo')?.textContent, null, { timeout: 120000 });
   r.retried = await info();
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
