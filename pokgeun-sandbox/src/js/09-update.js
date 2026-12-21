@@ -51,15 +51,15 @@ function villageTick(dt) {
   // 주민
   for (const c of critters) {   // 동물: 가끔 쉬고, 가끔 짧게 뛰어요
     c.t -= dt; if (c.t <= 0) { c.t = 1.5 + R() * 3; const a = R() < .45 ? null : R() * Math.PI * 2, sp = R() < .2 ? 70 : 24; c.vx = a === null ? 0 : Math.cos(a) * sp; c.vy = a === null ? 0 : Math.sin(a) * sp; }
-    const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt; if (!blocked(nx, c.y + 8, 7, 5)) c.x = nx; else c.vx *= -1; if (!blocked(c.x, ny + 8, 7, 5)) c.y = ny; else c.vy *= -1;
+    glide(c, c.vx, c.vy, dt, 5); const nx = c.x + c.sx * dt, ny = c.y + c.sy * dt; if (!blocked(nx, c.y + 8, 7, 5)) c.x = nx; else { c.vx *= -1; c.sx *= -1; } if (!blocked(c.x, ny + 8, 7, 5)) c.y = ny; else { c.vy *= -1; c.sy *= -1; }
   }
   for (const v of villagers) {
-    if (v.talk > 0) { v.talk -= dt; continue; }
+    if (v.talk > 0) { v.talk -= dt; v.sx = v.sy = 0; continue; }
     v.t -= dt;
     if (v.t <= 0) { v.t = 1 + R() * 2.5; const a = R() < .35 ? null : R() * Math.PI * 2; v.vx = a === null ? 0 : Math.cos(a) * 28; v.vy = a === null ? 0 : Math.sin(a) * 28; }
-    const nx = v.x + v.vx * dt, ny = v.y + v.vy * dt;
-    if (!blocked(nx, v.y + 8, 9, 6) && Math.hypot(nx - player.x, v.y - player.y) > 22) v.x = nx; else v.vx *= -1;
-    if (!blocked(v.x, ny + 8, 9, 6) && Math.hypot(v.x - player.x, ny - player.y) > 22) v.y = ny; else v.vy *= -1;
+    glide(v, v.vx, v.vy, dt, 5); const nx = v.x + v.sx * dt, ny = v.y + v.sy * dt;
+    if (!blocked(nx, v.y + 8, 9, 6) && Math.hypot(nx - player.x, v.y - player.y) > 22) v.x = nx; else { v.vx *= -1; v.sx *= -1; }
+    if (!blocked(v.x, ny + 8, 9, 6) && Math.hypot(v.x - player.x, ny - player.y) > 22) v.y = ny; else { v.vy *= -1; v.sy *= -1; }
   }
   // 곤충
   const day = clock >= 6 && clock < 18, night = clock >= 19 || clock < 5;

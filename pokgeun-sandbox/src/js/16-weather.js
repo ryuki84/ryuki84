@@ -108,12 +108,15 @@ function legacyLights(on) {
   if (on) L.forEach((l, i) => { LEGI[i] = l.intensity; l.intensity *= Math.PI; }); else L.forEach((l, i) => { l.intensity = LEGI[i]; });
 }
 function wxRestore(k) { sun.intensity = k.si; amb.intensity = k.ai; hemi.intensity = k.hi; S3.background = k.bg; S3.fog = k.fog; GR.sat = k.sat; GR.con = k.con; }
+const CAMF = { x: 0, z: 0, on: false };
 function finish(D, dim) {
   const sh = shake > 0 ? (Math.random() - .5) * shake * .05 : 0, sv = shake > 0 ? (Math.random() - .5) * shake * .05 : 0;
   const tp = TPV(), f0 = tp ? 52 : 30, fov = cam.aspect >= 1.5 ? f0 : Math.min(f0 * 1.55, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   if (tp) {
     const P = player; if (P.mv && P.rawF && vtime - camManT > 1.2) { let d = Math.atan2(-P.dx, -P.dy) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.2) camYaw += clamp(d, -DT * 1.6, DT * 1.6); }
-    const px = P.x / T, pz = (P.y + 8) / T, R = 9.6 * camZoom, pt = .36 + (camZoom - 1) * .12, sy = Math.sin(camYaw), cy = Math.cos(camYaw);
+    const tx = P.x / T, tz = (P.y + 8) / T;   // 카메라가 캐릭터를 살짝 늦게 따라가서 걸림·모서리 비켜가기가 덜 튀어요
+    if (!CAMF.on || Math.hypot(CAMF.x - tx, CAMF.z - tz) > 4) { CAMF.x = tx; CAMF.z = tz; CAMF.on = true; } else { const k = Math.min(1, DT * 12); CAMF.x += (tx - CAMF.x) * k; CAMF.z += (tz - CAMF.z) * k; }
+    const px = CAMF.x, pz = CAMF.z, R = 9.6 * camZoom, pt = .36 + (camZoom - 1) * .12, sy = Math.sin(camYaw), cy = Math.cos(camYaw);
     cam.position.set(px + sy * R * Math.cos(pt) + sh, 1.4 + R * Math.sin(pt) + sv, pz + cy * R * Math.cos(pt)); cam.lookAt(px - sy * 3, 1.15, pz - cy * 3);
   } else { D *= camZoom * 1.12; cam.position.set(camT.x + sh, D * (REAL ? .58 : .82) + sv, camT.z + D * (REAL ? .86 : .574)); cam.lookAt(camT.x + sh, 0, camT.z); }
   if (lookMode() && curPE) { const hp = curPE.g.position; if (innerWidth >= 700) { const ox = .95; cam.position.set(hp.x + ox, 1.5, hp.z + 6.2); cam.lookAt(hp.x + ox, .95, hp.z); } else { const fv = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * 1.5 / Math.max(.4, cam.aspect)) * 180 / Math.PI; if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(hp.x, 1.0, hp.z + 4.3); cam.lookAt(hp.x, -.5, hp.z); } if (vtime - lookManT > 2.5) lookYaw += DT * .5; curPE.g.rotation.y = lookYaw; }

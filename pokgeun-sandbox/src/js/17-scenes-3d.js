@@ -22,14 +22,14 @@ function drawVillageEnts(act) {
   for (const f of flowers) { const e = ent(f, () => ({ g: mkFlower(f.e) }), g.vdyn); e.g.position.set(f.x + .5, 0, f.y + .5); e.g.visible = !(f.back > 0); }
   for (const it of ground) { const e = ent(it, () => { const m = Sp(new THREE.Group(), .13, FRC[it.k] || 0xe8505a, 0, 0, 0); return { g: m.parent }; }, g.vdyn); e.g.position.set(it.x + .5, .2 + Math.abs(Math.sin(vtime * 4 + it.x)) * .12, it.y + .5); }
   for (const v of villagers) {
-    const e = entM(v, () => mkVilEnt(v), g.vdyn), mv = v.talk <= 0 && (v.vx || v.vy); e.emote = v.talk > 0 ? "Wave" : null; if (e.vrm) e.pose = v.talk > 0 ? "Idle_Talking_Loop" : null; else if (e.cbk) e.pose = v.talk > 0 ? "Cheer" : null;
-    e.g.position.set(v.x / T, 0, (v.y + 8) / T); if (mv) face(e.g, v.vx, v.vy); else if (act && v.talk > 0) face(e.g, P.x - v.x, P.y - v.y);
+    const e = entM(v, () => mkVilEnt(v), g.vdyn), mv = v.talk <= 0 && Math.hypot(v.sx || 0, v.sy || 0) > 5; e.emote = v.talk > 0 ? "Wave" : null; if (e.vrm) e.pose = v.talk > 0 ? "Idle_Talking_Loop" : null; else if (e.cbk) e.pose = v.talk > 0 ? "Cheer" : null;
+    e.g.position.set(v.x / T, 0, (v.y + 8) / T); if (mv) face(e.g, v.sx, v.sy, 8); else if (act && v.talk > 0) face(e.g, P.x - v.x, P.y - v.y);
     animE(e, mv, e.mon ? 5 : 8, .5); if (act && Math.hypot(v.x - P.x, v.y - P.y) < 80) labelT(v.name, v.x / T, (v.y + 8) / T, 2, "#fff3d6");
   }
   if (WDUN && WORLD && WORLD.vreg) { const ox = WORLD.vreg.x * T, oy = WORLD.vreg.y * T;   // 마을 밖(광장) 사람도 그대로 보이게 — 경계를 넘어도 사람이 사라지거나 생기지 않아요
     for (const v of WDUN.vil) { const lx = v.x - ox, ly = v.y - oy; if (ly < -18 * T || ly > (H + 6) * T || lx < -14 * T || lx > (W + 14) * T) continue; const q = v.__l ||= { name: v.name, cb: v.cb, e: v.e, model: v.model }; q.x = lx; q.y = ly;
       const e = entM(q, () => v.model === "king" ? mkKingM() : v.model === "guard" ? mkGuardM() : mkVilEnt(q), g.vdyn); e.g.position.set(lx / T, 0, (ly + 8) / T); face(e.g, 0, 1); animE(e, false, 8, .5); } }
-  if (MONM.ready) for (const c of critters) { const e = ent(c, () => mkMonG(c.k), g.vdyn), mv = !!(c.vx || c.vy); e.g.position.set(c.x / T, 0, (c.y + 8) / T); if (mv) face(e.g, c.vx, c.vy, 6); animE(e, mv, Math.hypot(c.vx, c.vy) > 40 ? 9 : 5, .5); }
+  if (MONM.ready) for (const c of critters) { const e = ent(c, () => mkMonG(c.k), g.vdyn), cs = Math.hypot(c.sx || 0, c.sy || 0), mv = cs > 5; e.g.position.set(c.x / T, 0, (c.y + 8) / T); if (mv) face(e.g, c.sx, c.sy, 6); animE(e, mv, cs > 40 ? 9 : 5, .5); }
   for (const b of bugs) {
     const e = ent(b, () => mkBug(b.id), g.vdyn); e.g.position.set(b.x / T, .7 + Math.sin(vtime * 6 + b.a) * .1, (b.y + 8) / T); face(e.g, Math.cos(b.a), Math.sin(b.a));
     if (e.ff) { const on = Math.sin(vtime * 5 + b.a) > -.3; e.ff.material.color.setHex(on ? 0xf5ff8a : 0x6a7030).multiplyScalar(on ? 3 : 1); if (act && on && night) light(b.x / T, (b.y + 8) / T, 2.5, 0xe8ff8a, .8, 1); }
@@ -165,8 +165,8 @@ function drawDun() {
     if (Math.abs(m.x / T - camT.x) > 20 || Math.abs((m.y + 8) / T - camT.z) > 14) continue;
     const e = (m.wild || m.demon ? ent : entM)(m, () => { const b = m.wild ? mkWildDino(m.idx, m.boss) : mkMonModel(m.e, m.elite); b.g.scale.multiplyScalar(m.demon ? 1.45 : m.boss && !m.wild ? 1.8 : m.elite ? 1.2 : 1); return b; }, g.dyn);
     if (e.mon) { e.mv = e.px !== undefined && Math.hypot(m.x - e.px, m.y - e.py) > 6 * DT; e.px = m.x; e.py = m.y; if ((m.wind > 0 || m.cw > 0) && !(e.atkT > 0)) e.atkT = Math.max(m.wind || 0, m.cw || 0) + .45; if (m.flash > (e.lfl || 0) + .02 && !(e.atkT > 0)) e.hitT = .35; e.lfl = m.flash; }
-    const chase = !(m.wild && !m.hostile), dx = P.x - m.x, dy = P.y - m.y, mv = chase ? Math.hypot(dx, dy) < 260 && Math.hypot(dx, dy) > 24 : (m.wvx || m.wvy);
-    e.g.position.set(m.x / T, 0, (m.y + 8) / T); if (chase) face(e.g, dx, dy, 10); else if (mv) face(e.g, m.wvx, m.wvy, 6); if (e.dino && m.cd > (e.lcd || 0) + .5) e.atkT = .7; e.lcd = m.cd; animE(e, e.mon ? e.mv || m.kb > 0 : mv, e.mon ? (m.spd >= 90 ? 9 : 5) : m.boss ? 5 : 8, .55); flash(e, m.flash > 0);
+    const chase = !(m.wild && !m.hostile), dx = P.x - m.x, dy = P.y - m.y, mv = Math.hypot(m.sx || 0, m.sy || 0) > 6;
+    e.g.position.set(m.x / T, 0, (m.y + 8) / T); if (chase) face(e.g, dx, dy, 10); else if (mv) face(e.g, m.sx, m.sy, 6); if (e.dino && m.cd > (e.lcd || 0) + .5) e.atkT = .7; e.lcd = m.cd; animE(e, e.mon ? e.mv || m.kb > 0 : mv, e.mon ? (m.spd >= 90 ? 9 : 5) : m.boss ? 5 : 8, .55); flash(e, m.flash > 0);
     const top = e.h * (m.demon ? 1.45 : m.boss && !m.wild ? 1.8 : m.elite ? 1.2 : 1) + .2;
     if (m.hp < m.mhp || m.boss || m.elite) labelT("▮".repeat(Math.max(1, Math.round(8 * m.hp / m.mhp))) + "▯".repeat(8 - Math.max(1, Math.round(8 * m.hp / m.mhp))), m.x / T, (m.y + 8) / T, top, m.boss ? "#f5b942" : m.wild && !m.hostile ? "#7be07b" : "#ff6a6a");
     if (m.wind > 0 || m.cw > 0) labelT("❗", m.x / T, (m.y + 8) / T, top + .75, "#ff9a3c");
@@ -178,8 +178,8 @@ function drawDun() {
   }
   const pe = activePet(), pet = dun.pet;
   if (pet && pe) {
-    const e = ent(pet, () => mkWildDino(pe.idx, false), g.dyn), mvp = Math.hypot(P.x - pet.x, P.y - pet.y) > 55 || P.mounted;
-    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else face(e.g, P.x - pet.x, P.y - pet.y, 8); animE(e, mvp, 8, .55);
+    const e = ent(pet, () => mkWildDino(pe.idx, false), g.dyn), ps = Math.hypot(pet.sx || 0, pet.sy || 0), mvp = ps > 10 || P.mounted;
+    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else if (ps > 10) face(e.g, pet.sx, pet.sy, 8); else face(e.g, P.x - pet.x, P.y - pet.y, 3); animE(e, mvp, P.mounted || ps > 110 ? 9 : 6, .55);
     if (!P.mounted) labelT(`Lv.${pe.lv}`, pet.x / T, (pet.y + 8) / T, e.h + .1, "#9be39b");
   }
   const e = refreshLook(ent(PK.d, mkPlayer, g.dyn));

@@ -246,6 +246,8 @@ function eliteAI(m, dt, d, dx, dy, st) {
   if (ai === "blink" && d > 70) { const a = Math.atan2(P.y - m.y, P.x - m.x); burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); const nx = P.x + Math.cos(a) * 40, ny = P.y + Math.sin(a) * 40; if (!blocked(nx, ny + 8, 8, 6)) { m.x = nx; m.y = ny; } burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); m.sk = 5; m.cd = 0; return false; }
   return false;
 }
+// 부드러운 이동(2026-12-21): 목표 속도(tvx, tvy)로 서서히 가속·감속해요. e.sx, e.sy = 실제 속도(px/초)
+function glide(e, tvx, tvy, dt, k = 6) { const a = Math.min(1, dt * k); e.sx = (e.sx || 0) + (tvx - (e.sx || 0)) * a; e.sy = (e.sy || 0) + (tvy - (e.sy || 0)) * a; if (!tvx && !tvy && Math.hypot(e.sx, e.sy) < 3) e.sx = e.sy = 0; }
 function tryMove(e, vx, vy) { if (!blocked(e.x + vx, e.y + 8, 8, 6)) e.x += vx; if (!blocked(e.x, e.y + 8 + vy, 8, 6)) e.y += vy; }
 function updateDun(dt) {
   if (hitStop > 0) { hitStop -= dt; dt *= .12; }   // 히트스톱: 그 순간 전투 시간을 거의 멈춰요
@@ -259,14 +261,14 @@ function updateDun(dt) {
   for (const m of dun.mons) {
     m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt); if (m.demon) demonAI(m, dt);
     const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
-    if (m.kb > 0) { m.kb -= dt; m.wind = 0; m.cw = 0; tryMove(m, m.kx * dt, m.ky * dt); continue; }
+    if (m.kb > 0) { m.kb -= dt; m.wind = 0; m.cw = 0; m.sx = m.sy = 0; tryMove(m, m.kx * dt, m.ky * dt); continue; }
     if (m.elite && eliteAI(m, dt, d, dx, dy, st)) continue;
     if (m.wild && !m.hostile) {
       m.wt -= dt;
       if (m.wt <= 0) { m.wt = 1 + Math.random() * 2.5; const a = Math.random() < .4 ? null : Math.random() * 6.28; m.wvx = a === null ? 0 : Math.cos(a) * 28; m.wvy = a === null ? 0 : Math.sin(a) * 28; }
-      tryMove(m, m.wvx * dt, m.wvy * dt); continue;
+      glide(m, m.wvx, m.wvy, dt, 4); tryMove(m, m.sx * dt, m.sy * dt); continue;
     }
-    if (d < (m.hunt || 260) && d > 24) tryMove(m, dx / d * m.spd * dt, dy / d * m.spd * dt);
+    { const go = d < (m.hunt || 260) && d > 24; glide(m, go ? dx / d * m.spd : 0, go ? dy / d * m.spd : 0, dt, 9); if (m.sx || m.sy) tryMove(m, m.sx * dt, m.sy * dt); }
     // 공격 예비 동작(❗): 바로 때리지 않고 잠깐 뜸을 들여요. 그 사이 피하거나 밀쳐내면 공격이 취소돼요
     if (d < 32 && m.cd <= 0 && !(m.wind > 0)) { m.wind = MON_WIND; m.cd = 1 + MON_WIND; }
     if (m.wind > 0 && (m.wind -= dt) <= 0) {
@@ -280,11 +282,13 @@ function updateDun(dt) {
     if (P.mounted) { pet.x = P.x; pet.y = P.y; }
     else {
       pet.cd = Math.max(0, pet.cd - dt);
-      if (Math.hypot(pet.x - P.x, pet.y - P.y) > 420) { pet.x = P.x; pet.y = P.y; }
+      if (Math.hypot(pet.x - P.x, pet.y - P.y) > 420) { pet.x = P.x; pet.y = P.y; pet.sx = pet.sy = 0; }
       let tgt = null, bd = 220;
       for (const m of dun.mons) { const dd = Math.hypot(m.x - pet.x, m.y - pet.y); if (dd < bd && Math.hypot(m.x - P.x, m.y - P.y) < 300 && !(m.wild && !m.hostile)) { bd = dd; tgt = m; } }
       const goal = tgt || P, dd = Math.hypot(goal.x - pet.x, goal.y - pet.y);
-      if (dd > (tgt ? 28 : 50)) tryMove(pet, (goal.x - pet.x) / dd * 140 * dt, (goal.y - pet.y) / dd * 140 * dt);
+      { // 동료: 멈췄다 달렸다 끊기지 않게, 거리에 따라 속도를 부드럽게 맞춰 따라와요
+        const stopD = tgt ? 28 : 46, mx = Math.max(160, 150 * (st.ms || 1)), sp = dd > stopD ? Math.min(mx, (dd - stopD) * 4 + 20) : 0;
+        glide(pet, sp ? (goal.x - pet.x) / dd * sp : 0, sp ? (goal.y - pet.y) / dd * sp : 0, dt, 7); if (pet.sx || pet.sy) tryMove(pet, pet.sx * dt, pet.sy * dt); }
       if (tgt && dd <= 36 && pet.cd <= 0) { pet.cd = .9; petHit(tgt, pe); }
     }
   } else if (P.mounted) P.mounted = false;
