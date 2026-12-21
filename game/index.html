@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>떠돌이 섬</title>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -40,6 +42,24 @@
 
 <div id="floaters"></div>
 
+<!-- 모바일 터치 조작 -->
+<div id="touch" class="hidden">
+  <div id="joy"><div id="joyKnob"></div></div>
+  <div id="tTop">
+    <button data-act="craft">🔨</button>
+    <button data-act="inv">🎒</button>
+    <button data-act="full">⛶</button>
+  </div>
+  <div id="tBtns">
+    <button data-act="attack" class="big">⚔️</button>
+    <button data-act="skill" class="b1">🌀<div class="cd" id="tcdQ"></div></button>
+    <button data-act="roll" class="b2">💨<div class="cd" id="tcdRoll"></div></button>
+    <button data-act="jump" class="b3">⬆️</button>
+    <button data-act="use" class="b4">✋</button>
+    <button data-act="potion" class="b5">🧪</button>
+  </div>
+</div>
+
 <!-- Dialogue -->
 <div id="dialog" class="hidden">
   <div id="dName"></div>
@@ -60,7 +80,7 @@
 </div>
 
 <!-- Build mode hint -->
-<div id="buildHint" class="hidden">좌클릭: 설치 · R: 회전 · 우클릭/Esc: 취소</div>
+<div id="buildHint" class="hidden"><span class="desk-only">좌클릭: 설치 · R: 회전 · 우클릭/Esc: 취소</span><span class="touch-only">조이스틱으로 위치 이동<br><button data-b="rot">↻ 회전</button><button data-b="place">✔ 설치</button><button data-b="cancel">✖ 취소</button></span></div>
 
 <!-- Death -->
 <div id="death" class="hidden"><div>쓰러졌습니다…</div><small>마을에서 다시 깨어납니다</small></div>
@@ -81,7 +101,8 @@
       <button id="btnContinue" class="hidden">이어하기</button>
       <button id="btnNew">새로 시작</button>
     </div>
-    <p class="keys">WASD 이동 · 좌클릭 공격 · Q 회오리 · Shift 구르기 · Space 점프(공중에서 길게: 활공)<br>E 상호작용 · R 물약 · C 제작 · I 가방 · 우클릭 드래그 시점 회전 · 휠 줌</p>
+    <p class="keys touch-only">왼쪽 조이스틱 이동 · 오른쪽 화면 드래그 시점 회전 · 두 손가락 줌<br>⚔️ 공격(자동 조준) · 🌀 회오리 · 💨 구르기 · ⬆️ 점프(공중에서 누르고 있기: 활공) · ✋ 상호작용</p>
+    <p class="keys desk-only">WASD 이동 · 좌클릭 공격 · Q 회오리 · Shift 구르기 · Space 점프(공중에서 길게: 활공)<br>E 상호작용 · R 물약 · C 제작 · I 가방 · 우클릭 드래그 시점 회전 · 휠 줌</p>
   </div>
 </div>
 

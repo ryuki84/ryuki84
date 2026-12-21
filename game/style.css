@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b2a; color: #fff;
+html, body { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; overflow: hidden; background: #0d1b2a; color: #fff;
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; user-select: none; }
 #app canvas { display: block; }
 .hidden { display: none !important; }
@@ -81,4 +81,52 @@ button:disabled { opacity: .45; cursor: default; }
   #minimap { width: 120px; height: 120px; }
   #hint { display: none; }
   .slot { width: 46px; height: 46px; }
+}
+
+/* ---------- 모바일 터치 ---------- */
+.touch-only { display: none; }
+body.touch .touch-only { display: inline; }
+body.touch p.touch-only { display: block; }
+body.touch .desk-only { display: none !important; }
+#touch { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+#touch button { pointer-events: auto; touch-action: none; position: absolute; border: 2px solid rgba(255,255,255,.45);
+  background: rgba(10, 20, 35, .55); color: #fff; border-radius: 50%; font-size: 24px; width: 58px; height: 58px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; user-select: none; -webkit-user-select: none; }
+#touch button.on { background: rgba(242, 166, 90, .75); transform: scale(.94); }
+#touch .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.6); }
+#tBtns { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 210px; height: 210px; }
+#tBtns .big { right: 0; bottom: 0; width: 92px; height: 92px; font-size: 38px; }
+#tBtns .b1 { right: 104px; bottom: 4px; }
+#tBtns .b2 { right: 96px; bottom: 74px; }
+#tBtns .b3 { right: 40px; bottom: 112px; }
+#tBtns .b4 { right: 122px; bottom: 136px; width: 50px; height: 50px; font-size: 20px; }
+#tBtns .b5 { right: 162px; bottom: 74px; width: 50px; height: 50px; font-size: 20px; }
+#tTop { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); width: 170px; height: 46px; }
+#tTop button { position: absolute; top: 0; width: 46px; height: 46px; font-size: 20px; border-radius: 14px; }
+#tTop button:nth-child(1) { left: 0; } #tTop button:nth-child(2) { left: 62px; } #tTop button:nth-child(3) { left: 124px; }
+#joy { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.4); background: rgba(10,20,35,.3); opacity: .55; transition: opacity .15s; }
+#joy.active { opacity: 1; transition: none; }
+#joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.75); }
+body.touch #hint { display: none; }
+body.touch #hotbar { bottom: auto; top: calc(62px + env(safe-area-inset-top)); gap: 4px; }
+body.touch #hotbar .slot { width: 42px; height: 42px; }
+body.touch #hotbar .slot b { font-size: 16px; }
+body.touch #hotbar .slot i, body.touch #hotbar .skill { display: none; }
+body.touch #prompt { pointer-events: auto; bottom: auto; top: 45%; font-size: 16px; padding: 10px 18px; background: rgba(242, 166, 90, .85); }
+body.touch #stats { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); width: 190px; padding: 8px; }
+body.touch #weapon { font-size: 10px; }
+body.touch #side { right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 120px; gap: 4px; }
+body.touch #minimap { width: 104px; height: 104px; }
+body.touch #clock, body.touch #quest { font-size: 11px; padding: 5px 7px; }
+body.touch #toasts { top: 120px; }
+body.touch .toast { font-size: 12px; }
+body.touch #buildHint { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); text-align: center; z-index: 6; }
+#buildHint button { pointer-events: auto; border: 0; border-radius: 10px; padding: 8px 12px; margin: 6px 3px 0; font: inherit; font-weight: 700; background: #f2a65a; color: #fff; }
+body.touch #title h1 { font-size: 40px; }
+body.touch #title ul { font-size: 12px; line-height: 1.6; }
+body.touch #title .card { max-height: 100%; overflow: auto; }
+@media (max-height: 500px) {
+  body.touch #title ul { display: none; }
+  body.touch #quest { display: none; }
 }

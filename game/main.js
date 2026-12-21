@@ -58,7 +58,8 @@ function heightAt(x, z) {
 // 렌더러 / 씬
 // ============================================================
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const COARSE = matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, COARSE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -73,7 +74,7 @@ const hemi = new THREE.HemisphereLight(0xdff0ff, 0x4a6b3a, 1.1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
 sun.shadow.bias = -0.0006;
 scene.add(sun, sun.target);
@@ -667,6 +668,147 @@ addEventListener('mousemove', e => {
 });
 addEventListener('wheel', e => { if (!uiOpen) camDist = clamp(camDist + e.deltaY * 0.01, 8, 32); }, { passive: true });
 
+// ---------- 모바일 터치 ----------
+let touchMode = false, attackHeld = false;
+const JOY_R = 55;
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const looks = new Map(); // 오른쪽 화면 터치: 시점 회전 / 핀치 줌
+let pinch = null;
+function setTouchMode() {
+  if (touchMode) return;
+  touchMode = true;
+  document.body.classList.add('touch');
+  resetJoy();
+}
+if (COARSE || 'ontouchstart' in window) setTouchMode();
+function resetJoy() {
+  joy.id = null; joy.x = joy.y = 0;
+  const el = $('joy');
+  el.classList.remove('active');
+  el.style.left = (110 + (parseInt(getComputedStyle(document.body).paddingLeft) || 0)) + 'px';
+  el.style.top = (innerHeight - 110) + 'px';
+  $('joyKnob').style.transform = '';
+}
+addEventListener('resize', () => { if (joy.id === null) resetJoy(); });
+const cv = renderer.domElement;
+cv.addEventListener('touchstart', e => {
+  e.preventDefault();
+  setTouchMode();
+  if (!started) return;
+  for (const t of e.changedTouches) {
+    if (uiOpen) { closeAll(); continue; }
+    if (t.clientX < innerWidth * 0.45 && joy.id === null) {
+      joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY; joy.x = joy.y = 0;
+      const el = $('joy'); el.classList.add('active'); el.style.left = t.clientX + 'px'; el.style.top = t.clientY + 'px';
+    } else {
+      looks.set(t.identifier, { x: t.clientX, y: t.clientY });
+      if (looks.size === 2) {
+        const [a, b] = [...looks.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cam: camDist };
+      }
+    }
+  }
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === joy.id) {
+      let dx = t.clientX - joy.ox, dy = t.clientY - joy.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > JOY_R) { dx = dx / d * JOY_R; dy = dy / d * JOY_R; }
+      joy.x = dx; joy.y = dy;
+      $('joyKnob').style.transform = `translate(${dx}px, ${dy}px)`;
+    } else if (looks.has(t.identifier)) {
+      const l = looks.get(t.identifier);
+      if (looks.size === 1) camYaw -= (t.clientX - l.x) * 0.008;
+      l.x = t.clientX; l.y = t.clientY;
+    }
+  }
+  if (looks.size === 2 && pinch) {
+    const [a, b] = [...looks.values()];
+    camDist = clamp(pinch.cam * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 8, 32);
+  }
+}, { passive: false });
+function endTouch(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joy.id) resetJoy();
+    looks.delete(t.identifier);
+  }
+  if (looks.size < 2) pinch = null;
+}
+cv.addEventListener('touchend', endTouch);
+cv.addEventListener('touchcancel', endTouch);
+
+function touchAct(act, down) {
+  if (!down) {
+    if (act === 'attack') attackHeld = false;
+    if (act === 'jump') keys[' '] = false;
+    return;
+  }
+  if (!started) return;
+  if (act === 'craft') return togglePanel('craft');
+  if (act === 'inv') return togglePanel('inv');
+  if (act === 'full') {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+    } catch { /* 전체화면 미지원 */ }
+    return;
+  }
+  if (uiOpen) return;
+  if (act === 'attack') { if (buildMode) placeBuild(); else { attackHeld = true; attack(); } }
+  if (act === 'jump') keys[' '] = true;
+  if (act === 'roll') dodge();
+  if (act === 'skill') whirlwind();
+  if (act === 'use') interact();
+  if (act === 'potion') usePotion();
+}
+document.querySelectorAll('#touch [data-act]').forEach(b => {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    try { b.setPointerCapture(e.pointerId); } catch {}
+    b.classList.add('on'); touchAct(b.dataset.act, true);
+  });
+  const up = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); touchAct(b.dataset.act, false); };
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+document.querySelectorAll('#buildHint [data-b]').forEach(b => b.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  if (!buildMode) return;
+  if (b.dataset.b === 'rot') buildMode.rot += Math.PI / 4;
+  if (b.dataset.b === 'place') placeBuild();
+  if (b.dataset.b === 'cancel') cancelBuild();
+}));
+$('prompt').addEventListener('pointerdown', e => { e.preventDefault(); if (touchMode && !uiOpen) interact(); });
+
+// 터치 공격 시 가장 가까운 대상을 자동 조준
+function autoTarget() {
+  let best = null, bd = 7;
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const d = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+    if (d < bd) { bd = d; best = e.pos; }
+  }
+  if (best) return best;
+  bd = 3.6;
+  for (const c of crystals) {
+    const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z);
+    if (d < bd && !(c.lit > 0)) { bd = d; best = c; }
+  }
+  if (best) return best;
+  bd = 3.4;
+  for (const r of resources) {
+    if (!r.alive || r.type === 'bush') continue;
+    const dx = r.x - player.pos.x, dz = r.z - player.pos.z;
+    if (Math.abs(dx) > bd || Math.abs(dz) > bd) continue;
+    const d = Math.hypot(dx, dz);
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+
 const raycaster = new THREE.Raycaster();
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function mouseGround() {
@@ -859,8 +1001,13 @@ function attack() {
   const w = weapon();
   player.atkCd = 0.55 / (w?.spd || 1);
   player.swing = 0.28;
-  const mg = mouseGround();
-  if (mg) player.face = Math.atan2(mg.x - player.pos.x, mg.z - player.pos.z);
+  if (touchMode) {
+    const t = autoTarget();
+    if (t) player.face = Math.atan2(t.x - player.pos.x, t.z - player.pos.z);
+  } else {
+    const mg = mouseGround();
+    if (mg) player.face = Math.atan2(mg.x - player.pos.x, mg.z - player.pos.z);
+  }
   sfx(520, 0.06, 'triangle', 0.04, -300);
   const range = w?.base === '단검' ? 2.2 : w?.base === '망치' ? 3.0 : 2.7;
   let hitSomething = false;
@@ -1135,7 +1282,9 @@ function cancelBuild() {
 }
 function updateBuild() {
   if (!buildMode) return;
-  const p = mouseGround();
+  const p = touchMode
+    ? new THREE.Vector3(player.pos.x + Math.sin(player.face) * 3, player.pos.y, player.pos.z + Math.cos(player.face) * 3)
+    : mouseGround();
   if (!p) return;
   const dx = p.x - player.pos.x, dz = p.z - player.pos.z, d = Math.hypot(dx, dz);
   if (d > 7) { p.x = player.pos.x + dx / d * 7; p.z = player.pos.z + dz / d * 7; }
@@ -1368,16 +1517,22 @@ function lerpAngle(a, b, t) {
 function moveInput() {
   const v = new THREE.Vector2();
   if (uiOpen) return v;
-  const f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-  const r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+  let r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let mag = 1;
+  if (joy.id !== null) {
+    const m = Math.hypot(joy.x, joy.y) / JOY_R;
+    if (m > 0.15) { f = -joy.y; r = joy.x; mag = Math.max(0.45, Math.min(1, m)); }
+  }
   if (!f && !r) return v;
   const s = Math.sin(camYaw), c = Math.cos(camYaw);
-  v.set(-s * f + c * r, -c * f - s * r).normalize();
+  v.set(-s * f + c * r, -c * f - s * r).normalize().multiplyScalar(mag);
   return v;
 }
 
 function updatePlayer(dt) {
   const ud = player.mesh.userData;
+  if (attackHeld && !uiOpen && !buildMode) attack();
   player.atkCd -= dt; player.qCd -= dt; player.rollCd -= dt; player.inv -= dt;
   if (player.dead) { player.mesh.rotation.z = Math.min(Math.PI / 2, player.mesh.rotation.z + dt * 4); return; }
   player.mesh.rotation.z = 0;
@@ -1526,13 +1681,19 @@ function updateHud() {
   $('rBerry').textContent = state.res.berry; $('rPotion').textContent = state.res.potion;
   $('cdQ').style.height = clamp(player.qCd / 6, 0, 1) * 100 + '%';
   $('cdRoll').style.height = clamp(player.rollCd / 1, 0, 1) * 100 + '%';
+  if (touchMode) {
+    $('tcdQ').style.height = $('cdQ').style.height;
+    $('tcdRoll').style.height = $('cdRoll').style.height;
+    $('touch').classList.toggle('hidden', uiOpen === 'dialog' || player.dead);
+    $('tBtns').style.visibility = $('joy').style.visibility = uiOpen ? 'hidden' : '';
+  }
   const q = currentQuest();
   $('quest').innerHTML = q ? (state.questActive
     ? `<b>📜 ${q.title}</b>${q.goal} ${q.progress(q)}${q.done() ? `<br>✅ ${q.giver === 'moko' ? '모코' : '피오'}에게 돌아가자` : ''}`
     : `<b>📜 새 부탁</b>${q.giver === 'moko' ? '모코' : '피오'}가 무언가 할 말이 있는 것 같다`) : '<b>🏆 모든 부탁 완료!</b>자유롭게 섬을 탐험하자';
   const it = !uiOpen && !buildMode ? nearestInteract() : null;
   $('prompt').classList.toggle('hidden', !it);
-  if (it) $('prompt').textContent = it.label;
+  if (it) $('prompt').textContent = touchMode ? it.label.replace('E: ', '✋ ') : it.label;
 }
 
 // ============================================================
