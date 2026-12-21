@@ -2616,6 +2616,7 @@ function loadDinos() {
 }
 // 공룡 색(2026-12-16): 모델 파일의 재질 색이 거의 검게 저장돼 칙칙한 회색으로 보였어요. 재질 이름(Green·LightYellow…)을 보고
 // 치비 세상에 맞는 밝은 색으로 칠해요. 공룡마다 다른 색
+const DINO_COL = (() => { try { return new URLSearchParams(location.search).get("dcol") || "cute"; } catch (e) { return "cute"; } })();   // 비교용: old(예전) · cute(밝은 색) · natural(원래 색을 제대로 변환)
 const DPAL = {
   trex: { LightYellow: 0xf3e2a0, LightGreen: 0x8fd16a, Green: 0x4f9a46, Black: 0x2a2420, Red: 0xd65a5a },
   parasaurolophus: { LightYellow: 0xf5e7b0, Green: 0x3f9fa8, LightGreen: 0x7fd0c8, Red: 0xe8735a },
@@ -2624,7 +2625,7 @@ const DPAL = {
 };
 function mkDinoG(k) {
   const root = THREE.SkeletonUtils.clone(DINOM.src[k]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(DINOM.sc[k]);
-  root.traverse(o => { if (o.isMesh) { const pal = DPAL[k] || {}, nm = o.material.name; let c; if (pal[nm] !== undefined) c = pal[nm]; else { const cc = o.material.color ? o.material.color.clone() : new THREE.Color(1, 1, 1); if (!THREE.ColorManagement.enabled) cc.convertLinearToSRGB(); cc.multiplyScalar(1.25); c = cc.getHex(); } const m = toonPatch(TOON({ color: c, gradientMap: gradTex, ...(PBRL ? { roughness: .8 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });
+  root.traverse(o => { if (o.isMesh) { const pal = DPAL[k] || {}, nm = o.material.name; let c; if (DINO_COL === "cute" && pal[nm] !== undefined) c = pal[nm]; else { const cc = o.material.color ? o.material.color.clone() : new THREE.Color(1, 1, 1); if (DINO_COL === "natural" || !THREE.ColorManagement.enabled) cc.convertLinearToSRGB(); cc.multiplyScalar(DINO_COL === "natural" ? 1.45 : 1.25); c = cc.getHex(); } const m = toonPatch(TOON({ color: c, gradientMap: gradTex, ...(PBRL ? { roughness: .8 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });
   const mixer = new THREE.AnimationMixer(root), acts = {}, act = n => acts[n] || (acts[n] = mixer.clipAction(DINOM.clips[k].find(c => c.name === n) || DINOM.clips[k][0]));
   return { g, body, legs: [], la: new THREE.Group(), ra: new THREE.Group(), h: DTGT[k] + .2, dino: k, mixer, act, cur: null, seed: Math.random() * 10 };
 }
