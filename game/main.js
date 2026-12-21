@@ -2090,6 +2090,43 @@ function updateCamera(dt) {
   sky.position.copy(camera.position);
 }
 
+// 카메라와 캐릭터 사이를 가리는 나무는 반투명하게
+const _seg = new THREE.Vector2();
+function updateTreeFade(dt) {
+  const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y;
+  const px = player.pos.x, pz = player.pos.z, py = player.pos.y + 1;
+  _seg.set(px - cx, pz - cz);
+  const len2 = _seg.lengthSq() || 1;
+  for (const r of resources) {
+    if (r.type !== 'tree') continue;
+    let target = 1;
+    if (r.alive && Math.abs(r.x - px) < 22 && Math.abs(r.z - pz) < 22) {
+      const t = ((r.x - cx) * _seg.x + (r.z - cz) * _seg.y) / len2;   // 시선 위 위치 (0=카메라, 1=캐릭터)
+      if (t > 0 && t < 1.08) {
+        const lx = cx + _seg.x * t, lz = cz + _seg.y * t;
+        const sc = r.mesh.scale.x;
+        const sightY = cy + (py - cy) * t;
+        if (Math.hypot(r.x - lx, r.z - lz) < 1.9 * sc && sightY < r.mesh.position.y + 4.3 * sc) target = 0.25;
+      }
+    }
+    if (target === 1 && !r.fadeMat) continue;
+    r.fade = (r.fade ?? 1) + (target - (r.fade ?? 1)) * Math.min(1, dt * 8);
+    if (r.fade < 0.98) {
+      if (!r.fadeMat) {
+        r.fadeMat = addWind(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, transparent: true }), 0.05, 1.6);
+        r.mesh.material = r.fadeMat;
+        r.mesh.castShadow = true;
+      }
+      r.fadeMat.opacity = r.fade;
+      for (const c of r.mesh.children) c.visible = r.fade > 0.9;   // 외곽선은 숨김
+    } else if (r.fadeMat) {
+      r.mesh.material = TREE_MAT;
+      r.fadeMat.dispose(); r.fadeMat = null; r.fade = 1;
+      for (const c of r.mesh.children) c.visible = true;
+    }
+  }
+}
+
 function updateWorld(dt) {
   water.position.y = Math.sin(performance.now() / 1500) * 0.08;
   for (const c of clouds) { c.position.x += dt * 1.6; if (c.position.x > 200) c.position.x = -200; }
@@ -2145,6 +2182,7 @@ function loop() {
     updateLoot(dt);
     updateCrystals(dt);
     updateWorld(dt);
+    updateTreeFade(dt);
     updateBuild();
     updateHud();
     drawMinimap();
