@@ -130,3 +130,5 @@ body.touch #title .card { max-height: 100%; overflow: auto; }
   body.touch #title ul { display: none; }
   body.touch #quest { display: none; }
 }
+
+#loadMsg { letter-spacing: 0; font-size: 12px; opacity: .8; margin-top: 10px; }

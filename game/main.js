@@ -362,8 +362,11 @@ const A = { chars: {}, props: {}, clips: {} };
       'pillar', 'pillar_deco', 'rubble', 'torch', 'keg', 'banner'].map(n => ['props', n]),
   ];
   let done = 0;
+  // 배포 환경에 따라 모델을 하나의 JS 묶음(base64)으로 받을 수도 있음
+  const pack = window.ASSET_PACK_URL ? (await import(window.ASSET_PACK_URL)).default : null;
+  const unpack = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
   await Promise.all(list.map(async ([dir, n]) => {
-    A[dir][n] = await loader.loadAsync(`assets/${dir}/${n}.glb`);
+    A[dir][n] = pack ? await loader.parseAsync(unpack(pack[`${dir}/${n}`]), '') : await loader.loadAsync(`assets/${dir}/${n}.glb`);
     done++;
     if (loadMsg) loadMsg.textContent = `모델 불러오는 중… ${Math.round(done / list.length * 100)}%`;
   }));
