@@ -5,7 +5,7 @@ const NET = {
   url: (() => { if (!FEAT.online) return null; try { const q = new URLSearchParams(location.search), sv = q.get("server"); if (sv) return sv; if (q.has("online") && /^https?:/.test(location.protocol)) return location.origin.replace(/^http/, "ws"); } catch (e) {} return null; })(),
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); },
 };
-function useEdits(o) { if (!WORLD) return; WORLD.ed = o; for (const ch of WORLD.chunks.values()) ch.dirty = true; }
+function useEdits(o) { if (!WORLD) return; WORLD.ed = o; if (HILL) { PLATS = null; HGRID.clear(); } for (const ch of WORLD.chunks.values()) ch.dirty = true; }
 function addChat(name, text, sys) {
   const el = document.createElement("div"); el.textContent = sys ? text : `${name}: ${text}`; if (sys) el.style.opacity = ".75";
   const log = $("chatlog"); log.appendChild(el); while (log.children.length > 8) log.firstChild.remove(); setTimeout(() => el.remove(), 14000); $("chat").hidden = false;

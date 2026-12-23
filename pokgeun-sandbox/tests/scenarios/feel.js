@@ -14,6 +14,6 @@ const open = require('../lib/harness');
   r.accel = await p.evaluate(async () => { const g = __game, P = g.player, sl = ms => new Promise(r => setTimeout(r, ms)); g.JOY.x = 1; g.JOY.y = 0; g.JOY.on = true; await sl(30); const early = Math.hypot(P.vx, P.vy); await sl(500); const full = Math.hypot(P.vx, P.vy); g.JOY.on = false; g.JOY.x = 0; await sl(700); return { early: Math.round(early), full: Math.round(full), stop: Math.round(Math.hypot(P.vx, P.vy)) }; });
   // 모서리: 바로 앞(오른쪽) 칸이 벽이고 살짝 아래로 어긋나 있으면 비켜서 지나가요
   o = await setup();
-  r.corner = await p.evaluate(async o => { const g = __game, P = g.player, sl = ms => new Promise(r => setTimeout(r, ms)); g.setCell(o.x + 1, o.y - 1, 12, false); P.x = (o.x + .5) * 32; P.y = (o.y + .5) * 32 - 8 - 13; const y0 = P.y; g.JOY.x = 1; g.JOY.y = 0; g.JOY.on = true; await sl(1200); g.JOY.on = false; g.JOY.x = 0; return { moved: Math.round(P.x - (o.x + .5) * 32), dy: Math.round(P.y - y0) }; }, o);
+  r.corner = await p.evaluate(async o => { const g = __game, P = g.player, sl = ms => new Promise(r => setTimeout(r, ms)); g.setCell(o.x + 1, o.y - 1, 12, false); P.x = (o.x + .5) * 32; P.y = (o.y + .5) * 32 - 8 - 13; const y0 = P.y; g.JOY.x = 1; g.JOY.y = 0; g.JOY.on = true; g.setYaw(0); for (let i = 0; i < 72; i++) { g.dun.mons.length = 0; g.sim(1 / 60, 1); } g.JOY.on = false; g.JOY.x = 0; return { moved: Math.round(P.x - (o.x + .5) * 32), dy: Math.round(P.y - y0) }; }, o);
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
 })();

@@ -1,7 +1,14 @@
 /* ----- 장면 소품 ----- */
 const WIN = Mu(0xa8dcf5); WIN.emissive = new THREE.Color(0xffd870); WIN.emissiveIntensity = 0;
 const FLM = HDR(0xffa534), FLM2 = HDR(0xffe27a);
-function flame(par, x, y, z, s = 1) { const g = new THREE.Group(); g.position.set(x, y, z); const a = new THREE.Mesh(geo("fa", () => new THREE.ConeGeometry(.09, .26, 6)), FLM), b = new THREE.Mesh(geo("fb", () => new THREE.ConeGeometry(.05, .16, 6)), FLM2); b.position.y = -.03; g.add(a, b); g.scale.setScalar(s); par.add(g); return g; }
+let FLG = null;
+function czFlame(par, x, y, z, s) {   // 물방울 모양 불꽃 세 겹 + 은은한 빛무리
+  if (!FLG) { const drop = (r, h) => new THREE.LatheGeometry([[0, 0], [.55, .06], [.92, .22], [1, .36], [.86, .54], [.55, .74], [.24, .9], [0, 1]].map(([a, b]) => new THREE.Vector2(a * r, b * h)), 12); const cv = document.createElement("canvas"); cv.width = cv.height = 64; const q = cv.getContext("2d"), gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,190,90,.75)"); gr.addColorStop(.4, "rgba(255,130,40,.25)"); gr.addColorStop(1, "rgba(255,110,30,0)"); q.fillStyle = gr; q.fillRect(0, 0, 64, 64);
+    FLG = { g: [drop(.13, .42), drop(.09, .3), drop(.05, .18)], m: [HDR(0xff7a28, 1.25), HDR(0xffc04a, 1.35), HDR(0xfff3c4, 1.4)], glow: new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 }) }; }
+  const g = new THREE.Group(); g.position.set(x, y, z); FLG.g.forEach((gg, i) => { const m = new THREE.Mesh(gg, FLG.m[i]); m.position.set(0, -.1, i * .035); m.userData.ol = 1; g.add(m); }); for (const k of [-1, 1]) { const m = new THREE.Mesh(FLG.g[1], FLG.m[0]); m.position.set(k * .09, -.1, 0); m.rotation.z = -k * .3; m.userData.ol = 1; g.add(m); }
+  const sp = new THREE.Sprite(FLG.glow); sp.scale.setScalar(1.5); sp.position.y = .1; g.add(sp); g.scale.setScalar(s); g.userData.s = s; par.add(g); return g;
+}
+function flame(par, x, y, z, s = 1) { if (COZY) return czFlame(par, x, y, z, s); const g = new THREE.Group(); g.position.set(x, y, z); const a = new THREE.Mesh(geo("fa", () => new THREE.ConeGeometry(.09, .26, 6)), FLM), b = new THREE.Mesh(geo("fb", () => new THREE.ConeGeometry(.05, .16, 6)), FLM2); b.position.y = -.03; g.add(a, b); g.scale.setScalar(s); par.add(g); return g; }
 const flames = [];
 function mkHouse() {
   const g = new THREE.Group();
@@ -156,7 +163,7 @@ function showScene(k) { const g = groups();
     g.village.visible = true; g.home.visible = true; g.village.position.set(V.x - ORIGIN[0], 0, V.y - ORIGIN[1]); g.home.position.set(Hr.x - ORIGIN[0], 0, Hr.y - ORIGIN[1]); g.dyn.visible = k === "dun"; g.far.visible = false;
     if (G.homeRoof) G.homeRoof.visible = k !== "home"; if (G.homeOut) G.homeOut.visible = false; return; }
   ORIGIN = [0, 0]; g.village.position.set(0, 0, 0); g.home.position.set(0, 0, 0); if (G.homeRoof) G.homeRoof.visible = false; if (G.homeOut) G.homeOut.visible = true;
-  if (g.wgrp) { g.wgrp.visible = false; g.sea.visible = false; } if (g.cur !== k) { g.cur = k; camInit = false; } g.village.visible = k === "village"; g.home.visible = k === "home"; g.dyn.visible = k === "dun"; g.far.visible = k === "village" || k === "wild"; }
+  if (g.wgrp) { g.wgrp.visible = false; g.sea.visible = false; if (FARM_) FARM_.visible = false; } if (g.cur !== k) { g.cur = k; camInit = false; } g.village.visible = k === "village"; g.home.visible = k === "home"; g.dyn.visible = k === "dun"; g.far.visible = k === "village" || k === "wild"; }
 
 /* ----- 라벨 · 파티클 · 환경 ----- */
 function labelT(text, x, z, h, col) { labels.push({ t: text, x, z, h, col: col || "#fff3d6", box: true }); }

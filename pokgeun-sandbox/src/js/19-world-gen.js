@@ -207,7 +207,7 @@ function resolvePoi(id) { const W = getWorld(); let p = W.byId.get(id); if (p) r
 function wsolid(x, y) { const h = WORLD.hreg; if (h && x >= h.x && x < h.x + RW && y >= h.y + 2 && y < h.y + RH) return !(y === h.y + RH - 1 && (x === h.x + 5 || x === h.x + 6)); return x < 0 || y < 0 || x >= WN || y >= WN || wb(x, y) === 0 || SOLIDC[wc(x, y)] === 1; }
 function markDirty(x, y) { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = WORLD.chunks.get(Math.floor((y + dy) / CHK) * 100000 + Math.floor((x + dx) / CHK)); if (ch) ch.dirty = true; } }
 function setCell(x, y, code, regrow) {
-  const k = y * WN + x, bc = baseCell(x, y); if (bc === code) delete WORLD.ed[k]; else WORLD.ed[k] = code;
+  const k = y * WN + x, bc = baseCell(x, y), was = WORLD.ed[k]; if (bc === code) delete WORLD.ed[k]; else WORLD.ed[k] = code; if (PLATC(was) !== PLATC(code)) platDirty(x, y);
   if (regrow && !NET.on) { const t = Date.now() + 420000 + Math.random() * 120000; S.wreg[k] = t; WORLD.regrow.push({ k, t }); }
   if (NET.on) NET.send({ t: "edit", k, c: bc === code ? null : code, rg: regrow ? 1 : 0 });
   markDirty(x, y);

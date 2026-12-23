@@ -1,0 +1,27 @@
+// 모코·피오의 부탁 5개를 처음부터 끝까지, 수정 퍼즐(시간 초과 포함)·제단·골렘·모닥불·무기별 연속 동작
+const open = require('../lib/harness');
+(async () => {
+  const { b, p, errs } = await open({ viewport: { width: 640, height: 420 } }), r = {};
+  await p.waitForFunction(() => window.__game && __game.WORLD && __game.scene() === 'dun' && __game.KAY.ready && __game.curPE, null, { timeout: 90000 });
+  await p.evaluate(() => { const g = __game; g.setClock(13); g.setWeather('clear'); const s = g.WORLD.spawn;
+    window.at = (dx, dy) => { const P = g.player; P.x = (s.x + dx + .5) * 32; P.y = (s.y + dy + .5) * 32 - 8; P.vx = P.vy = 0; P.hp = 1e6; g.JOY.on = false; };
+    window.npc = n => g.dun.vil.find(v => v.name === n); window.near = n => { const v = npc(n), P = g.player; P.x = v.x; P.y = v.y + 34; P.dx = 0; P.dy = -1; };
+    window.run = (sec, keep) => { for (let t = 0; t < sec; t += 1 / 60) { if (!keep) g.dun.mons.length = 0; g.sim(1 / 60, 1); } }; });
+  r.start = await p.evaluate(() => { const g = __game; near('모코'); run(.3); return { i: g.S.tale.i, on: g.S.tale.on, box: !g.TBX.hidden, txt: g.TBX.textContent }; });
+  r.accept = await p.evaluate(() => { const g = __game; g.press('Space'); g.release('Space'); return { on: g.S.tale.on, box: (run(.3), g.TBX.textContent) }; });
+  r.wood = await p.evaluate(() => { const g = __game, b0 = g.S.bells; g.dun.vil.length; for (let i = 0; i < 10; i++) g.matAdd('wood', 1); const have = g.S.tale.have; near('모코'); g.taleTalk(npc('모코')); return { have, i: g.S.tale.i, paid: g.S.bells - b0 }; });
+  r.slime = await p.evaluate(() => { const g = __game; g.taleTalk(npc('모코')); for (let i = 0; i < 5; i++) { const m = g.mkMonT(0, 1, g.player.x + 40, g.player.y); m.elite = null; g.dun.mons.push(m); g.killMon(m); } const have = g.S.tale.have; g.taleTalk(npc('모코')); return { have, i: g.S.tale.i }; });
+  r.fire = await p.evaluate(() => { const g = __game, s = g.WORLD.spawn; g.taleTalk(npc('모코')); g.S.mat.wood = 50; g.S.mat.stone = 50; at(20, -20); let done = false; for (let k = 0; k < 9 && !done; k++) { const x = s.x + 22 + k, y = s.y - 20; if (g.wb(x, y) && !g.wc(x, y)) { const n = g.BUILD.findIndex(b => b.code === 14); g.setBuild(n); g.buildPlace(x, y); g.setBuild(null); done = g.wc(x, y) === 14; window.fire = { x, y }; } }
+    const have = g.S.tale.have; g.scanFires(); const F = fire, chase = () => { const m = g.mkMonT(2, 1, (F.x + 7) * 32, F.y * 32); m.elite = null; g.player.x = (F.x + .5) * 32; g.player.y = (F.y + 1.6) * 32; let min = 99; for (let t = 0; t < 6; t += 1 / 60) { g.player.hp = 1e6; g.dun.mons.length = 0; g.dun.mons.push(m); g.sim(1 / 60, 1); min = Math.min(min, Math.hypot(m.x - g.player.x, m.y - g.player.y) / 32); } return +min.toFixed(1); };
+    for (let j = -4; j <= 4; j++) for (let i = -2; i <= 8; i++) if ((i || j) && g.wc(F.x + i, F.y + j)) g.setCell(F.x + i, F.y + j, 0, false);
+    const min = chase(); g.setCell(F.x, F.y, 0, false); g.scanFires(); const open = chase(); g.dun.mons.length = 0; g.taleTalk(npc('모코')); return { have, i: g.S.tale.i, min, open }; });
+  r.ruin = await p.evaluate(() => { const g = __game, W = g.WORLD, c = [0, 1, 2].map(i => W.byId.get('wcry' + i)); near('피오'); g.taleTalk(npc('피오')); const on = g.S.tale.on; g.useAltar(); const locked = !g.S.wing; g.lightCrystal(c[0]); run(9.3); g.lightCrystal(c[1]); g.lightCrystal(c[2]); const late = !g.S.ruin; run(9.3);
+    // 실제로 걸어서 세 개를 밝힐 수 있는지: 먼 것부터, 걷는 속도로
+    const P = g.player, stand = i => [(c[i].x + .5) * 32, (c[i].y + 1.9) * 32]; [P.x, P.y] = stand(0); g.lightCrystal(c[0]); let t = 0; for (const i of [1, 2]) { const [x, y] = stand(i); while (Math.hypot(P.x - x, P.y - y) > 26 && t < 20) { const d = Math.hypot(x - P.x, y - P.y); g.setYaw(0); g.JOY.x = (x - P.x) / d; g.JOY.y = (y - P.y) / d; g.JOY.on = true; run(1 / 60); t += 1 / 60; } g.lightCrystal(c[i]); } g.JOY.on = false;
+    const solved = !!g.S.ruin; g.useAltar(); const have = g.S.tale.have; near('피오'); g.taleTalk(npc('피오')); return { on, locked, late, solved, t: +t.toFixed(1), wing: g.S.wing, have, i: g.S.tale.i }; });
+  r.golem = await p.evaluate(() => { const g = __game, P = g.player; g.taleTalk(npc('피오')); g.WORLD.byId.get('wsummit').spawned = false; at(62, -46); g.dun.mons.length = 0; run(1, true); const m = g.dun.mons.find(m => m.golem); if (!m) return null; const hit = air => { g.dun.mons.length = 0; g.dun.mons.push(m); g.dun.tele.length = 0; m.x = P.x; m.y = P.y - 60; m.sk = 0; m.cw = 0; m.gs = null; m.cd = 9; P.hp = 1000; P.inv = 0; P.air = 0; for (let t = 0; t < 1.3; t += 1 / 60) { m.cd = 9; if (air && m.gs === 'slam' && m.cw < .3 && !P.air) g.jump(); g.sim(1 / 60, 1); } return Math.round(1000 - P.hp); };
+    const ground = hit(false), jump = hit(true); P.hp = 1e6; g.killMon(m); const have = g.S.tale.have; near('피오'); g.taleTalk(npc('피오')); run(.3); return { ground, jump, have, i: g.S.tale.i, box: g.TBX.hidden, cleared: g.S.wcl.wsummit }; });
+  r.combo = await p.evaluate(() => { const g = __game, o = {}; for (const e of ['🗡️', '🪓', '🔨']) { g.S.eq.weapon = { ...g.S.eq.weapon, e }; g.player.swT = -9; o[e] = [g.nextSwing()[0], g.nextSwing()[0], g.nextSwing()[0], g.nextSwing()[0]].map(s => s.replace(/Melee_Attack_/, '')); } o.clip = !!g.KAY.clips['1H_Melee_Attack_Stab']; return o; });
+  r.saved = await p.evaluate(() => { __game.saveApi.save(); const o = JSON.parse(localStorage.getItem('pokgeun-sandbox')); return { i: o.tale.i, wing: o.wing, ruin: o.ruin }; });
+  open.report(r, errs.slice(0, 4)); await b.close();
+})().catch(e => { console.log(String(e).slice(0, 700)); process.exit(1); });

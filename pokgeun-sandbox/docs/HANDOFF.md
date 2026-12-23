@@ -8,11 +8,13 @@
 | 저장소·브랜치 | `ryuki84/ryuki84`, 브랜치 `claude/chatgpt-share-link-k3f3we` |
 | 코드 | `src/`에서 편집 → `npm run build` → `index.html`(생성 파일, 커밋함) |
 | 저장 | `localStorage` 키 `pokgeun-sandbox`(+`.bak1~3`), 형식은 기존 v3 그대로 |
-| 테스트 | `npm test` — 시나리오 27개(빌드 최신 확인 후 실행). 2026-12-23 전체 26/27: `feel`의 "벽 모서리 비켜 가기"만 실패(그래픽 개편 전 커밋에서도 실패, 원인 미확정). 묶음 병렬 실행은 `TEST_PORT=3101 npm test -- 이름…`, 시간에 민감한 `player_anim camera_move combat_feel perf_budget feel`은 따로 |
+| 테스트 | `npm test` — 시나리오 29개(빌드 최신 확인 후 실행). 묶음 병렬 실행은 `TEST_PORT=3101 npm test -- 이름…`, 시간에 민감한 `player_anim camera_move combat_feel perf_budget feel`은 마지막에 따로. 이 컨테이너는 1초에 몇 장만 그려서 실제 시간을 기다리면 게임 시간이 거의 안 흘러요 → 움직임 시험은 `__game.sim(1/60, 횟수)`로 게임 시간을 직접 흘리기(`feel`이 계속 실패하던 원인이었고 고침) |
 | 작업 순서 | `docs/WORK_QUEUE.md` |
 | 좌표 | 월드 좌표는 50만 칸대. 그릴 때는 `recenter()`(16-weather.js)가 `S3.position`으로 원점 근처에 옮겨요 → 셰이더의 월드 좌표·투영·레이캐스트는 `S3.position`을 더하고, 구역 메시는 구역 안 좌표(0~16)로 저장 |
+| 땅 높이 | `gy(x, z)`(월드 칸) · `wy(x, z)`(지금 장면 좌표, 물에서는 수면) — 19-y-land.js. **게임 판정은 여전히 칸 단위 평면**이고 높이는 그리기·점프·활공에만 써요. `G.dyn`에 넣은 것은 y = 0 기준으로 놓으면 `liftAll()`이 렌더 직전에 한 번에 땅 위로 올려요(직접 더하지 말 것). 장소 둘레는 `landZones`가 평평하게 다져요(`ZR`에 종류별 반지름). 플레이어가 놓은 벽·바닥 밑도 `plats()`가 덩어리마다 평평하게 만들어요(저장 안 함, `setCell`이 `platDirty`로 적어 두면 다음 그리기 때 한 번에 처리). 먼 산은 `farLand()`의 성긴 격자 한 장. `S.land`는 이미 지은 집이 있으면 새 산·호수를 만들지 않으려고 처음 한 번 정한 값 |
+| 이야기 | `S.tale = { i, on, have }`, `S.wing`(날개), `S.ruin`(수정 퍼즐) — 24-isle.js |
 | 다른 게임과 섞기 | "떠돌이 섬"(`ccr-1279b8cf-m4spgq`) 검토: `docs/MERGE_ISLE_REVIEW.md` |
-| 아티팩트 | https://claude.ai/artifact/Aoc5seu2i8uMxrq32mo6mz (13판: 풀밭·나무·바위 새 모습 — 12판 새 그래픽·새 캐릭터, 11판 움직임 부드럽게). `npm run build:artifact` → `dist/artifact/`에서 바뀐 파일만 다시 올림(보통 `index.html` 하나). 게시 서버가 파일을 그대로 내보내서 화면 폭 설정도 파일 안에 있어야 해요 |
+| 아티팩트 | https://claude.ai/artifact/Aoc5seu2i8uMxrq32mo6mz (14판: 떠돌이 섬과 합침 — 13판 풀밭·나무·바위, 12판 새 그래픽·새 캐릭터, 11판 움직임 부드럽게). `npm run build:artifact` → `dist/artifact/`에서 바뀐 파일만 다시 올림(보통 `index.html` 하나). 게시 서버가 파일을 그대로 내보내서 화면 폭 설정도 파일 안에 있어야 해요 |
 
 ## 기존 게임과 달라진 점
 - **전투 중심 콘텐츠 끔**: `src/js/01-data.js`의 `FEAT = { arena, demon, story, elite }` 모두 `false`
