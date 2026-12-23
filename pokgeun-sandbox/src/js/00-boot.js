@@ -26,17 +26,18 @@ THREE.ColorManagement.enabled = false;
 // 렌더 버전: 바뀌면 예전에 "툰으로 대체"했던 기기도 실사를 한 번 다시 시도해요(예전에는 한 번 실패하면 영원히 툰이었어요)
 const RENDER_VER = "2026-11-28";
 let SAFE_FROM = "";   // 툰이 된 이유: "safe"(기기 검사 실패 기록) / "url"(주소 지정) / ""
-// 그래픽 개편(2026-12-23): 치비 화풍에 맞춘 "포근 툰"(soft) 하나로 통일. 예전 스타일은 비교용으로 주소(?style=real|toon|cel|pbr)로만 볼 수 있어요
+// 그래픽 개편(2026-12-23): 그래픽 시안을 따른 "포근 3D"(cozy) 하나로 통일 — 외곽선 없는 부드러운 명암, 색 관리 + 중립 톤매핑, 부드러운 그림자.
+// 예전 스타일은 비교용으로 주소(?style=soft|real|toon|cel|pbr)로만 볼 수 있어요
 const RSTYLE = (() => { try { try { localStorage.removeItem("pokgeun-style"); localStorage.removeItem("pokgeun-safe"); } catch (e) {}
   const h = (location.hash.match(/style=(\w+)/) || [])[1], v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
-  return ["toon", "cel", "pbr", "real", "soft"].includes(v) ? v : "soft"; } catch (e) { return "soft"; } })();
+  return ["toon", "cel", "pbr", "real", "soft", "cozy"].includes(v) ? v : "cozy"; } catch (e) { return "cozy"; } })();
 const SOFT = RSTYLE === "soft", CELSTY = RSTYLE === "cel" || SOFT;   // CELSTY: 셀 계열(외곽선 색·그림자 색감)
-const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL;
+const REAL = RSTYLE === "real", COZY = RSTYLE === "cozy", PBRL = RSTYLE === "pbr" || REAL || COZY, CM = REAL || COZY;   // CM: 색 관리(sRGB 출력 + 톤매핑)
 try { localStorage.removeItem("pokgeun-view"); } catch (e) {}   // 2D 화면은 정리했어요
-THREE.ColorManagement.enabled = REAL;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
-const RX = REAL ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
+THREE.ColorManagement.enabled = CM;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
+const RX = CM ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
 const PBRX = PBRL ? await Promise.all([import("three/addons/postprocessing/GTAOPass.js"), Promise.resolve(null)]).catch(() => null) : null;
-function TOON(o) { if (!PBRL) return new THREE.MeshToonMaterial(o); const { gradientMap, ...r } = o; return new THREE.MeshStandardMaterial({ roughness: REAL ? .88 : .72, metalness: 0, ...r }); }
+function TOON(o) { if (!PBRL) return new THREE.MeshToonMaterial(o); const { gradientMap, ...r } = o; return new THREE.MeshStandardMaterial({ roughness: REAL || COZY ? .88 : .72, metalness: 0, ...r }); }
 /* 듀랑고풍: Quaternius Ultimate Stylized Nature (CC0) 나무·덤불·바위·풀 */
 const NEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
 const NAT = REAL ? await (async () => {

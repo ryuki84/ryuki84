@@ -526,17 +526,18 @@ THREE.ColorManagement.enabled = false;
 // 렌더 버전: 바뀌면 예전에 "툰으로 대체"했던 기기도 실사를 한 번 다시 시도해요(예전에는 한 번 실패하면 영원히 툰이었어요)
 const RENDER_VER = "2026-11-28";
 let SAFE_FROM = "";   // 툰이 된 이유: "safe"(기기 검사 실패 기록) / "url"(주소 지정) / ""
-// 그래픽 개편(2026-12-23): 치비 화풍에 맞춘 "포근 툰"(soft) 하나로 통일. 예전 스타일은 비교용으로 주소(?style=real|toon|cel|pbr)로만 볼 수 있어요
+// 그래픽 개편(2026-12-23): 그래픽 시안을 따른 "포근 3D"(cozy) 하나로 통일 — 외곽선 없는 부드러운 명암, 색 관리 + 중립 톤매핑, 부드러운 그림자.
+// 예전 스타일은 비교용으로 주소(?style=soft|real|toon|cel|pbr)로만 볼 수 있어요
 const RSTYLE = (() => { try { try { localStorage.removeItem("pokgeun-style"); localStorage.removeItem("pokgeun-safe"); } catch (e) {}
   const h = (location.hash.match(/style=(\w+)/) || [])[1], v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
-  return ["toon", "cel", "pbr", "real", "soft"].includes(v) ? v : "soft"; } catch (e) { return "soft"; } })();
+  return ["toon", "cel", "pbr", "real", "soft", "cozy"].includes(v) ? v : "cozy"; } catch (e) { return "cozy"; } })();
 const SOFT = RSTYLE === "soft", CELSTY = RSTYLE === "cel" || SOFT;   // CELSTY: 셀 계열(외곽선 색·그림자 색감)
-const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL;
+const REAL = RSTYLE === "real", COZY = RSTYLE === "cozy", PBRL = RSTYLE === "pbr" || REAL || COZY, CM = REAL || COZY;   // CM: 색 관리(sRGB 출력 + 톤매핑)
 try { localStorage.removeItem("pokgeun-view"); } catch (e) {}   // 2D 화면은 정리했어요
-THREE.ColorManagement.enabled = REAL;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
-const RX = REAL ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
+THREE.ColorManagement.enabled = CM;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
+const RX = CM ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
 const PBRX = PBRL ? await Promise.all([import("three/addons/postprocessing/GTAOPass.js"), Promise.resolve(null)]).catch(() => null) : null;
-function TOON(o) { if (!PBRL) return new THREE.MeshToonMaterial(o); const { gradientMap, ...r } = o; return new THREE.MeshStandardMaterial({ roughness: REAL ? .88 : .72, metalness: 0, ...r }); }
+function TOON(o) { if (!PBRL) return new THREE.MeshToonMaterial(o); const { gradientMap, ...r } = o; return new THREE.MeshStandardMaterial({ roughness: REAL || COZY ? .88 : .72, metalness: 0, ...r }); }
 /* 듀랑고풍: Quaternius Ultimate Stylized Nature (CC0) 나무·덤불·바위·풀 */
 const NEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
 const NAT = REAL ? await (async () => {
@@ -1871,7 +1872,7 @@ const cv = $("c"), ov = $("o"), ctx = ov.getContext("2d");
 let LVH = 640, sc = 1, Z = 1, DT = .016, frameNo = 0, shake = 0;
 const HAS3D = typeof THREE !== "undefined";
 if (!HAS3D) { const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub, apply: () => stub, construct: () => stub, set: () => true }); window.THREE = stub; }   // 라이브러리 로드 실패 시에도 게임 로직이 죽지 않게
-let R3 = null, S3, cam, sun, amb, hemi, gradTex, PLs = [];
+let R3 = null, S3, cam, sun, amb, hemi, fill, gradTex, PLs = [];
 const PL0 = { x: 0, z: 0, r: 5, c: 0xffd9a0, i: 0, h: 1.6 };
 const INK = 0x1c1420, lights = [], labels = []; let LAST_LABELS = [];   // 직전 화면의 이름표 글자(테스트용)
 const camT = { x: 15, z: 10 }; let camInit = false;
@@ -1883,17 +1884,18 @@ if (!QLEVELS[gfxLv]) gfxLv = (window.matchMedia && matchMedia("(pointer:coarse)"
 const QUAL = { ...QLEVELS[gfxLv] }, TOUCHDEV = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const touchCap = () => { if (!TOUCHDEV) return; QUAL.dpr = Math.min(QUAL.dpr, gfxLv === "high" ? 2 : 1.5); if (gfxLv !== "high") QUAL.bloom = false; QUAL.shadow = Math.min(QUAL.shadow, gfxLv === "high" ? 2048 : 1024); };   // 휴대폰은 화면 픽셀이 많고 GPU가 약해서 낮춰요
 touchCap();
-{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
+{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰", cozy: "포근 3D" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
   const tb = document.getElementById("tryReal"); if (tb) tb.onclick = () => { try { localStorage.removeItem("pokgeun-safe"); } catch (e) {} location.replace(location.pathname); }; } }
 let composer = null, bloomPass = null, gradePass = null, postTried = false;
 if (HAS3D) try {
-  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R3.outputColorSpace = REAL ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; if (REAL) { R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = .72; }
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R3.outputColorSpace = CM ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; if (REAL) { R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = .72; } if (COZY) { R3.toneMapping = THREE.NeutralToneMapping; R3.toneMappingExposure = 1; }
   R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFShadowMap; R3.debug.checkShaderErrors = false;   // 셰이더 컴파일마다 기다리지 않게(새 모델이 처음 보일 때 끊김 줄이기)
-  S3 = new THREE.Scene(); if (PBRX) { const pm = new THREE.PMREMGenerator(R3); const c = document.createElement("canvas"); c.width = 64; c.height = 32; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, "#9fd0ff"); gr.addColorStop(.48, "#e8f4ff"); gr.addColorStop(.52, "#a8c890"); gr.addColorStop(1, "#5a7a40"); x.fillStyle = gr; x.fillRect(0, 0, 64, 32); const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; S3.environment = pm.fromEquirectangular(et).texture; S3.environmentIntensity = .35; } cam = new THREE.PerspectiveCamera(30, VW / VH, .5, 150);
+  S3 = new THREE.Scene(); if (PBRX) { const pm = new THREE.PMREMGenerator(R3); const c = document.createElement("canvas"); c.width = 64; c.height = 32; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, "#9fd0ff"); gr.addColorStop(.48, "#e8f4ff"); gr.addColorStop(.52, "#a8c890"); gr.addColorStop(1, "#5a7a40"); x.fillStyle = gr; x.fillRect(0, 0, 64, 32); const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; S3.environment = pm.fromEquirectangular(et).texture; S3.environmentIntensity = COZY ? .15 : .35; } cam = new THREE.PerspectiveCamera(30, VW / VH, .5, 150);
   amb = new THREE.AmbientLight(0xffffff, .6); hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a5a3a, .35);
   sun = new THREE.DirectionalLight(0xfff2d6, .85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.camera.updateProjectionMatrix();
-  S3.add(amb, hemi, sun, sun.target);
+  Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; if (COZY) sun.shadow.radius = 4; sun.shadow.camera.updateProjectionMatrix();
+  fill = new THREE.DirectionalLight(0xfff0e0, 0);   // 포근 3D: 카메라 쪽에서 비추는 보조광(얼굴이 그늘에 묻히지 않게)
+  S3.add(amb, hemi, sun, sun.target, fill, fill.target);
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
   const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
@@ -1901,7 +1903,7 @@ if (R3) applyQuality(gfxLv);
 if (!R3) $("help").insertAdjacentHTML("afterbegin", `<p style="color:#c0392b;font-weight:700">⚠️ 3D 그래픽을 불러오지 못했어요. 인터넷 연결과 WebGL 지원 브라우저가 필요해요.</p>`);
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.1 }, con: { value: 1.05 }, fil: { value: REAL ? 0 : 1 } },
+  uniforms: { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.1 }, con: { value: 1.05 }, fil: { value: CM ? 0 : 1 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "uniform sampler2D tDiffuse; uniform float vig, sat, con, fil; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); if (m > 1.0 && fil > .5) c.rgb /= m; float l = dot(c.rgb, vec3(.299,.587,.114)); c.rgb = mix(vec3(l), c.rgb, sat); if (fil > .5) { vec3 x = c.rgb * 1.12; vec3 a = clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0.0, 1.0); c.rgb = mix(c.rgb, a, .6); } c.rgb = (c.rgb - .5) * con + .5; c.rgb *= 1.0 - vig * smoothstep(.42, .98, distance(vUv, vec2(.5))); gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), 1.0); }",
 };
@@ -1910,8 +1912,8 @@ function initPost(w, h) {
   try {
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, samples: 4 });
     composer = new THREE.EffectComposer(R3, rt); composer.addPass(new THREE.RenderPass(S3, cam));
-    if (PBRX && gfxLv === "high" && !/noao/.test(location.search)) { const ao = new PBRX[0].GTAOPass(S3, cam, w, h); ao.blendIntensity = .9; composer.addPass(ao); }
-    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .6, .55, REAL ? 6 : .95); composer.addPass(bloomPass);
+    if (PBRX && !COZY && gfxLv === "high" && !/noao/.test(location.search)) { const ao = new PBRX[0].GTAOPass(S3, cam, w, h); ao.blendIntensity = .9; composer.addPass(ao); }
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .6, .55, REAL ? 6 : COZY ? 1.6 : .95); composer.addPass(bloomPass);
     if (RX) composer.addPass(new RX[1].OutputPass());
     gradePass = new THREE.ShaderPass(GRADE); composer.addPass(gradePass);
   } catch (e) { composer = null; }
@@ -2050,9 +2052,9 @@ const NATS = { oak: .52, pine: .55, spine: .5, dead: .5, willow: .5, rock: .75, 
 const WATERMAT = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, vertexColors: true, uniforms: { uT: { value: 0 }, uDay: { value: 1 }, uSky: { value: new THREE.Color(0xbcd2e2) }, uSun: { value: new THREE.Vector3(-.4, .8, .4) } },
   vertexShader: "varying vec3 vW; varying float vF; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vF = color.r; gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: "uniform float uT, uDay; uniform vec3 uSky, uSun; varying vec3 vW; varying float vF; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); } void main(){ vec2 p = vW.xz; float a = n(p * 1.6 + vec2(uT * .35, uT * .2)), b = n(p * 3.1 - vec2(uT * .3, uT * .25)); float w = a * .6 + b * .4; vec3 col = mix(vec3(.2, .5, .84), vec3(.42, .76, .96), w); col += vec3(.5, .62, .7) * pow(w, 5.0) * .8; col += vec3(1.0) * smoothstep(.8, .88, w) * .45; float edge = vF * (.55 + .45 * sin(uT * 2.2 + p.x * 2.0 + p.y * 1.7)); col = mix(col, vec3(.92, .98, 1.0), edge * smoothstep(.25, .6, n(p * 4.0 + uT * .4) + vF * .35) * .75); " + (REAL ? "{ vec3 N = normalize(vec3((a - .5) * .55 + (b - .5) * .35, 1.0, (b - .5) * .55 - (a - .5) * .25)); vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(1.0 - max(dot(N, V), 0.0), 4.0); col = mix(col, uSky, clamp(fr, 0.0, .75)); float sp = pow(max(dot(reflect(-normalize(uSun), N), V), 0.0), 120.0); col += vec3(1.0, .95, .85) * sp * 1.6 * uDay; }" : "") + " col *= uDay; gl_FragColor = vec4(" + (REAL ? "pow(col, vec3(2.2))" : "col") + ", mix(.84, .95, vF)); }",
+  fragmentShader: "uniform float uT, uDay; uniform vec3 uSky, uSun; varying vec3 vW; varying float vF; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); } void main(){ vec2 p = vW.xz; float a = n(p * 1.6 + vec2(uT * .35, uT * .2)), b = n(p * 3.1 - vec2(uT * .3, uT * .25)); float w = a * .6 + b * .4; vec3 col = mix(vec3(.2, .5, .84), vec3(.42, .76, .96), w); col += vec3(.5, .62, .7) * pow(w, 5.0) * .8; col += vec3(1.0) * smoothstep(.8, .88, w) * .45; float edge = vF * (.55 + .45 * sin(uT * 2.2 + p.x * 2.0 + p.y * 1.7)); col = mix(col, vec3(.92, .98, 1.0), edge * smoothstep(.25, .6, n(p * 4.0 + uT * .4) + vF * .35) * .75); " + (REAL ? "{ vec3 N = normalize(vec3((a - .5) * .55 + (b - .5) * .35, 1.0, (b - .5) * .55 - (a - .5) * .25)); vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(1.0 - max(dot(N, V), 0.0), 4.0); col = mix(col, uSky, clamp(fr, 0.0, .75)); float sp = pow(max(dot(reflect(-normalize(uSun), N), V), 0.0), 120.0); col += vec3(1.0, .95, .85) * sp * 1.6 * uDay; }" : "") + " col *= uDay; gl_FragColor = vec4(" + (CM ? "pow(col, vec3(2.2))" : "col") + ", mix(.84, .95, vF)); }",
 });
-const mkCanvasTex = (n, fn, rep = true) => { const c = document.createElement("canvas"); c.width = c.height = n; fn(c.getContext("2d"), n); const t = new THREE.CanvasTexture(c); if (REAL) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+const mkCanvasTex = (n, fn, rep = true) => { const c = document.createElement("canvas"); c.width = c.height = n; fn(c.getContext("2d"), n); const t = new THREE.CanvasTexture(c); if (CM) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 let _soft = null, _detail = null, _cloud = null;
 const softTex = () => _soft || (_soft = mkCanvasTex(64, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); }, false));
 const groundTex = () => mkCanvasTex(512, (x, n) => {
@@ -2075,7 +2077,7 @@ function outline(g, t = 1.1) {
 }
 function flash(e, on) {
   if (e.fl === on) return; e.fl = on;
-  e.g.traverse(m => { if (m.isMesh && !m.userData.ol && m.material.emissive) m.material.emissive.setHex(on ? 0xffffff : 0); });
+  e.g.traverse(m => { if (m.isMesh && !m.userData.ol && m.material.emissive) { const u = m.material.userData; if (on && u.em0 === undefined) u.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(on ? 0xffffff : u.em0 || 0); } });
 }
 function face(g, dx, dz, k = 14) {
   if (!dx && !dz) return; const tg = Math.atan2(dx, dz); let d = tg - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, DT * k);
@@ -2236,7 +2238,7 @@ KOUT.customProgramCacheKey = () => "kout";
 function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
   const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "staff", "wand", "dagger", "crossbow_1handed"];
-  const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = REAL ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
+  const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = CM ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
   Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`)), L.loadAsync(`assets/chars2/kit.${KEXT}`)]).then(r => {
     kitPrep(r[r.length - 1].scene);   // 자체 제작 부위
     KCLS.forEach((c, i) => { KAY.src[c[0]] = raw(r[i].scene); });
@@ -2488,7 +2490,7 @@ function mkChibi(spec, eq, armed) {
   const col = i => CB_COL[i] >= 0 ? CB_COL[i] : null, eyes = [], shut = [];
   const tintOf = (role, kind) => role === "hair" ? CB_HAIR[sp.hr] : role === "skin" ? CB_SKIN[sp.sk] : role === "cl1" && (kind === "top" || kind === "arms") && col(sp.tc) != null ? col(sp.tc) : role === "cl1" && kind === "legs" && col(sp.pc) != null ? col(sp.pc) : role === "cl1" && kind === "hat" && CB_COL[sp.hc] >= 0 ? CB_COL[sp.hc] : role === "cl1" && kind === "cape" && CB_COL[sp.cc] >= 0 ? CB_COL[sp.cc] : null;
   const put = (name, kind) => { for (const p of KIT.parts[name] || []) {
-    const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col);
+    const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col); if (COZY) { if (p.role === "skin") { mat.emissive.copy(mat.color); mat.emissiveIntensity = .16; } if (p.role === "eye" || p.role === "shut") mat.roughness = .35; if (p.role === "white" || p.role === "blush") { mat.emissive.copy(mat.color); mat.emissiveIntensity = .7; } }
     const m = new THREE.SkinnedMesh(p.geo, mat); m.name = "Kit_" + name; rig.add(m); m.updateMatrixWorld(true); m.bind(skel, m.matrixWorld);
     m.castShadow = !p.deco; m.frustumCulled = false; if (p.deco) m.userData.ol = 1;
     if (p.role === "eye" || p.role === "white") eyes.push(m); else if (p.role === "shut") { m.visible = false; shut.push(m); } } };
@@ -2932,12 +2934,22 @@ function darkness() {
   return 0;
 }
 const RFOG = new THREE.Fog(0xdcecf4, 22, 62), FOGD = new THREE.Fog(0x07050f, 18, 40), GR = { vig: .22, sat: 1.1, con: 1.05 };
+/* 포근 3D 시간대 빛(그래픽 시안 값): 낮 → 노을 → 밤. 세기는 legacyLights가 π를 곱해서 시안의 물리 단위와 같아져요 */
+const CZ = { day: [0xfff0d0, 2.9, 0xe2f1ff, 0xb8ad80, 1.55, 0xc6e6f6], dusk: [0xffb070, 2.4, 0xf0d6e6, 0xc09a78, 1.6, 0xffc69a], night: [0x9dbcff, .5, 0x5a74c8, 0x2a3870, .7, 0x223463] };
+const CZFOG = new THREE.Fog(0xdff2f4, 26, 72);
+function cozyEnv(dk) {
+  const h = clock % 24, du = clamp(1 - Math.abs(h - 18.2) / 1.8, 0, 1) + clamp(1 - Math.abs(h - 5.8) / 1.3, 0, 1) * .6, n = clamp((dk - .25) / .75, 0, 1), c = new THREE.Color(), q = new THREE.Color();
+  const pick = i => { c.setHex(CZ.day[i]).lerp(q.setHex(CZ.dusk[i]), du); return c.lerp(q.setHex(CZ.night[i]), n); }, num = i => (CZ.day[i] + (CZ.dusk[i] - CZ.day[i]) * du) * (1 - n) + CZ.night[i] * n;
+  sun.color.copy(pick(0)); sun.intensity = num(1) / Math.PI; hemi.color.copy(pick(2)); hemi.groundColor.copy(pick(3)); hemi.intensity = num(4) / Math.PI; amb.intensity = .04;
+  S3.background = pick(5).clone(); CZFOG.color.copy(S3.background); S3.fog = CZFOG; fill.intensity = .55 * (1 - n * .5);
+}
 function setEnv(kind) {
   const dk = clamp(darkness() / .55, 0, 1), c = new THREE.Color();
   if (kind === "village" || kind === "wild") {
     S3.background = new THREE.Color(REAL ? 0xdcecf4 : 0x9fdcf5).lerp(new THREE.Color(0x0b1230), dk); S3.fog = REAL ? RFOG : null; if (REAL) { RFOG.color.copy(S3.background); }
     amb.color.setHex(0xffffff).lerp(new THREE.Color(0x5a6ab0), dk); amb.intensity = .42 - dk * .12; hemi.intensity = .2 - dk * .1;
     sun.intensity = .72 * (1 - dk * .85); sun.color.setHex(0xfff2d6).lerp(new THREE.Color(0x7a8ad0), dk);
+    if (COZY) cozyEnv(dk);
   } else if (kind === "home") {
     S3.background = new THREE.Color(0x1c1420); S3.fog = null; amb.color.setHex(0xffe9cc).lerp(new THREE.Color(0x6a5a9a), dk * .8); amb.intensity = .42 - dk * .12; hemi.intensity = .12; sun.intensity = .34 * (1 - dk * .8); sun.color.setHex(0xfff2d6);
   } else {
@@ -3083,10 +3095,10 @@ function finish(D, dim) {
   for (let i = 1; i < PLs.length; i++) { const L = lights[i - 1], l = PLs[i]; if (L) { l.position.set(L.x, L.h, L.z); l.color.setHex(L.c); l.intensity = L.i; l.distance = L.r; } else l.intensity = 0; }
   lights.length = 0; PL0.i = 0;
   drawParts(); updateMotes(); sweep();
-  const dk = darkness(); weatherTick(); const keep = wxApply(dk); RIM.value = (.16 + dk * .24) * (SOFT ? 1.6 : RSTYLE === "cel" ? 2.2 : PBRL ? .5 : 1); RIMC.value.setHex(0xbfe0ff).lerp(new THREE.Color(0x7f93ff), clamp(dk * 1.6, 0, 1)); WIND.value = vtime; WATERMAT.uniforms.uT.value = vtime; if (REAL) { WATERMAT.uniforms.uSky.value.copy(S3.background).convertLinearToSRGB(); WATERMAT.uniforms.uSun.value.copy(SUND); } WATERMAT.uniforms.uDay.value = GKIND === "home" ? 1 : 1 - clamp(dk / .55, 0, 1) * .72;
+  const dk = darkness(); weatherTick(); const keep = wxApply(dk); RIM.value = (.16 + dk * .24) * (SOFT ? 1.6 : RSTYLE === "cel" ? 2.2 : COZY ? .25 : PBRL ? .5 : 1); if (fill) { fill.position.copy(cam.position); fill.target.position.set(camT.x, 0, camT.z); fill.target.updateMatrixWorld(); if (!COZY) fill.intensity = 0; } RIMC.value.setHex(0xbfe0ff).lerp(new THREE.Color(0x7f93ff), clamp(dk * 1.6, 0, 1)); WIND.value = vtime; WATERMAT.uniforms.uT.value = vtime; if (REAL) { WATERMAT.uniforms.uSky.value.copy(S3.background).convertLinearToSRGB(); WATERMAT.uniforms.uSun.value.copy(SUND); } WATERMAT.uniforms.uDay.value = GKIND === "home" ? 1 : 1 - clamp(dk / .55, 0, 1) * .72;
   if (G.cloud) { const on = !REAL && (GKIND === "village" || GKIND === "wild") && dk < .3, cm = G.cloud; cm.visible = on; if (on) { cm.position.set(camT.x, .1, camT.z); const t = cm.material.map; t.offset.set(camT.x / 90 + vtime * .004, -camT.z / 90 + vtime * .002); cm.material.opacity = clamp(1 - dk * 3, 0, 1) * .9; } }
   if (sun && sun.castShadow) { const lite = LITE(); sun.shadow.autoUpdate = !lite; if (lite && (frameNo & 1) === 0) sun.shadow.needsUpdate = true; }   // 휴대폰: 그림자는 2프레임에 한 번 다시 그려요
-  if (composer && gradePass) { bloomPass.enabled = QUAL.bloom; bloomPass.strength = REAL ? .3 + dk * .3 : .55 + dk * .5 + (RSTYLE === "cel" ? .15 : SOFT ? .05 : 0); const u = gradePass.uniforms; u.vig.value = GR.vig; u.sat.value = GR.sat * (RSTYLE === "cel" ? 1.12 : REAL ? 1.12 : SOFT ? 1.06 : 1); u.con.value = GR.con * (REAL ? 1.06 : 1); legacyLights(true); try { composer.render(DT); legacyLights(false); wxRestore(keep); return; } catch (e) { legacyLights(false); composer = null; } }
+  if (composer && gradePass) { bloomPass.enabled = QUAL.bloom; bloomPass.strength = REAL ? .3 + dk * .3 : COZY ? .18 + dk * .35 : .55 + dk * .5 + (RSTYLE === "cel" ? .15 : SOFT ? .05 : 0); const u = gradePass.uniforms; u.vig.value = GR.vig; u.sat.value = GR.sat * (RSTYLE === "cel" ? 1.12 : REAL ? 1.12 : SOFT ? 1.06 : COZY ? 1.12 : 1); u.con.value = GR.con * (REAL ? 1.06 : 1); legacyLights(true); try { composer.render(DT); legacyLights(false); wxRestore(keep); return; } catch (e) { legacyLights(false); composer = null; } }
   legacyLights(true); R3.render(S3, cam); legacyLights(false); wxRestore(keep);
 }
 function light(x, z, r, c = 0xffc870, h = 1.4, i = 1.5) { lights.push({ x, z, r, c, h, i }); }
@@ -4423,10 +4435,10 @@ player.hp = pstats().maxhp;
 resize(); hud(); loadKay(); loadDinos(); loadMonsters();
 if (SAVE.from.startsWith(SAVE_KEY + ".bak")) setTimeout(() => say("⚠️ 저장 파일이 손상돼서 가장 최근 백업으로 불러왔어요. (깨진 원본은 따로 보관했어요)", 7000), 1200); $("clock").textContent = clockText(); setMute(muted);
 $("snd").onclick = () => { setMute(!muted); sfx("ui"); };
-const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍", soft: "포근 툰" };
+const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍", soft: "포근 툰", cozy: "포근 3D" };
 $("sty").textContent = "🖌️ " + STY_N[RSTYLE];
 $("sty").onclick = () => {
-  const nx = { soft: "real", real: "toon", toon: "cel", cel: "pbr", pbr: "soft" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
+  const nx = { cozy: "soft", soft: "real", real: "toon", toon: "cel", cel: "pbr", pbr: "cozy" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
   try { localStorage.setItem("pokgeun-style", nx); } catch (e) {}
   try { const u = new URL(location.href); u.searchParams.delete("style"); u.hash = "style=" + nx; history.replaceState(null, "", u); } catch (e) { location.hash = "style=" + nx; }
   setTimeout(() => location.reload(), 150);

@@ -54,7 +54,7 @@ function mkChibi(spec, eq, armed) {
   const col = i => CB_COL[i] >= 0 ? CB_COL[i] : null, eyes = [], shut = [];
   const tintOf = (role, kind) => role === "hair" ? CB_HAIR[sp.hr] : role === "skin" ? CB_SKIN[sp.sk] : role === "cl1" && (kind === "top" || kind === "arms") && col(sp.tc) != null ? col(sp.tc) : role === "cl1" && kind === "legs" && col(sp.pc) != null ? col(sp.pc) : role === "cl1" && kind === "hat" && CB_COL[sp.hc] >= 0 ? CB_COL[sp.hc] : role === "cl1" && kind === "cape" && CB_COL[sp.cc] >= 0 ? CB_COL[sp.cc] : null;
   const put = (name, kind) => { for (const p of KIT.parts[name] || []) {
-    const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col);
+    const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col); if (COZY) { if (p.role === "skin") { mat.emissive.copy(mat.color); mat.emissiveIntensity = .16; } if (p.role === "eye" || p.role === "shut") mat.roughness = .35; if (p.role === "white" || p.role === "blush") { mat.emissive.copy(mat.color); mat.emissiveIntensity = .7; } }
     const m = new THREE.SkinnedMesh(p.geo, mat); m.name = "Kit_" + name; rig.add(m); m.updateMatrixWorld(true); m.bind(skel, m.matrixWorld);
     m.castShadow = !p.deco; m.frustumCulled = false; if (p.deco) m.userData.ol = 1;
     if (p.role === "eye" || p.role === "white") eyes.push(m); else if (p.role === "shut") { m.visible = false; shut.push(m); } } };

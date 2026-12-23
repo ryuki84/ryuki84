@@ -12,10 +12,10 @@ player.hp = pstats().maxhp;
 resize(); hud(); loadKay(); loadDinos(); loadMonsters();
 if (SAVE.from.startsWith(SAVE_KEY + ".bak")) setTimeout(() => say("⚠️ 저장 파일이 손상돼서 가장 최근 백업으로 불러왔어요. (깨진 원본은 따로 보관했어요)", 7000), 1200); $("clock").textContent = clockText(); setMute(muted);
 $("snd").onclick = () => { setMute(!muted); sfx("ui"); };
-const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍", soft: "포근 툰" };
+const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍", soft: "포근 툰", cozy: "포근 3D" };
 $("sty").textContent = "🖌️ " + STY_N[RSTYLE];
 $("sty").onclick = () => {
-  const nx = { soft: "real", real: "toon", toon: "cel", cel: "pbr", pbr: "soft" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
+  const nx = { cozy: "soft", soft: "real", real: "toon", toon: "cel", cel: "pbr", pbr: "cozy" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
   try { localStorage.setItem("pokgeun-style", nx); } catch (e) {}
   try { const u = new URL(location.href); u.searchParams.delete("style"); u.hash = "style=" + nx; history.replaceState(null, "", u); } catch (e) { location.hash = "style=" + nx; }
   setTimeout(() => location.reload(), 150);

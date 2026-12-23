@@ -19,7 +19,7 @@
 - 테스트: `arena`·`demon_lord`·`elite_monsters` 제거, `sandbox_features` 추가
 
 ## 그래픽 개편 (2026-12-23, `docs/WORK_QUEUE.md` GX)
-- 렌더링: "포근 툰"(soft) 하나. 예전 스타일은 `?style=real|toon|cel|pbr`로만 비교. 2D 모드는 없앴어요
+- 렌더링: 그래픽 시안을 따른 "포근 3D"(cozy) 하나 — 외곽선 없음, 색 관리 + 중립 톤매핑, 시간대 빛 `CZ`·`cozyEnv`(15-scene-props.js), 보조광 `fill`. 예전 스타일은 `?style=soft|real|toon|cel|pbr`로만 비교. 2D 모드는 없앴어요
 - 사람 캐릭터: **모양은 전부 자체 제작**(`assets/chars2/kit.glb`, 만드는 코드 `tools/selfmade/chibi_kit.py`), 뼈대·동작만 KayKit
   - 다시 만들기: `pip install bpy`(5.3, 약 1GB) → `<venv>/bin/python tools/selfmade/chibi_kit.py -- $PWD/assets/chars2/kit.glb`
   - 부위 이름 `head_0`·`hair_N`·`top_N`·`arms_N`·`legs_N`·`hat_N`·`cape_N`, 재질 이름 `역할:색`(skin·hair·cl1·cl2·eye…). 좌표는 KayKit 뼈대 T자 자세의 glTF 좌표

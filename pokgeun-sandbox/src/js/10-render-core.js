@@ -3,7 +3,7 @@ const cv = $("c"), ov = $("o"), ctx = ov.getContext("2d");
 let LVH = 640, sc = 1, Z = 1, DT = .016, frameNo = 0, shake = 0;
 const HAS3D = typeof THREE !== "undefined";
 if (!HAS3D) { const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : stub, apply: () => stub, construct: () => stub, set: () => true }); window.THREE = stub; }   // 라이브러리 로드 실패 시에도 게임 로직이 죽지 않게
-let R3 = null, S3, cam, sun, amb, hemi, gradTex, PLs = [];
+let R3 = null, S3, cam, sun, amb, hemi, fill, gradTex, PLs = [];
 const PL0 = { x: 0, z: 0, r: 5, c: 0xffd9a0, i: 0, h: 1.6 };
 const INK = 0x1c1420, lights = [], labels = []; let LAST_LABELS = [];   // 직전 화면의 이름표 글자(테스트용)
 const camT = { x: 15, z: 10 }; let camInit = false;
@@ -15,17 +15,18 @@ if (!QLEVELS[gfxLv]) gfxLv = (window.matchMedia && matchMedia("(pointer:coarse)"
 const QUAL = { ...QLEVELS[gfxLv] }, TOUCHDEV = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const touchCap = () => { if (!TOUCHDEV) return; QUAL.dpr = Math.min(QUAL.dpr, gfxLv === "high" ? 2 : 1.5); if (gfxLv !== "high") QUAL.bloom = false; QUAL.shadow = Math.min(QUAL.shadow, gfxLv === "high" ? 2048 : 1024); };   // 휴대폰은 화면 픽셀이 많고 GPU가 약해서 낮춰요
 touchCap();
-{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
+{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰", cozy: "포근 3D" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
   const tb = document.getElementById("tryReal"); if (tb) tb.onclick = () => { try { localStorage.removeItem("pokgeun-safe"); } catch (e) {} location.replace(location.pathname); }; } }
 let composer = null, bloomPass = null, gradePass = null, postTried = false;
 if (HAS3D) try {
-  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R3.outputColorSpace = REAL ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; if (REAL) { R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = .72; }
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R3.outputColorSpace = CM ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace; if (REAL) { R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = .72; } if (COZY) { R3.toneMapping = THREE.NeutralToneMapping; R3.toneMappingExposure = 1; }
   R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFShadowMap; R3.debug.checkShaderErrors = false;   // 셰이더 컴파일마다 기다리지 않게(새 모델이 처음 보일 때 끊김 줄이기)
-  S3 = new THREE.Scene(); if (PBRX) { const pm = new THREE.PMREMGenerator(R3); const c = document.createElement("canvas"); c.width = 64; c.height = 32; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, "#9fd0ff"); gr.addColorStop(.48, "#e8f4ff"); gr.addColorStop(.52, "#a8c890"); gr.addColorStop(1, "#5a7a40"); x.fillStyle = gr; x.fillRect(0, 0, 64, 32); const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; S3.environment = pm.fromEquirectangular(et).texture; S3.environmentIntensity = .35; } cam = new THREE.PerspectiveCamera(30, VW / VH, .5, 150);
+  S3 = new THREE.Scene(); if (PBRX) { const pm = new THREE.PMREMGenerator(R3); const c = document.createElement("canvas"); c.width = 64; c.height = 32; const x = c.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, "#9fd0ff"); gr.addColorStop(.48, "#e8f4ff"); gr.addColorStop(.52, "#a8c890"); gr.addColorStop(1, "#5a7a40"); x.fillStyle = gr; x.fillRect(0, 0, 64, 32); const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; S3.environment = pm.fromEquirectangular(et).texture; S3.environmentIntensity = COZY ? .15 : .35; } cam = new THREE.PerspectiveCamera(30, VW / VH, .5, 150);
   amb = new THREE.AmbientLight(0xffffff, .6); hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6a5a3a, .35);
   sun = new THREE.DirectionalLight(0xfff2d6, .85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.camera.updateProjectionMatrix();
-  S3.add(amb, hemi, sun, sun.target);
+  Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; if (COZY) sun.shadow.radius = 4; sun.shadow.camera.updateProjectionMatrix();
+  fill = new THREE.DirectionalLight(0xfff0e0, 0);   // 포근 3D: 카메라 쪽에서 비추는 보조광(얼굴이 그늘에 묻히지 않게)
+  S3.add(amb, hemi, sun, sun.target, fill, fill.target);
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
   const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
@@ -33,7 +34,7 @@ if (R3) applyQuality(gfxLv);
 if (!R3) $("help").insertAdjacentHTML("afterbegin", `<p style="color:#c0392b;font-weight:700">⚠️ 3D 그래픽을 불러오지 못했어요. 인터넷 연결과 WebGL 지원 브라우저가 필요해요.</p>`);
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.1 }, con: { value: 1.05 }, fil: { value: REAL ? 0 : 1 } },
+  uniforms: { tDiffuse: { value: null }, vig: { value: .22 }, sat: { value: 1.1 }, con: { value: 1.05 }, fil: { value: CM ? 0 : 1 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: "uniform sampler2D tDiffuse; uniform float vig, sat, con, fil; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = max(c.r, max(c.g, c.b)); if (m > 1.0 && fil > .5) c.rgb /= m; float l = dot(c.rgb, vec3(.299,.587,.114)); c.rgb = mix(vec3(l), c.rgb, sat); if (fil > .5) { vec3 x = c.rgb * 1.12; vec3 a = clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0.0, 1.0); c.rgb = mix(c.rgb, a, .6); } c.rgb = (c.rgb - .5) * con + .5; c.rgb *= 1.0 - vig * smoothstep(.42, .98, distance(vUv, vec2(.5))); gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), 1.0); }",
 };
@@ -42,8 +43,8 @@ function initPost(w, h) {
   try {
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, samples: 4 });
     composer = new THREE.EffectComposer(R3, rt); composer.addPass(new THREE.RenderPass(S3, cam));
-    if (PBRX && gfxLv === "high" && !/noao/.test(location.search)) { const ao = new PBRX[0].GTAOPass(S3, cam, w, h); ao.blendIntensity = .9; composer.addPass(ao); }
-    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .6, .55, REAL ? 6 : .95); composer.addPass(bloomPass);
+    if (PBRX && !COZY && gfxLv === "high" && !/noao/.test(location.search)) { const ao = new PBRX[0].GTAOPass(S3, cam, w, h); ao.blendIntensity = .9; composer.addPass(ao); }
+    bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), .6, .55, REAL ? 6 : COZY ? 1.6 : .95); composer.addPass(bloomPass);
     if (RX) composer.addPass(new RX[1].OutputPass());
     gradePass = new THREE.ShaderPass(GRADE); composer.addPass(gradePass);
   } catch (e) { composer = null; }
@@ -182,9 +183,9 @@ const NATS = { oak: .52, pine: .55, spine: .5, dead: .5, willow: .5, rock: .75, 
 const WATERMAT = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, vertexColors: true, uniforms: { uT: { value: 0 }, uDay: { value: 1 }, uSky: { value: new THREE.Color(0xbcd2e2) }, uSun: { value: new THREE.Vector3(-.4, .8, .4) } },
   vertexShader: "varying vec3 vW; varying float vF; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vF = color.r; gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: "uniform float uT, uDay; uniform vec3 uSky, uSun; varying vec3 vW; varying float vF; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); } void main(){ vec2 p = vW.xz; float a = n(p * 1.6 + vec2(uT * .35, uT * .2)), b = n(p * 3.1 - vec2(uT * .3, uT * .25)); float w = a * .6 + b * .4; vec3 col = mix(vec3(.2, .5, .84), vec3(.42, .76, .96), w); col += vec3(.5, .62, .7) * pow(w, 5.0) * .8; col += vec3(1.0) * smoothstep(.8, .88, w) * .45; float edge = vF * (.55 + .45 * sin(uT * 2.2 + p.x * 2.0 + p.y * 1.7)); col = mix(col, vec3(.92, .98, 1.0), edge * smoothstep(.25, .6, n(p * 4.0 + uT * .4) + vF * .35) * .75); " + (REAL ? "{ vec3 N = normalize(vec3((a - .5) * .55 + (b - .5) * .35, 1.0, (b - .5) * .55 - (a - .5) * .25)); vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(1.0 - max(dot(N, V), 0.0), 4.0); col = mix(col, uSky, clamp(fr, 0.0, .75)); float sp = pow(max(dot(reflect(-normalize(uSun), N), V), 0.0), 120.0); col += vec3(1.0, .95, .85) * sp * 1.6 * uDay; }" : "") + " col *= uDay; gl_FragColor = vec4(" + (REAL ? "pow(col, vec3(2.2))" : "col") + ", mix(.84, .95, vF)); }",
+  fragmentShader: "uniform float uT, uDay; uniform vec3 uSky, uSun; varying vec3 vW; varying float vF; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); } void main(){ vec2 p = vW.xz; float a = n(p * 1.6 + vec2(uT * .35, uT * .2)), b = n(p * 3.1 - vec2(uT * .3, uT * .25)); float w = a * .6 + b * .4; vec3 col = mix(vec3(.2, .5, .84), vec3(.42, .76, .96), w); col += vec3(.5, .62, .7) * pow(w, 5.0) * .8; col += vec3(1.0) * smoothstep(.8, .88, w) * .45; float edge = vF * (.55 + .45 * sin(uT * 2.2 + p.x * 2.0 + p.y * 1.7)); col = mix(col, vec3(.92, .98, 1.0), edge * smoothstep(.25, .6, n(p * 4.0 + uT * .4) + vF * .35) * .75); " + (REAL ? "{ vec3 N = normalize(vec3((a - .5) * .55 + (b - .5) * .35, 1.0, (b - .5) * .55 - (a - .5) * .25)); vec3 V = normalize(cameraPosition - vW); float fr = .06 + .94 * pow(1.0 - max(dot(N, V), 0.0), 4.0); col = mix(col, uSky, clamp(fr, 0.0, .75)); float sp = pow(max(dot(reflect(-normalize(uSun), N), V), 0.0), 120.0); col += vec3(1.0, .95, .85) * sp * 1.6 * uDay; }" : "") + " col *= uDay; gl_FragColor = vec4(" + (CM ? "pow(col, vec3(2.2))" : "col") + ", mix(.84, .95, vF)); }",
 });
-const mkCanvasTex = (n, fn, rep = true) => { const c = document.createElement("canvas"); c.width = c.height = n; fn(c.getContext("2d"), n); const t = new THREE.CanvasTexture(c); if (REAL) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+const mkCanvasTex = (n, fn, rep = true) => { const c = document.createElement("canvas"); c.width = c.height = n; fn(c.getContext("2d"), n); const t = new THREE.CanvasTexture(c); if (CM) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
 let _soft = null, _detail = null, _cloud = null;
 const softTex = () => _soft || (_soft = mkCanvasTex(64, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); }, false));
 const groundTex = () => mkCanvasTex(512, (x, n) => {
@@ -207,7 +208,7 @@ function outline(g, t = 1.1) {
 }
 function flash(e, on) {
   if (e.fl === on) return; e.fl = on;
-  e.g.traverse(m => { if (m.isMesh && !m.userData.ol && m.material.emissive) m.material.emissive.setHex(on ? 0xffffff : 0); });
+  e.g.traverse(m => { if (m.isMesh && !m.userData.ol && m.material.emissive) { const u = m.material.userData; if (on && u.em0 === undefined) u.em0 = m.material.emissive.getHex(); m.material.emissive.setHex(on ? 0xffffff : u.em0 || 0); } });
 }
 function face(g, dx, dz, k = 14) {
   if (!dx && !dz) return; const tg = Math.atan2(dx, dz); let d = tg - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, DT * k);

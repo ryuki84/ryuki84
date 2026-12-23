@@ -203,12 +203,22 @@ function darkness() {
   return 0;
 }
 const RFOG = new THREE.Fog(0xdcecf4, 22, 62), FOGD = new THREE.Fog(0x07050f, 18, 40), GR = { vig: .22, sat: 1.1, con: 1.05 };
+/* 포근 3D 시간대 빛(그래픽 시안 값): 낮 → 노을 → 밤. 세기는 legacyLights가 π를 곱해서 시안의 물리 단위와 같아져요 */
+const CZ = { day: [0xfff0d0, 2.9, 0xe2f1ff, 0xb8ad80, 1.55, 0xc6e6f6], dusk: [0xffb070, 2.4, 0xf0d6e6, 0xc09a78, 1.6, 0xffc69a], night: [0x9dbcff, .5, 0x5a74c8, 0x2a3870, .7, 0x223463] };
+const CZFOG = new THREE.Fog(0xdff2f4, 26, 72);
+function cozyEnv(dk) {
+  const h = clock % 24, du = clamp(1 - Math.abs(h - 18.2) / 1.8, 0, 1) + clamp(1 - Math.abs(h - 5.8) / 1.3, 0, 1) * .6, n = clamp((dk - .25) / .75, 0, 1), c = new THREE.Color(), q = new THREE.Color();
+  const pick = i => { c.setHex(CZ.day[i]).lerp(q.setHex(CZ.dusk[i]), du); return c.lerp(q.setHex(CZ.night[i]), n); }, num = i => (CZ.day[i] + (CZ.dusk[i] - CZ.day[i]) * du) * (1 - n) + CZ.night[i] * n;
+  sun.color.copy(pick(0)); sun.intensity = num(1) / Math.PI; hemi.color.copy(pick(2)); hemi.groundColor.copy(pick(3)); hemi.intensity = num(4) / Math.PI; amb.intensity = .04;
+  S3.background = pick(5).clone(); CZFOG.color.copy(S3.background); S3.fog = CZFOG; fill.intensity = .55 * (1 - n * .5);
+}
 function setEnv(kind) {
   const dk = clamp(darkness() / .55, 0, 1), c = new THREE.Color();
   if (kind === "village" || kind === "wild") {
     S3.background = new THREE.Color(REAL ? 0xdcecf4 : 0x9fdcf5).lerp(new THREE.Color(0x0b1230), dk); S3.fog = REAL ? RFOG : null; if (REAL) { RFOG.color.copy(S3.background); }
     amb.color.setHex(0xffffff).lerp(new THREE.Color(0x5a6ab0), dk); amb.intensity = .42 - dk * .12; hemi.intensity = .2 - dk * .1;
     sun.intensity = .72 * (1 - dk * .85); sun.color.setHex(0xfff2d6).lerp(new THREE.Color(0x7a8ad0), dk);
+    if (COZY) cozyEnv(dk);
   } else if (kind === "home") {
     S3.background = new THREE.Color(0x1c1420); S3.fog = null; amb.color.setHex(0xffe9cc).lerp(new THREE.Color(0x6a5a9a), dk * .8); amb.intensity = .42 - dk * .12; hemi.intensity = .12; sun.intensity = .34 * (1 - dk * .8); sun.color.setHex(0xfff2d6);
   } else {
