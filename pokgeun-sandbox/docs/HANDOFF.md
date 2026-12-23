@@ -8,7 +8,7 @@
 | 저장소·브랜치 | `ryuki84/ryuki84`, 브랜치 `claude/chatgpt-share-link-k3f3we` |
 | 코드 | `src/`에서 편집 → `npm run build` → `index.html`(생성 파일, 커밋함) |
 | 저장 | `localStorage` 키 `pokgeun-sandbox`(+`.bak1~3`), 형식은 기존 v3 그대로 |
-| 테스트 | `npm test` — 시나리오 31개(빌드 최신 확인 후 실행) |
+| 테스트 | `npm test` — 시나리오 27개(빌드 최신 확인 후 실행). 2026-12-23 전체 25/27: `feel` 모서리 비켜 가기는 이전 커밋에서도 실패(소프트웨어 렌더링 프레임 느림), `chibi_player`는 고친 뒤 통과 |
 | 작업 순서 | `docs/WORK_QUEUE.md` |
 | 아티팩트 | https://claude.ai/artifact/Aoc5seu2i8uMxrq32mo6mz (11판: 움직임 부드럽게 — 10판 공룡 밝은 색, 9판 조작감·UI 다듬기). `npm run build:artifact` → `dist/artifact/`를 root로, 파일 161개 게시 |
 
@@ -18,7 +18,15 @@
   - 코드는 남겨 뒀어요. 지역 보스·희귀 재료 도전 콘텐츠로 재활용할지, 지울지는 P0-8에서 결정
 - 테스트: `arena`·`demon_lord`·`elite_monsters` 제거, `sandbox_features` 추가
 
-## 캐릭터 셋 (2026-11-28 재설계)
+## 그래픽 개편 (2026-12-23, `docs/WORK_QUEUE.md` GX)
+- 렌더링: "포근 툰"(soft) 하나. 예전 스타일은 `?style=real|toon|cel|pbr`로만 비교. 2D 모드는 없앴어요
+- 사람 캐릭터: **모양은 전부 자체 제작**(`assets/chars2/kit.glb`, 만드는 코드 `tools/selfmade/chibi_kit.py`), 뼈대·동작만 KayKit
+  - 다시 만들기: `pip install bpy`(5.3, 약 1GB) → `<venv>/bin/python tools/selfmade/chibi_kit.py -- $PWD/assets/chars2/kit.glb`
+  - 부위 이름 `head_0`·`hair_N`·`top_N`·`arms_N`·`legs_N`·`hat_N`·`cape_N`, 재질 이름 `역할:색`(skin·hair·cl1·cl2·eye…). 좌표는 KayKit 뼈대 T자 자세의 glTF 좌표
+  - 게임에서 `kitPrep()`(12-chibi.js)가 정점 위치로 뼈를 정해 묶고, `mkChibi()`가 KayKit 뼈대에 붙여요. 메시 이름은 `Kit_부위`
+  - spec = `{ head(머리카락), body(웃옷), legs, hat, cape, cc, hc, hr(머리색), sk(피부), prop, prop2 }`
+
+## 캐릭터 셋 (2026-11-28 재설계 — 2026-12-23부터 사람 모양은 위 자체 제작으로 바뀜)
 - 사람: KayKit Adventurers 5종(같은 뼈대)의 부위를 섞어 만들어요 → `src/js/12-chibi.js` `mkChibi(spec, eq, armed)`
   - spec = `{ head, body, legs, hat, cape, cc, hc, prop, prop2 }` (`cbOf`로 범위 보정). 머리·몸·팔·다리는 뼈대에 다시 묶고(`SkinnedMesh.bind`), 모자·망토는 머리·가슴 뼈에 붙여요
   - 플레이어 외형은 `S.cb`, 멀티플레이는 `netLookOf()`로 보내고 서버 `cleanLook`이 head·body·legs·cape·cbk 키를 허용

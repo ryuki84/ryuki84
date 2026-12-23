@@ -3,15 +3,15 @@ const tapKey = code => { press(code); setTimeout(() => release(code), 90); };
 /* 설정(⚙️): 소리 · 화질 · 그래픽 스타일 · 시점을 한곳에 */
 function renderCfg() {
   const it = (id, lab) => `<button data-cfg="${id}"><span>${lab}</span><b>${$(id).textContent.replace(/^\S+\s*/, "") || $(id).textContent}</b></button>`;
-  $("cfg").innerHTML = `<h3>⚙️ 설정</h3>${it("snd", "🔊 소리")}${it("gfx", "🎨 화질")}${it("view", "🎥 시점")}<button data-cfg="keys"><span>⌨️ 조작 방법</span><b>H</b></button><button data-cfg="savebox"><span>💾 저장 관리</span><b>›</b></button><button data-cfg="stylebox"><span>🎨 그래픽 스타일</span><b>${VIEW2D ? "귀여운 2D" : STY_N[RSTYLE]}</b></button>`;
+  $("cfg").innerHTML = `<h3>⚙️ 설정</h3>${it("snd", "🔊 소리")}${it("gfx", "🎨 화질")}${it("view", "🎥 시점")}<button data-cfg="keys"><span>⌨️ 조작 방법</span><b>H</b></button><button data-cfg="savebox"><span>💾 저장 관리</span><b>›</b></button>`;
   const sb = $("cfg").querySelector('[data-cfg="snd"] b'); if (sb) sb.textContent = muted ? "꺼짐" : "켜짐";
 }
 $("cfgbtn").onclick = e => { e.stopPropagation(); const c = $("cfg"); c.hidden = !c.hidden; if (!c.hidden) renderCfg(); sfx("ui"); };
-$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = VIEW2D ? "2d" : RSTYLE, opt = [["real", "🌄 듀랑고풍", "실사 조명·안개·그림자"], ["cel", "✨ 원신풍", "애니 셀 셰이딩·외곽선·밝은 색"], ["toon", "🍭 파스텔 툰", "둥글고 부드러운 툰"], ["pbr", "🪵 부드러운 3D", "실사와 툰 사이"], ["2d", "🧸 귀여운 2D", "위에서 보는 도트 그림(가장 가벼움)"]];
+$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = RSTYLE, opt = [["real", "🌄 듀랑고풍", "실사 조명·안개·그림자"], ["cel", "✨ 원신풍", "애니 셀 셰이딩·외곽선·밝은 색"], ["toon", "🍭 파스텔 툰", "둥글고 부드러운 툰"], ["pbr", "🪵 부드러운 3D", "실사와 툰 사이"]];
       $("cfg").innerHTML = `<h3>🎨 그래픽 스타일</h3>` + opt.map(([k, n, d]) => `<button data-cfg="st:${k}"${k === cur ? ' style="outline:3px solid #ff8f5e"' : ""}><span>${n}<br><small style="opacity:.75">${d}</small></span><b>${k === cur ? "✓" : ""}</b></button>`).join("") + `<button data-cfg="back"><span>‹ 돌아가기</span></button>`; return; }
     if (id === "back") return renderCfg();
-    if (id.startsWith("st:")) { const k = id.slice(3); try { if (k === "2d") localStorage.setItem("pokgeun-view", "2d"); else { localStorage.setItem("pokgeun-view", "3d"); localStorage.setItem("pokgeun-style", k); localStorage.removeItem("pokgeun-safe"); } } catch (e) {} save(); say("🎨 스타일을 바꾸는 중…", 2000);
-      try { const u = new URL(location.href); u.searchParams.delete("style"); u.searchParams.delete("view"); u.hash = ""; history.replaceState(null, "", u); } catch (e) {} return setTimeout(() => location.reload(), 150); } $(id).click(); setTimeout(renderCfg, 60); });
+    if (id.startsWith("st:")) { const k = id.slice(3); try { localStorage.setItem("pokgeun-style", k); localStorage.removeItem("pokgeun-safe"); } catch (e) {} save(); say("🎨 스타일을 바꾸는 중…", 2000);
+      try { const u = new URL(location.href); u.searchParams.delete("style"); u.hash = ""; history.replaceState(null, "", u); } catch (e) {} return setTimeout(() => location.reload(), 150); } $(id).click(); setTimeout(renderCfg, 60); });
 addEventListener("pointerdown", e => { if (!e.target.closest("#cfg, #cfgbtn")) $("cfg").hidden = true; });
 /* 메뉴 독: 단축키를 몰라도 클릭으로 */
 const DOCK = [["equip", "⚔️", "장비", "I"], ["bag", "🎒", "가방", "Tab"], ["char", "📜", "캐릭터", "K"], ["craft", "🔨", "제작", "C"], ["build", "🏗️", "건설", "B"], ["quest", "📋", "의뢰", "J"], ["map", "🗺️", "지도", "N"], ["look", "🧑", "외형", "O"], ["keys", "❓", "도움말", "H"]];

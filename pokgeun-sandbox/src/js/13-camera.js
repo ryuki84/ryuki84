@@ -21,13 +21,14 @@ const lookMode = () => modal && gearTab === "look" && !$("gear").hidden;
 function bodyLook() {   // 치비 캐릭터 꾸미기: 기본 3종 + 부위 섞기 + 망토·모자 색
   const L = cbOf(S.cb), hex = v => "#" + v.toString(16).padStart(6, "0");
   const chips = (k, names) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${names.map((n, i) => `<button style="margin:0;padding:4px 10px;outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}">${n}</button>`).join("")}</div>`;
+  const swatch = (k, arr) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${arr.map((c, i) => `<button style="margin:0;width:30px;height:30px;padding:0;border-radius:50%;background:${hex(c)};outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}"></button>`).join("")}</div>`;
   const cols = k => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_COL.map((c, i) => `<button style="margin:0;width:34px;height:34px;padding:0;border-radius:50%;background:${c < 0 ? "linear-gradient(135deg,#fff,#ccc)" : hex(c)};outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}" title="${c < 0 ? "원래 색" : ""}">${c < 0 ? "<small style=\"font-size:10px\">원래</small>" : ""}</button>`).join("")}</div>`;
   const sec = (t, body) => `<div class="lsec"><h3>${t}</h3>${body}</div>`;
   const head = `<h2>🧑 외형</h2><div><small>바로 적용돼요. 부위를 섞어서 나만의 캐릭터를 만들어 보세요.</small></div>`;
   if (!KAY.ready) return head + (KAY.failed ? "<div><small>⚠️ 캐릭터 모델을 불러오지 못했어요.</small></div>" : "<div><small>⏳ 캐릭터를 불러오는 중이에요…</small></div>");
   return head + `<div class="lrow"><button data-cbrand>🎲 무작위</button><small>${TOUCHY ? "위쪽 캐릭터를 끌어서 돌려 보세요" : "왼쪽 캐릭터를 드래그해서 돌려 보세요"}</small></div>` +
     sec("✨ 기본 캐릭터", `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_PRESET.map((p, i) => `<button style="margin:0;padding:4px 10px" data-cbpre="${i}">${p.n}</button>`).join("")}</div>`) +
-    sec(`🙂 얼굴 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY)) + sec(`👖 바지 · ${CB_BODY[L.legs]}`, chips("legs", CB_BODY)) +
+    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY)) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS)) +
     sec(`🎩 모자 · ${CB_HAT[L.hat][0]}`, chips("hat", CB_HAT.map(h => h[0])) + (L.hat ? cols("hc") : "")) +
     sec(`🧣 망토 · ${CB_CAPE[L.cape][0]}`, chips("cape", CB_CAPE.map(c => c[0])) + (L.cape ? cols("cc") : "")) +
     `<div><small>⚔️ 무기와 🛡️ 방패는 던전·오픈월드에서 손에 들려요.</small></div>`;

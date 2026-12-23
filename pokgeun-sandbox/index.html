@@ -17,7 +17,7 @@
   #snd { left:12px; top:82px; cursor:pointer; }
   #online { left:12px; top:118px; }
   #gfx { left:64px; top:82px; cursor:pointer; }
-  #sty { left:164px; top:82px; cursor:pointer; }
+  #sty { display:none !important; }   /* 그래픽 스타일은 "포근 툰" 하나 */
   #view { left:290px; top:82px; cursor:pointer; }
   #chat { position:absolute; left:12px; top:158px; width:min(300px,46%); font-size:clamp(11px,1.5vw,14px); pointer-events:none; }
   #chatlog div { background:rgba(28,20,32,.72); color:#fff3d6; padding:2px 8px; border-radius:8px; margin-top:3px; width:fit-content; max-width:100%; word-break:break-all; }
@@ -526,13 +526,13 @@ THREE.ColorManagement.enabled = false;
 // 렌더 버전: 바뀌면 예전에 "툰으로 대체"했던 기기도 실사를 한 번 다시 시도해요(예전에는 한 번 실패하면 영원히 툰이었어요)
 const RENDER_VER = "2026-11-28";
 let SAFE_FROM = "";   // 툰이 된 이유: "safe"(기기 검사 실패 기록) / "url"(주소 지정) / ""
-const RSTYLE = (() => { try { const h = (location.hash.match(/style=(\w+)/) || [])[1]; let v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
-  let pref = null; try { pref = localStorage.getItem("pokgeun-style"); } catch (e) {}   // 설정에서 고른 그래픽 스타일
-  if (!v && (!pref || pref === "real" || pref === "pbr")) try { const raw = localStorage.getItem("pokgeun-safe"); if (raw) { let o = null; try { o = JSON.parse(raw); } catch (e) {} if (o && o.v === RENDER_VER) { v = o.style; SAFE_FROM = "safe"; } else localStorage.removeItem("pokgeun-safe"); } } catch (e) {}
-  if (!v) v = pref;
-  return ["toon", "cel", "pbr", "real"].includes(v) ? v : "real"; } catch (e) { return "toon"; } })();
+// 그래픽 개편(2026-12-23): 치비 화풍에 맞춘 "포근 툰"(soft) 하나로 통일. 예전 스타일은 비교용으로 주소(?style=real|toon|cel|pbr)로만 볼 수 있어요
+const RSTYLE = (() => { try { try { localStorage.removeItem("pokgeun-style"); localStorage.removeItem("pokgeun-safe"); } catch (e) {}
+  const h = (location.hash.match(/style=(\w+)/) || [])[1], v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
+  return ["toon", "cel", "pbr", "real", "soft"].includes(v) ? v : "soft"; } catch (e) { return "soft"; } })();
+const SOFT = RSTYLE === "soft", CELSTY = RSTYLE === "cel" || SOFT;   // CELSTY: 셀 계열(외곽선 색·그림자 색감)
 const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL;
-const VIEW2D = (() => { try { const q = new URLSearchParams(location.search).get("view"); if (q) return q === "2d"; return localStorage.getItem("pokgeun-view") === "2d"; } catch (e) { return false; } })();
+try { localStorage.removeItem("pokgeun-view"); } catch (e) {}   // 2D 화면은 정리했어요
 THREE.ColorManagement.enabled = REAL;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
 const RX = REAL ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
 const PBRX = PBRL ? await Promise.all([import("three/addons/postprocessing/GTAOPass.js"), Promise.resolve(null)]).catch(() => null) : null;
@@ -654,12 +654,12 @@ const TOOLS = [
   { e: "⛏️", n: "삽" }, { e: "🌱", n: "묘목" },
 ];
 const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js). e는 2D 화면·아이콘용
-  { name: "보리", job: "농부", e: "🌾", cb: { head: 0, body: 1, legs: 1, hat: 0, cape: 0 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
-  { name: "도토리", job: "목수", e: "🪚", cb: { head: 1, body: 1, legs: 1, hat: 0, cape: 0, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
-  { name: "무쇠", job: "대장장이", e: "🔨", square: [-7, 1], cb: { head: 1, body: 0, legs: 0, hat: 1, cape: 0, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
-  { name: "방울", job: "상인", e: "💰", cb: { head: 3, body: 2, legs: 3, hat: 0, cape: 3, cc: 3 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "멀리 있는 마을엔 신기한 물건이 많대요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
-  { name: "꿀비", job: "요리사", e: "🍳", cb: { head: 2, body: 3, legs: 3, hat: 0, cape: 3, cc: 8 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
-  { name: "솔", job: "탐험가", e: "🧭", square: [3, -1], cb: { head: 4, body: 4, legs: 4, hat: 0, cape: 4, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "숲 너머 눈 덮인 산엔 귀한 광물이 있대요.", "지도(N)에 가 본 곳이 기록돼요."] },
+  { name: "보리", job: "농부", e: "🌾", cb: { head: 0, body: 1, legs: 3, hat: 3, hc: 0, cape: 0, hr: 3, sk: 1 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
+  { name: "도토리", job: "목수", e: "🪚", cb: { head: 3, body: 0, legs: 0, hat: 0, cape: 0, hr: 1, sk: 2, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
+  { name: "무쇠", job: "대장장이", e: "🔨", square: [-7, 1], cb: { head: 0, body: 4, legs: 0, hat: 0, cape: 0, hr: 1, sk: 3, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
+  { name: "방울", job: "상인", e: "💰", cb: { head: 1, body: 4, legs: 2, hat: 5, cape: 3, cc: 3, hr: 2, sk: 0 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "멀리 있는 마을엔 신기한 물건이 많대요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
+  { name: "꿀비", job: "요리사", e: "🍳", cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
+  { name: "솔", job: "탐험가", e: "🧭", square: [3, -1], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "숲 너머 눈 덮인 산엔 귀한 광물이 있대요.", "지도(N)에 가 본 곳이 기록돼요."] },
 ];
 
 /* ---------- 유틸 ---------- */
@@ -742,7 +742,8 @@ S.eq = S.eq || { weapon: { id: 1, slot: "weapon", e: "🗡️", n: "나무 칼",
 if (!S.st) { S.st = { str: 0, dex: 0, vit: 0 }; S.sk = { whirl: 1, fire: 0, tough: 0, tamer: 0 }; S.pts = (S.lv - 1) * 5; S.sp = S.lv - 1; }
 S.look = S.look || { h: 0, hc: 0, sk: 1, ey: 0, tp: 0 };
 S.tools = S.tools && S.tools.axe && S.tools.pick ? S.tools : { axe: { t: 0, d: 0 }, pick: { t: 0, d: 0 } }; S.prof = S.prof || {};
-S.cb = S.cb && typeof S.cb === "object" ? S.cb : { head: 3, body: 3, legs: 3, hat: 0, cape: 3, cc: 0, hc: 0 };   // 치비 캐릭터 외형(12-chibi.js cbOf)
+S.cb = S.cb && typeof S.cb === "object" ? S.cb : null;   // 치비 캐릭터 외형(12-chibi.js cbOf)
+if (!S.cb || S.cb.v !== 2) S.cb = { head: 0, body: 0, legs: 0, hat: 0, cape: 2, cc: 0, hc: 0, hr: 0, sk: 0, v: 2 };   // 2026-12-23 자체 제작 부위로 바뀌어 예전(KayKit 부위) 외형은 기본 "여행자"로
 S.mat = S.mat || { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, hide: 0, bone: 0 }; S.pets = S.pets || []; S.petA = S.petA ?? -1;
 S.mat.ore = S.mat.ore || 0; S.mat.plank = S.mat.plank || 0; S.arena = S.arena || { best: 0, kills: 0, runs: 0, style: "sword", own: ["sword"], up: { atk: 0, hp: 0, xp: 0 }, rank: [], start: 1 }; S.idleT = S.idleT || Date.now(); S.daily = S.daily || null; S.story = S.story || { stage: 0, p: {}, notified: false, demon: 0, known: false }; S.fame = S.fame || 0; S.wedits = S.wedits || {}; S.wreg = S.wreg || {}; S.wp = S.wp || {}; S.wopen = S.wopen || {}; S.wcl = S.wcl || {}; S.quests = S.quests || []; S.qoffer = S.qoffer || null; S.crops = S.crops || {};
 const trees = S.trees;
@@ -1070,9 +1071,9 @@ $("gear").addEventListener("click", e => {
   const t = e.target, d = t.dataset || {};
   if (t.id === "closeGear" || t.id === "closeX") return closeShop();
   if (t.closest("[data-lookrand]")) { const R = n => Math.floor(Math.random() * n); S.look = { h: R(6), hc: R(7), sk: R(5), ey: R(5), tp: R(8), pc: R(6), bc: R(4), ot: R(4), bd: R(4), br: Math.random() < .7 ? 0 : 1 + R(2), hat: Math.random() < .6 ? 0 : R(5), cc: Math.random() < .5 ? 0 : 1 + R(8), c: 0 }; sfx("ui"); save(); netLook(); return renderGear(); }
-  if (t.closest("[data-cbrand]")) { const R = n => Math.floor(Math.random() * n), b = R(5); S.cb = { head: R(5), body: b, legs: Math.random() < .7 ? b : R(5), hat: Math.random() < .7 ? 0 : R(CB_HAT.length), cape: R(CB_CAPE.length), cc: R(CB_COL.length), hc: R(CB_COL.length) }; save(); netLook(); return renderGear(); }
-  if (d.cbpre) { S.cb = { ...CB_PRESET[+d.cbpre] }; delete S.cb.n; save(); netLook(); return renderGear(); }
-  if (d.cb) { const [k, v] = d.cb.split(":"); S.cb = { ...cbOf(S.cb), [k]: +v }; save(); netLook(); return renderGear(); }
+  if (t.closest("[data-cbrand]")) { const R = n => Math.floor(Math.random() * n); S.cb = { head: R(CB_HEAD.length), body: R(CB_BODY.length), legs: R(CB_LEGS.length), hat: Math.random() < .6 ? 0 : R(CB_HAT.length), cape: R(CB_CAPE.length), cc: R(CB_COL.length), hc: R(CB_COL.length), hr: R(CB_HAIR.length), sk: R(CB_SKIN.length), v: 2 }; save(); netLook(); return renderGear(); }
+  if (d.cbpre) { S.cb = { ...CB_PRESET[+d.cbpre], v: 2 }; delete S.cb.n; save(); netLook(); return renderGear(); }
+  if (d.cb) { const [k, v] = d.cb.split(":"); S.cb = { ...cbOf(S.cb), [k]: +v, v: 2 }; save(); netLook(); return renderGear(); }
   if (d.look) { const [k, v] = d.look.split(":"); S.look = { ...lookOf(S.look), [k]: +v }; save(); netLook(); return renderGear(); }
   if (d.tab) { gearTab = d.tab; return renderGear(); }
   if (d.craft2) return craft2(d.craft2);
@@ -1882,7 +1883,7 @@ if (!QLEVELS[gfxLv]) gfxLv = (window.matchMedia && matchMedia("(pointer:coarse)"
 const QUAL = { ...QLEVELS[gfxLv] }, TOUCHDEV = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const touchCap = () => { if (!TOUCHDEV) return; QUAL.dpr = Math.min(QUAL.dpr, gfxLv === "high" ? 2 : 1.5); if (gfxLv !== "high") QUAL.bloom = false; QUAL.shadow = Math.min(QUAL.shadow, gfxLv === "high" ? 2048 : 1024); };   // 휴대폰은 화면 픽셀이 많고 GPU가 약해서 낮춰요
 touchCap();
-{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${VIEW2D ? "귀여운 2D" : { real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
+{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
   const tb = document.getElementById("tryReal"); if (tb) tb.onclick = () => { try { localStorage.removeItem("pokgeun-safe"); } catch (e) {} location.replace(location.pathname); }; } }
 let composer = null, bloomPass = null, gradePass = null, postTried = false;
 if (HAS3D) try {
@@ -1894,7 +1895,7 @@ if (HAS3D) try {
   Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.camera.updateProjectionMatrix();
   S3.add(amb, hemi, sun, sun.target);
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
-  const d = RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = RSTYLE === "cel" ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
+  const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
 if (R3) applyQuality(gfxLv);
 if (!R3) $("help").insertAdjacentHTML("afterbegin", `<p style="color:#c0392b;font-weight:700">⚠️ 3D 그래픽을 불러오지 못했어요. 인터넷 연결과 WebGL 지원 브라우저가 필요해요.</p>`);
@@ -1937,7 +1938,7 @@ function toonPatch(m, key = "rim") {
     if (prev) prev.call(m, sh); sh.uniforms.uRim = RIM; sh.uniforms.uRimC = RIMC;
     if (PBRL) sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n if (any(isnan(gl_FragColor.rgb)) || any(isinf(gl_FragColor.rgb))) gl_FragColor.rgb = diffuseColor.rgb * .35;");
     if (PBRL) sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n material.specularF90 = .12; material.specularColor *= .5;");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uRim; uniform vec3 uRimC;").replace("#include <opaque_fragment>", (RSTYLE === "cel" ? "{ float bse = max(dot(diffuseColor.rgb, vec3(.3333)), 1e-3); float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3333)) / bse; float shd = clamp(1.1 - lit, 0.0, 1.0); float lm = dot(outgoingLight, vec3(.299, .587, .114)); outgoingLight = mix(vec3(lm), outgoingLight, 1.0 + shd * .4) * mix(vec3(1.0), vec3(.8, .85, 1.12), shd); }\n" : "") + "#include <opaque_fragment>").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float rf = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6); totalEmissiveRadiance += uRimC * rf * uRim; }");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uRim; uniform vec3 uRimC;").replace("#include <opaque_fragment>", (CELSTY ? "{ float bse = max(dot(diffuseColor.rgb, vec3(.3333)), 1e-3); float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3333)) / bse; float shd = clamp(1.1 - lit, 0.0, 1.0); float lm = dot(outgoingLight, vec3(.299, .587, .114)); outgoingLight = mix(vec3(lm), outgoingLight, 1.0 + shd * " + (SOFT ? ".3" : ".4") + ") * mix(vec3(1.0), " + (SOFT ? "vec3(.9, .84, 1.04)" : "vec3(.8, .85, 1.12)") + ", shd); }\n" : "") + "#include <opaque_fragment>").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float rf = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6); totalEmissiveRadiance += uRimC * rf * uRim; }");
   };
   m.customProgramCacheKey = () => key + (m.userData.pk || "");
   return m;
@@ -1958,7 +1959,7 @@ const K = (p, r, h, c, x, y, z, n = 7, o) => addM(p, geo(`k${r},${h},${n}`, () =
 const I = (p, r, c, x, y, z, o) => addM(p, geo(`i${r}`, () => new THREE.IcosahedronGeometry(r, 0)), c, x, y, z, o);
 const TR = (p, r, t, c, x, y, z, o) => addM(p, geo(`t${r},${t}`, () => new THREE.TorusGeometry(r, t, 6, 14)), c, x, y, z, o);
 const HALF = Math.PI / 2;
-const OUTM = new THREE.MeshBasicMaterial({ color: RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
+const OUTM = new THREE.MeshBasicMaterial({ color: SOFT ? 0x4a3040 : RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
 const HDR = (hex, k = 2.4, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: hex, ...o }); m.color.multiplyScalar(k); return m; };
 const WIND = { value: 0 };
 function windMat(opts, amp) {
@@ -2067,7 +2068,7 @@ const detailTex = () => _detail || (_detail = REAL ? groundTex() : mkCanvasTex(1
 }));
 const cloudTex = () => _cloud || (_cloud = mkCanvasTex(256, (x, n) => { const r = mulberry32(8); for (let i = 0; i < 18; i++) { const cx = r() * n, cy = r() * n, rad = 26 + r() * 40; for (const [ox, oy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad); g.addColorStop(0, "rgba(12,24,60,.34)"); g.addColorStop(1, "rgba(12,24,60,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); } } }));
 function outline(g, t = 1.1) {
-  if (PBRL) return g; if (RSTYLE === "cel") t += .015;
+  if (PBRL) return g; if (CELSTY) t += SOFT ? .01 : .015;
   const L = []; g.traverse(o => { if (o.isMesh && !o.userData.ol) L.push(o); });
   for (const m of L) { const o = new THREE.Mesh(m.geometry, OUTM); o.scale.setScalar(t); o.userData.ol = 1; m.add(o); }
   return g;
@@ -2228,15 +2229,16 @@ const KCLS = [["knight", "기사"], ["barbarian", "바바리안"], ["mage", "마
 const KW = { "🗡️": "sword_1handed", "🪓": "axe_1handed" }, KSH = ["shield_round", "shield_square", "shield_badge", "shield_spikes", "shield_badge_color"];
 const KEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
 const KAY = { ready: false, failed: false, started: false, src: {}, clips: {}, wpn: {}, sc: 1 };
-const KOUT = new THREE.MeshBasicMaterial({ color: RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
-const KOW = RSTYLE === "cel" ? "0.034" : "0.03";
+const KOUT = new THREE.MeshBasicMaterial({ color: SOFT ? 0x4a3040 : RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
+const KOW = CELSTY ? (SOFT ? "0.032" : "0.034") : "0.03";
 KOUT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n#ifdef USE_SKINNING\n transformed += normalize(objectNormal) * " + KOW + ";\n#else\n transformed += normalize(normal) * " + KOW + ";\n#endif"); };
 KOUT.customProgramCacheKey = () => "kout";
 function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
   const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "staff", "wand", "dagger", "crossbow_1handed"];
   const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = REAL ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
-  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`))]).then(r => {
+  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`)), L.loadAsync(`assets/chars2/kit.${KEXT}`)]).then(r => {
+    kitPrep(r[r.length - 1].scene);   // 자체 제작 부위
     KCLS.forEach((c, i) => { KAY.src[c[0]] = raw(r[i].scene); });
     r[KCLS.length].animations.forEach(a => { KAY.clips[a.name] = a; });
     WS.forEach((w, i) => { KAY.wpn[w] = raw(r[KCLS.length + 1 + i].scene); });
@@ -2430,41 +2432,67 @@ function mkMan(look, eq, armed) {
   const act = n => { const k = MCLIP[n] || n; return acts[k] || (MAN.clips[k] ? (acts[k] = mixer.clipAction(MAN.clips[k])) : null); };
   return { g, body, root, la: new THREE.Group(), ra: new THREE.Group(), legs: [], h: 2.1, kay: true, man: true, armed: !!armed, mixer, act, base: null, baseA: null, one: null, seed: Math.random() * 10 };
 }
-/* ===== 치비 캐릭터 셋 — KayKit Adventurers(Kay Lousberg, CC0) =====
-   다섯 캐릭터(기사·전사·마법사·소녀·후드)는 뼈대가 같아서 부위를 섞을 수 있어요.
-   머리·몸(팔 포함)·다리는 뼈대에 다시 묶고, 모자·망토는 머리·가슴 뼈에 붙여요. 망토·모자는 색을 바꿀 수 있어요.
+/* ===== 치비 캐릭터 셋 — 포근 마을 자체 제작 부위(assets/chars2/kit.glb, tools/selfmade/chibi_kit.py로 코드로 만들어요) =====
+   모양은 전부 자체 제작이고, 뼈대·동작(걷기·공격·채집 등 22종)만 KayKit Adventurers(CC0) 것을 그대로 써요.
+   부위(머리카락·웃옷+팔·아랫도리·모자·망토)를 뼈대에 다시 묶어서 섞어요. 머리카락·피부·모자·망토는 색을 바꿀 수 있어요.
    플레이어 꾸미기(S.cb), 직업 주민, 촌장·경비 모두 이 한 가지 방식으로 만들어요. */
-const CB_CLS = ["knight", "barbarian", "mage", "rogue", "rogue_hooded"];
-const CB_HEAD = ["기사", "전사", "마법사", "소녀", "후드"];
-const CB_BODY = ["갑옷", "가죽 조끼", "로브", "여행복", "숲지기 옷"];
-const CB_HAT = [["없음", null], ["투구", "knight"], ["마법 모자", "mage"], ["뿔 투구", "barbarian"]];
-const CB_CAPE = [["없음", null], ["긴 망토", "knight"], ["마법 망토", "mage"], ["짧은 망토", "rogue"], ["숲 망토", "rogue_hooded"], ["털 망토", "barbarian"]];
+const CB_HEAD = ["짧은 머리", "단발", "긴 머리", "삐죽 머리", "포니테일", "양갈래"];
+const CB_BODY = ["모험가 튜닉", "농부 멜빵", "마법사 로브", "기사 갑옷", "앞치마"];
+const CB_LEGS = ["긴바지", "반바지", "치마", "헐렁바지"];
+const CB_HAT = [["없음", 0], ["투구", 1], ["마법 모자", 2], ["밀짚모자", 3], ["두건", 4], ["꽃 머리띠", 5]];
+const CB_CAPE = [["없음", 0], ["긴 망토", 1], ["짧은 망토", 2], ["털 숄", 3]];
 const CB_COL = [-1, 0xe8746a, 0xf2a35e, 0xf5d36b, 0x8fcf7a, 0x6fb8e0, 0x9a8ae0, 0xe89ac8, 0xf4efe4, 0x5a5a6a];   // -1 = 원래 색
+const CB_HAIR = [0x8a5236, 0x3a2c2a, 0xe8c070, 0xd8643a, 0xf2a8c0, 0x6a8ad8, 0xeeeae0, 0x7ab86a];
+const CB_SKIN = [0xffdcc4, 0xf6c8a0, 0xd9a074, 0xa86e4a];
 const CB_PRESET = [
-  { n: "여행자", head: 3, body: 3, legs: 3, hat: 0, cape: 3, cc: 0, hc: 0 },
-  { n: "견습 마법사", head: 2, body: 2, legs: 2, hat: 2, cape: 2, cc: 0, hc: 0 },
-  { n: "숲지기", head: 4, body: 4, legs: 4, hat: 0, cape: 4, cc: 0, hc: 0 },
+  { n: "여행자", head: 0, body: 0, legs: 0, hat: 0, cape: 2, cc: 0, hc: 0, hr: 0, sk: 0 },
+  { n: "견습 마법사", head: 2, body: 2, legs: 2, hat: 2, cape: 0, cc: 0, hc: 0, hr: 4, sk: 0 },
+  { n: "숲지기", head: 4, body: 0, legs: 3, hat: 4, cape: 0, cc: 0, hc: 0, hr: 3, sk: 1 },
 ];
-const cbOf = o => { const g = (k, n, d) => { const v = o && Number.isInteger(o[k]) ? o[k] : d; return ((v % n) + n) % n; }; return { head: g("head", 5, 3), body: g("body", 5, 3), legs: g("legs", 5, 3), hat: g("hat", CB_HAT.length, 0), cape: g("cape", CB_CAPE.length, 3), cc: g("cc", CB_COL.length, 0), hc: g("hc", CB_COL.length, 0) }; };
-function cbPart(cls, re) { let m = null; const s = KAY.src[cls]; if (s) s.traverse(o => { if (!m && o.isMesh && re.test(o.name)) m = o; }); return m; }
-// spec: cbOf 형식 + prop(손에 드는 소품: KayKit 무기 파일 이름)
+const cbOf = o => { const g = (k, n, d) => { const v = o && Number.isInteger(o[k]) ? o[k] : d; return ((v % n) + n) % n; }; return { head: g("head", CB_HEAD.length, 0), body: g("body", CB_BODY.length, 0), legs: g("legs", CB_LEGS.length, 0), hat: g("hat", CB_HAT.length, 0), cape: g("cape", CB_CAPE.length, 2), cc: g("cc", CB_COL.length, 0), hc: g("hc", CB_COL.length, 0), hr: g("hr", CB_HAIR.length, 0), sk: g("sk", CB_SKIN.length, 0) }; };
+const KIT = { src: null, parts: {}, mats: {} };
+/* 부위 → 뼈 묶기(정점 위치로 정해요). 뼈대는 T자 자세, 단위는 KayKit 원본 좌표 */
+const KB = ["hips", "spine", "chest", "head", "upperarml", "lowerarml", "handl", "upperarmr", "lowerarmr", "handr", "upperlegl", "lowerlegl", "footl", "upperlegr", "lowerlegr", "footr"];
+const KBI = Object.fromEntries(KB.map((n, i) => [n, i]));
+const kStep = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+function kitSkin(kind, geo, whole) {
+  const P = geo.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), s = x >= 0 ? "l" : "r"; let a = "head", b = "head", t = 0;
+    if (whole) { a = b = whole; }
+    else if (kind === "top") { if (y >= .9) { a = b = "chest"; } else { a = "spine"; b = "chest"; t = kStep(.62, .9, y); if (y < .5) { a = "hips"; b = "spine"; t = kStep(.3, .5, y); } } }
+    else if (kind === "arms") { const d = Math.abs(x); if (d < .3) { a = "chest"; b = "upperarm" + s; t = kStep(.16, .3, d); } else if (d < .62) { a = "upperarm" + s; b = "lowerarm" + s; t = kStep(.4, .52, d); } else { a = "lowerarm" + s; b = "hand" + s; t = kStep(.66, .74, d); } }
+    else if (kind === "legs") { if (y > .44 || Math.abs(x) < .06) { a = "hips"; b = "upperleg" + s; t = Math.abs(x) < .06 ? 0 : 1 - kStep(.44, .56, y); } else if (y > .17) { a = "upperleg" + s; b = "lowerleg" + s; t = 1 - kStep(.24, .36, y); } else { a = "lowerleg" + s; b = "foot" + s; t = 1 - kStep(.11, .17, y); } }
+    si[i * 4] = KBI[a]; si[i * 4 + 1] = KBI[b]; sw[i * 4] = 1 - t; sw[i * 4 + 1] = t;
+  }
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
+}
+/* kit.glb 불러온 뒤 한 번: 부위별 [ {geo, mat(역할·색)} ] 로 정리하고 뼈 묶기 정보를 넣어요 */
+function kitPrep(scene) {
+  KIT.src = scene; scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh) return; let nd = o; while (nd.parent && nd.parent !== scene && !/^(head|hair|top|arms|legs|hat|cape)_\d+$/.test(nd.name)) nd = nd.parent;
+    const name = nd.name, kind = name.split("_")[0], [role, hex] = (o.material.name || "cl1:ffffff").split(":");
+    const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
+    const whole = kind === "head" || kind === "hair" || kind === "hat" ? "head" : kind === "cape" ? "chest" : kind === "legs" && name === "legs_2" && role === "cl1" ? "hips" : null;
+    kitSkin(kind, geo, whole); geo.computeBoundingSphere();
+    (KIT.parts[name] ||= []).push({ geo, role, col: parseInt(hex, 16) || 0xffffff, deco: /^(eye|white|blush|mouth)$/.test(role) });
+  });
+}
 function mkChibi(spec, eq, armed) {
   const sp = cbOf(spec), root = THREE.SkeletonUtils.clone(KAY.src.rogue), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(KAY.sc);
   const nodes = {}, old = []; root.traverse(o => { if (o.name && !nodes[o.name]) nodes[o.name] = o; if (o.isMesh) old.push(o); });
   for (const m of old) m.parent.remove(m);
-  const add = (src, tint) => {
-    if (!src) return null; const mat = kMat(src.material); if (tint >= 0) { mat.map = null; mat.color.setHex(tint); }
-    let m; const par = nodes[src.parent && src.parent.name] || root;
-    if (src.isSkinnedMesh) { m = new THREE.SkinnedMesh(src.geometry, mat); par.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
-      m.bind(new THREE.Skeleton(src.skeleton.bones.map(b => nodes[b.name]), src.skeleton.boneInverses), src.bindMatrix); }
-    else { m = new THREE.Mesh(src.geometry, mat); par.add(m); m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale); }
-    m.name = src.name; m.castShadow = true; m.frustumCulled = false; return m;
-  };
-  const C = CB_CLS, hatCls = CB_HAT[sp.hat][1], capeCls = CB_CAPE[sp.cape][1];
-  add(cbPart(C[sp.head], /_Head(_Hooded)?$/)); add(cbPart(C[sp.body], /_Body$/)); add(cbPart(C[sp.body], /_ArmLeft$/)); add(cbPart(C[sp.body], /_ArmRight$/));
-  add(cbPart(C[sp.legs], /_LegLeft$/)); add(cbPart(C[sp.legs], /_LegRight$/));
-  if (hatCls) add(cbPart(hatCls, /_(Helmet|Hat)$/), CB_COL[sp.hc]);
-  if (capeCls) add(cbPart(capeCls, /_Cape$/), CB_COL[sp.cc]);
+  const rig = nodes.Rig || root; root.updateMatrixWorld(true);
+  const skel = new THREE.Skeleton(KB.map(n => nodes[n]));
+  const tintOf = (role, kind) => role === "hair" ? CB_HAIR[sp.hr] : role === "skin" ? CB_SKIN[sp.sk] : role === "cl1" && kind === "hat" && CB_COL[sp.hc] >= 0 ? CB_COL[sp.hc] : role === "cl1" && kind === "cape" && CB_COL[sp.cc] >= 0 ? CB_COL[sp.cc] : null;
+  const put = (name, kind) => { for (const p of KIT.parts[name] || []) {
+    const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col);
+    const m = new THREE.SkinnedMesh(p.geo, mat); m.name = "Kit_" + name; rig.add(m); m.updateMatrixWorld(true); m.bind(skel, m.matrixWorld);
+    m.castShadow = !p.deco; m.frustumCulled = false; if (p.deco) m.userData.ol = 1; } };
+  // 투구·두건을 쓰면 삐죽 머리 대신 짧은 머리(뚫고 나오지 않게)
+  put("head_0", "head"); put("hair_" + (sp.head === 3 && (sp.hat === 1 || sp.hat === 4) ? 0 : sp.head), "hair"); put("top_" + sp.body, "top"); put("arms_" + sp.body, "arms"); put("legs_" + sp.legs, "legs");
+  if (CB_HAT[sp.hat][1]) put("hat_" + CB_HAT[sp.hat][1], "hat"); if (CB_CAPE[sp.cape][1]) put("cape_" + CB_CAPE[sp.cape][1], "cape");
   const hr = nodes.handslotr, hl = nodes.handslotl, wp = armed && eq && eq.weapon ? eq.weapon.e : null;
   if (wp && hr) { if (KW[wp]) kAttach(hr, KAY.wpn[KW[wp]]); else { const w = weaponModel(wp), k = 1 / KAY.sc; w.children[0].rotation.x = 0; w.children[0].position.set(0, -.12, 0); w.scale.setScalar(k * .9); w.traverse(o => { if (o.isMesh) o.material = Mu(o.material.color.getHex()); }); hr.add(w); } }
   else if (spec && spec.prop && hr && KAY.wpn[spec.prop]) kAttach(hr, KAY.wpn[spec.prop]);
@@ -2478,8 +2506,8 @@ function mkChibi(spec, eq, armed) {
 }
 /* 마을 사람들: 직업 주민 6명 + 촌장 + 경비 (GDD 11장 초기 직업) */
 const CB_NPC = {
-  chief: { head: 1, body: 2, legs: 2, hat: 2, hc: 6, cape: 2, cc: 6, prop: "staff" },
-  guard: { head: 0, body: 0, legs: 0, hat: 1, cape: 1, cc: 5, prop: "sword_1handed", prop2: "shield_round" },
+  chief: { head: 2, body: 2, legs: 3, hat: 2, hc: 6, cape: 1, cc: 6, hr: 6, sk: 1, prop: "staff" },
+  guard: { head: 3, body: 3, legs: 0, hat: 1, cape: 1, cc: 5, hr: 1, sk: 2, prop: "sword_1handed", prop2: "shield_round" },
 };
 
 /* ----- 3인칭 카메라 ----- */
@@ -2505,13 +2533,14 @@ const lookMode = () => modal && gearTab === "look" && !$("gear").hidden;
 function bodyLook() {   // 치비 캐릭터 꾸미기: 기본 3종 + 부위 섞기 + 망토·모자 색
   const L = cbOf(S.cb), hex = v => "#" + v.toString(16).padStart(6, "0");
   const chips = (k, names) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${names.map((n, i) => `<button style="margin:0;padding:4px 10px;outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}">${n}</button>`).join("")}</div>`;
+  const swatch = (k, arr) => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${arr.map((c, i) => `<button style="margin:0;width:30px;height:30px;padding:0;border-radius:50%;background:${hex(c)};outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}"></button>`).join("")}</div>`;
   const cols = k => `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_COL.map((c, i) => `<button style="margin:0;width:34px;height:34px;padding:0;border-radius:50%;background:${c < 0 ? "linear-gradient(135deg,#fff,#ccc)" : hex(c)};outline:${L[k] === i ? "3px solid #ff8f5e" : "1px solid rgba(0,0,0,.18)"};outline-offset:2px" data-cb="${k}:${i}" title="${c < 0 ? "원래 색" : ""}">${c < 0 ? "<small style=\"font-size:10px\">원래</small>" : ""}</button>`).join("")}</div>`;
   const sec = (t, body) => `<div class="lsec"><h3>${t}</h3>${body}</div>`;
   const head = `<h2>🧑 외형</h2><div><small>바로 적용돼요. 부위를 섞어서 나만의 캐릭터를 만들어 보세요.</small></div>`;
   if (!KAY.ready) return head + (KAY.failed ? "<div><small>⚠️ 캐릭터 모델을 불러오지 못했어요.</small></div>" : "<div><small>⏳ 캐릭터를 불러오는 중이에요…</small></div>");
   return head + `<div class="lrow"><button data-cbrand>🎲 무작위</button><small>${TOUCHY ? "위쪽 캐릭터를 끌어서 돌려 보세요" : "왼쪽 캐릭터를 드래그해서 돌려 보세요"}</small></div>` +
     sec("✨ 기본 캐릭터", `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_PRESET.map((p, i) => `<button style="margin:0;padding:4px 10px" data-cbpre="${i}">${p.n}</button>`).join("")}</div>`) +
-    sec(`🙂 얼굴 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY)) + sec(`👖 바지 · ${CB_BODY[L.legs]}`, chips("legs", CB_BODY)) +
+    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY)) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS)) +
     sec(`🎩 모자 · ${CB_HAT[L.hat][0]}`, chips("hat", CB_HAT.map(h => h[0])) + (L.hat ? cols("hc") : "")) +
     sec(`🧣 망토 · ${CB_CAPE[L.cape][0]}`, chips("cape", CB_CAPE.map(c => c[0])) + (L.cape ? cols("cc") : "")) +
     `<div><small>⚔️ 무기와 🛡️ 방패는 던전·오픈월드에서 손에 들려요.</small></div>`;
@@ -3048,19 +3077,18 @@ function finish(D, dim) {
   for (let i = 1; i < PLs.length; i++) { const L = lights[i - 1], l = PLs[i]; if (L) { l.position.set(L.x, L.h, L.z); l.color.setHex(L.c); l.intensity = L.i; l.distance = L.r; } else l.intensity = 0; }
   lights.length = 0; PL0.i = 0;
   drawParts(); updateMotes(); sweep();
-  const dk = darkness(); weatherTick(); const keep = wxApply(dk); RIM.value = (.16 + dk * .24) * (RSTYLE === "cel" ? 2.2 : PBRL ? .5 : 1); RIMC.value.setHex(0xbfe0ff).lerp(new THREE.Color(0x7f93ff), clamp(dk * 1.6, 0, 1)); WIND.value = vtime; WATERMAT.uniforms.uT.value = vtime; if (REAL) { WATERMAT.uniforms.uSky.value.copy(S3.background).convertLinearToSRGB(); WATERMAT.uniforms.uSun.value.copy(SUND); } WATERMAT.uniforms.uDay.value = GKIND === "home" ? 1 : 1 - clamp(dk / .55, 0, 1) * .72;
+  const dk = darkness(); weatherTick(); const keep = wxApply(dk); RIM.value = (.16 + dk * .24) * (SOFT ? 1.6 : RSTYLE === "cel" ? 2.2 : PBRL ? .5 : 1); RIMC.value.setHex(0xbfe0ff).lerp(new THREE.Color(0x7f93ff), clamp(dk * 1.6, 0, 1)); WIND.value = vtime; WATERMAT.uniforms.uT.value = vtime; if (REAL) { WATERMAT.uniforms.uSky.value.copy(S3.background).convertLinearToSRGB(); WATERMAT.uniforms.uSun.value.copy(SUND); } WATERMAT.uniforms.uDay.value = GKIND === "home" ? 1 : 1 - clamp(dk / .55, 0, 1) * .72;
   if (G.cloud) { const on = !REAL && (GKIND === "village" || GKIND === "wild") && dk < .3, cm = G.cloud; cm.visible = on; if (on) { cm.position.set(camT.x, .1, camT.z); const t = cm.material.map; t.offset.set(camT.x / 90 + vtime * .004, -camT.z / 90 + vtime * .002); cm.material.opacity = clamp(1 - dk * 3, 0, 1) * .9; } }
   if (sun && sun.castShadow) { const lite = LITE(); sun.shadow.autoUpdate = !lite; if (lite && (frameNo & 1) === 0) sun.shadow.needsUpdate = true; }   // 휴대폰: 그림자는 2프레임에 한 번 다시 그려요
-  if (composer && gradePass) { bloomPass.enabled = QUAL.bloom; bloomPass.strength = REAL ? .3 + dk * .3 : .55 + dk * .5 + (RSTYLE === "cel" ? .15 : 0); const u = gradePass.uniforms; u.vig.value = GR.vig; u.sat.value = GR.sat * (RSTYLE === "cel" ? 1.12 : REAL ? 1.12 : 1); u.con.value = GR.con * (REAL ? 1.06 : 1); legacyLights(true); try { composer.render(DT); legacyLights(false); wxRestore(keep); return; } catch (e) { legacyLights(false); composer = null; } }
+  if (composer && gradePass) { bloomPass.enabled = QUAL.bloom; bloomPass.strength = REAL ? .3 + dk * .3 : .55 + dk * .5 + (RSTYLE === "cel" ? .15 : SOFT ? .05 : 0); const u = gradePass.uniforms; u.vig.value = GR.vig; u.sat.value = GR.sat * (RSTYLE === "cel" ? 1.12 : REAL ? 1.12 : SOFT ? 1.06 : 1); u.con.value = GR.con * (REAL ? 1.06 : 1); legacyLights(true); try { composer.render(DT); legacyLights(false); wxRestore(keep); return; } catch (e) { legacyLights(false); composer = null; } }
   legacyLights(true); R3.render(S3, cam); legacyLights(false); wxRestore(keep);
 }
 function light(x, z, r, c = 0xffc870, h = 1.4, i = 1.5) { lights.push({ x, z, r, c, h, i }); }
-function overlay(extra, is2d) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); if (is2d) draw2D(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+function overlay(extra) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const v = new THREE.Vector3(), k = sc * Z;
   for (const L of labels) {
-    let sx, sy; if (is2d) { [sx, sy] = v2proj(L.x, L.z, L.h); if (sx < -60 || sy < -60 || sx > ov.width + 60 || sy > ov.height + 60) continue; }
-    else { v.set(L.x, L.h, L.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; sx = (v.x * .5 + .5) * ov.width; sy = (-v.y * .5 + .5) * ov.height; }
+    v.set(L.x, L.h, L.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
     if (L.box) { ctx.font = `bold ${12 * k}px sans-serif`; const w = ctx.measureText(L.t).width + 12 * k; ctx.fillStyle = "rgba(28,20,32,.78)"; ctx.fillRect(sx - w / 2, sy - 9 * k, w, 18 * k); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy + k); }
     else { ctx.globalAlpha = L.a; ctx.font = `bold ${L.size * k}px sans-serif`; ctx.lineWidth = 3 * k; ctx.strokeStyle = "#1c1420"; ctx.strokeText(L.t, sx, sy); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy); ctx.globalAlpha = 1; }
   }
@@ -3284,164 +3312,8 @@ function drawDun() {
   follow(P.x / T, pz, MW, MH, D); finish(D); overlay(drawMini);
 }
 
-/* ===== 귀여운 2D 화면 (설정에서 3D ↔ 2D) — Ninja Adventure 도트 그림(Pixel-boy, CC0) =====
-   게임 내용(마을·월드·전투·저장)은 그대로, 보이는 것만 위에서 내려다보는 2D로 그려요. 3D 렌더링은 건너뛰어서 휴대폰에서 훨씬 가벼워요.
-   마을·오픈월드·동굴·던전·마왕성·아레나·야생·집 안 모두 2D로 그려요. */
-const V2 = { ready: false, started: false, img: {}, st: new WeakMap(), k: 1, cx: 0, cy: 0, W: 0, H: 0, atk: 0, evk: -1 };
-const V2CH = ["Boy", "Woman", "Princess", "Knight", "Noble", "Villager", "OldMan", "GoldKnight", "Monk"];
-const V2MO = ["Slime", "Slime2", "Butterfly", "ButterflyBlue", "Mushroom", "Mushroom2", "Spirit", "Spirit2", "Cyclope", "Cyclope2", "Beast", "Beast2", "Dragon", "Lizard", "Lizard2", "Reptile", "Reptile2", "Mole", "Snake", "Skull"];
-const V2AN = { Dog: 2, Dog2: 2, Cat: 2, Cow: 3, Pig: 2 };
-// 타일: [그림, 칸x, 칸y, 가로칸, 세로칸]
-const V2T = { grass: ["floor", 0, 12], grass2: ["floor", 1, 12], grass3: ["floor", 3, 12], dgrass: ["floor", 11, 12], dirt: ["floor", 1, 8], sand: ["floor", 0, 5], psand: ["floor", 11, 5], snow: ["floor", 0, 19], mud: ["floor", 11, 19],
-  water: ["water", 11, 0], water2: ["water", 11, 2], plank: ["water", 1, 13],
-  treeR: ["nature", 0, 0, 2, 2], pine: ["nature", 2, 0, 2, 2], dead: ["nature", 4, 0, 2, 2], tree2: ["nature", 6, 0, 2, 2], snowp: ["nature", 8, 0, 2, 2], pink: ["nature", 14, 0, 2, 2], palm: ["desert", 10, 4, 2, 2],
-  bush: ["nature", 0, 10], bush2: ["nature", 2, 10], flower: ["nature", 0, 11], rockB: ["nature", 16, 9], rockG: ["nature", 18, 9], ore: ["nature", 1, 15], stump: ["nature", 0, 8, 2, 1],
-  house: ["house", 0, 0, 3, 3], shop: ["house", 16, 0, 3, 3], inn: ["house", 19, 0, 3, 3], dojo: ["house", 13, 0, 3, 3], cave: ["house", 4, 8, 2, 2], torii: ["house", 1, 5, 2, 2], fence: ["house", 8, 4, 2, 1] };
-const V2BIO = ["water", "sand", "grass", "dgrass", "psand", "snow", "mud", "mud", "grass", "dirt", "mud"];   // 바이옴 → 바닥
-const V2TREE = { 1: "treeR", 2: "treeR", 3: "pine", 4: "palm", 5: "snowp", 6: "dead", 7: "pine", 8: "treeR", 9: "treeR", 10: "dead" };
-const V2MON = { "🐀": "Slime", "🦇": "Butterfly", "🕷️": "Mushroom", "💀": "Spirit", "🧟": "Cyclope", "👹": "Beast", "🐲": "Dragon", "😈": "Beast2", spiky: "Slime2", hornet: "ButterflyBlue", mushking: "Mushroom2", skullghost: "Spirit2", skullorc: "Cyclope2" };
-const V2DINO = ["Lizard", "Mole", "Reptile2", "Reptile", "Lizard2"];
-const V2VIL = { "🌾": ["Villager", 0], "🪚": ["OldMan", 0], "🔨": ["Monk", 0], "💰": ["Noble", 0], "🍳": ["Woman", 0], "🧭": ["Boy", 0], "🐶": ["Dog", 1], "🐮": ["Cow", 1], "🐱": ["Villager", 0], "🐰": ["OldMan", 0], "🐔": ["Pig", 1], "🐻": ["Dog2", 1] };
-const v2Player = () => ["Knight", "Monk", "Noble", "Princess", "Boy"][cbOf(S.cb).head] || "Boy";
-function load2D() {
-  if (!VIEW2D || V2.started) return; V2.started = true; const jobs = [], add = (k, src) => jobs.push(new Promise(res => { const im = new Image(); im.onload = () => { V2.img[k] = im; res(); }; im.onerror = () => { console.warn("2D 그림을 못 불러왔어요:", src); res(); }; im.src = src; }));
-  for (const [k, f] of [["floor", "TilesetFloor"], ["nature", "TilesetNature"], ["house", "TilesetHouse"], ["water", "TilesetWater"], ["desert", "TilesetDesert"], ["shadow", "shadow"]]) add(k, `assets/2d/${f}.png`);
-  V2CH.forEach(n => add("c:" + n, `assets/2d/chars/${n}.png`)); V2MO.forEach(n => add("m:" + n, `assets/2d/mons/${n}.png`)); Object.keys(V2AN).forEach(n => add("a:" + n, `assets/2d/animals/${n}.png`));
-  Promise.all(jobs).then(() => { V2.ready = !!(V2.img.floor && V2.img.nature); });
-}
-const v2on = () => VIEW2D && V2.ready && (scene === "out" || scene === "home" || (scene === "dun" && !!dun));
-const v2hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-function v2tile(c, key, wx, wy, scale = 1) {   // wx,wy: 타일 왼쪽 위(월드 칸)
-  const t = V2T[key], im = t && V2.img[t[0]]; if (!im) return; const w = t[3] || 1, h = t[4] || 1, k = V2.k * T;
-  c.drawImage(im, t[1] * 16, t[2] * 16, w * 16, h * 16, Math.round((wx * T - V2.cx) * V2.k + V2.W / 2), Math.round((wy * T - V2.cy) * V2.k + V2.H / 2), Math.ceil(w * k * scale), Math.ceil(h * k * scale));
-}
-function v2obj(c, key, cx, by, scale = 1) {   // 아래 가운데 기준(월드 칸)
-  const t = V2T[key]; if (!t) return; const w = (t[3] || 1) * scale, h = (t[4] || 1) * scale; v2tile(c, key, cx - w / 2, by - h, scale);
-}
-// 캐릭터·몬스터 한 장: kind "c"(4방향×7줄), "m"(4방향×4프레임), "a"(옆모습 2~3프레임)
-function v2sprite(c, name, kind, px, py, o, scale = 1) {   // px,py: 월드 픽셀(발 위치)
-  const im = V2.img[kind + ":" + name]; if (!im) return;
-  let s = V2.st.get(o); if (!s) { s = { dir: 0, ft: Math.random() * 4, lx: px, ly: py, fl: 0 }; V2.st.set(o, s); }
-  const dx = o.vdx ?? (px - s.lx), dy = o.vdy ?? (py - s.ly), mv = o.vmv ?? (Math.abs(dx) + Math.abs(dy) > .05);
-  if (Math.abs(dx) + Math.abs(dy) > .01) s.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0);
-  s.lx = px; s.ly = py; s.ft += DT * (mv ? (o.vfast ? 12 : 8) : 2);
-  const k = V2.k, sz = 16 * scale * k * 2, X = Math.round((px - V2.cx) * k + V2.W / 2), Y = Math.round((py - V2.cy) * k + V2.H / 2);
-  if (V2.img.shadow) c.drawImage(V2.img.shadow, X - sz * .32, Y - sz * .1, sz * .64, sz * .22);
-  let sx = 0, sy = 0, sw = 16, flip = false;
-  if (kind === "a") { const n = V2AN[name] || 2; sw = im.width / n; sx = ((mv ? s.ft : s.ft * .5) | 0) % n * sw; flip = s.dir === 3; }
-  else { sx = s.dir * 16; sy = kind === "c" ? (o.vatk > 0 ? 4 : mv ? (s.ft | 0) % 4 : 0) * 16 : (mv || o.vatk > 0 ? (s.ft | 0) % 4 : 0) * 16; }
-  const bob = o.vemote ? -Math.abs(Math.sin(vtime * 9)) * sz * .15 : 0, dw = sw / 16 * sz, dh = sz;
-  c.save(); if (o.vflash) c.filter = "brightness(3)"; if (o.vdying) { c.globalAlpha = .6; }
-  if (flip) { c.translate(X, 0); c.scale(-1, 1); c.drawImage(im, sx, sy, sw, 16, -dw / 2, Y - dh + bob, dw, dh); }
-  else c.drawImage(im, sx, sy, sw, 16, X - dw / 2, Y - dh + bob, dw, dh);
-  c.restore();
-}
-function draw2D() {
-  const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
-  const Wd = ov.width, Ht = ov.height, TS = Math.max(32, Math.round(Ht / 12 / 16) * 16), k = TS / T;
-  const local = scene === "out", home = scene === "home", mapd = scene === "dun" && dun && dun.kind !== "world" ? dun : null, V = !home && !mapd && WORLD && WORLD.vreg, ox = local && V ? V.x * T : 0, oy = local && V ? V.y * T : 0, P = player;
-  const sh = shake > 0 ? (Math.random() - .5) * shake * .6 : 0;
-  Object.assign(V2, { k, W: Wd, H: Ht, cx: P.x + ox + sh, cy: P.y + oy + 8 + sh, ox, oy });
-  c.fillStyle = "#4a94d8"; c.fillRect(0, 0, Wd, Ht);
-  const x0 = Math.floor((V2.cx - Wd / 2 / k) / T) - 1, x1 = Math.ceil((V2.cx + Wd / 2 / k) / T) + 1, y0 = Math.floor((V2.cy - Ht / 2 / k) / T) - 1, y1 = Math.ceil((V2.cy + Ht / 2 / k) / T) + 3;
-  const objs = [], push = (y, f) => objs.push([y, f]);
-  const inV = (x, y) => V && x >= V.x && x < V.x + W && y >= V.y && y < V.y + H, Hr = WORLD && WORLD.hreg;
-  if (home) {   // 집 안: 위 2줄 벽, 나머지 나무 바닥
-    c.fillStyle = "#2a2230"; c.fillRect(0, 0, Wd, Ht);
-    for (let ty = 0; ty < RH; ty++) for (let tx = 0; tx < RW; tx++) { const X = Math.round((tx * T - V2.cx) * k + Wd / 2), Y = Math.round((ty * T - V2.cy) * k + Ht / 2);
-      if (ty < 2) { c.fillStyle = ty === 0 ? "#c9a27a" : "#b88a5e"; c.fillRect(X, Y, Math.ceil(TS), Math.ceil(TS)); c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(X, Y + TS - 3, Math.ceil(TS), 3); } else v2tile(c, "plank", tx, ty); }
-    for (const it of S.room) { const fu = FURN[it.id]; if (!fu) continue; push(it.y + 1, () => { c.font = `${TS * .85}px sans-serif`; c.textAlign = "center"; c.fillText(fu.e, ((it.x + .5) * T - V2.cx) * k + Wd / 2, ((it.y + 1) * T - V2.cy) * k + Ht / 2 - TS * .18); }); }
-    push(RH, () => { c.font = `${TS * .7}px sans-serif`; c.textAlign = "center"; c.fillText("🚪", ((RW / 2) * T - V2.cx) * k + Wd / 2, (RH * T - V2.cy) * k + Ht / 2 - TS * .1); });
-  } else if (mapd) {   // 동굴·던전·마왕성·아레나·야생: 글자 지도
-    const M = mapd.map, wildm = mapd.kind === "wild", arena = !!mapd.arena, demon = !!mapd.demon, floor = wildm ? "grass" : arena ? "sand" : "mud";
-    c.fillStyle = wildm ? "#3f6e34" : "#1c1824"; c.fillRect(0, 0, Wd, Ht);
-    for (let ty = Math.max(0, y0); ty <= Math.min(M.length - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(M[0].length - 1, x1); tx++) {
-      const ch = M[ty][tx], X = Math.round((tx * T - V2.cx) * k + Wd / 2), Y = Math.round((ty * T - V2.cy) * k + Ht / 2);
-      if (ch === "#") { if (wildm) { v2tile(c, "grass", tx, ty); push(ty + 1, () => v2obj(c, "pine", tx + .5, ty + 1.15)); } else { c.fillStyle = demon ? "#3a2440" : arena ? "#8a6a4a" : "#4a4256"; c.fillRect(X, Y, Math.ceil(TS), Math.ceil(TS)); c.fillStyle = demon ? "#5a3a64" : arena ? "#a8845e" : "#6a6078"; c.fillRect(X, Y, Math.ceil(TS), Math.ceil(TS * .3)); } continue; }
-      v2tile(c, ch === "w" ? (((vtime * 1.5 + v2hash(tx, ty) * 4) | 0) % 4 ? "water" : "water2") : floor, tx, ty);
-      if (demon) { c.fillStyle = "rgba(60,20,70,.35)"; c.fillRect(X, Y, Math.ceil(TS), Math.ceil(TS)); }
-      if (ch === "T") push(ty + 1, () => v2obj(c, "pine", tx + .5, ty + 1.15)); else if (ch === "R") push(ty + 1, () => v2obj(c, "rockG", tx + .5, ty + 1)); else if (ch === "B") push(ty + 1, () => v2obj(c, "bush", tx + .5, ty + 1));
-    }
-    if (mapd.exit) push(mapd.exit.y + 1, () => v2obj(c, "torii", mapd.exit.x + .5, mapd.exit.y + 1));
-    if (mapd.stairs) push(mapd.stairs.y + 1, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText("🪜", ((mapd.stairs.x + .5) * T - V2.cx) * k + Wd / 2, ((mapd.stairs.y + 1) * T - V2.cy) * k + Ht / 2 - TS * .2); labelT("다음 층", mapd.stairs.x + .5, mapd.stairs.y + .5, 1, "#ffd34d"); });
-  } else
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    if (inV(tx, ty) || (!WORLD && local)) { const lx = V ? tx - V.x : tx, ly = V ? ty - V.y : ty, ch = terrain[ly] && terrain[ly][lx]; if (ch === undefined) continue;
-      const g = ch === "w" ? (((vtime * 1.5 + v2hash(tx, ty) * 4) | 0) % 4 ? "water" : "water2") : ch === "s" ? "sand" : ch === "p" ? "dirt" : v2hash(tx, ty) < .82 ? "grass" : v2hash(tx, ty) < .91 ? "grass2" : "grass3"; v2tile(c, g, tx, ty); continue; }
-    if (!WORLD) continue; const b = wb(tx, ty); if (b === undefined) continue; const cc = wc(tx, ty);
-    let g = V2BIO[b] || "grass"; if (g === "grass" && v2hash(tx, ty) > .86) g = v2hash(tx, ty) > .93 ? "grass3" : "grass2"; if (b === 0) g = ((vtime * 1.5 + v2hash(tx, ty) * 4) | 0) % 4 ? "water" : "water2";
-    if (cc === CELL.FLOOR) g = "plank"; else if (cc === CELL.FARM) g = "dirt"; else if (cc === CELL.CLIFF) g = "mud";
-    v2tile(c, g, tx, ty); if (b === 10) { c.fillStyle = "rgba(40,20,60,.45)"; c.fillRect(Math.round((tx * T - V2.cx) * k + Wd / 2), Math.round((ty * T - V2.cy) * k + Ht / 2), Math.ceil(TS), Math.ceil(TS)); }
-    const cxm = tx + .5, by = ty + 1;
-    if (cc === CELL.TREE) { const key = V2TREE[b] || "treeR"; push(by, () => v2obj(c, key, cxm, by + .15)); }
-    else if (cc === CELL.ROCK) push(by, () => v2obj(c, b === 4 || b === 7 ? "rockB" : "rockG", cxm, by));
-    else if (cc === CELL.BUSH) push(by, () => v2obj(c, b === 3 ? "bush2" : "bush", cxm, by));
-    else if (cc === CELL.ORE) push(by, () => v2obj(c, "ore", cxm, by));
-    else if (cc === CELL.CACT) push(by, () => v2obj(c, "palm", cxm, by + .1, .8));
-    else if (cc === CELL.WALL || cc === CELL.SWALL || cc === CELL.PILLAR || cc === CELL.STRUCT) push(by, () => v2obj(c, "rockG", cxm, by, 1.1));
-    else if (cc === CELL.FARM) { const st = cropStage(ty * WN + tx); if (st >= 0) push(by, () => { c.font = `${TS * .7}px sans-serif`; c.textAlign = "center"; c.fillText(st >= 2 ? "🍅" : "🌱", (cxm * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .2); }); }
-    else if (cc === CELL.FIRE) push(by, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText("🔥", (cxm * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .15); });
-    else if (cc >= 40 && CODE_FURN(cc)) push(by, () => { c.font = `${TS * .75}px sans-serif`; c.textAlign = "center"; c.fillText(FURN[CODE_FURN(cc)].e, (cxm * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .15); });
-    else if (cc === CELL.BENCH) push(by, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText("🧰", (cxm * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .15); });
-    else if (cc === CELL.BED) push(by, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText("🛏️", (cxm * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .15); });
-  }
-  // 마을(지역) 물체 — 월드에서도 이어 보여요
-  const vx = V ? V.x : 0, vy = V ? V.y : 0, vpx = vx * T, vpy = vy * T;
-  if (!home && !mapd && (V || local)) {
-    for (const t of trees) { const st = t.age < 20 ? .5 : t.age < 60 ? .75 : 1, by = vy + t.y + 1; push(by, () => { v2obj(c, "treeR", vx + t.x + .5, by + .15, st); if (t.fruit > 0 && t.age >= 60) { c.fillStyle = "#e8505a"; for (let i = 0; i < t.fruit; i++) { const X = ((vx + t.x + .3 + i * .22) * T - V2.cx) * k + Wd / 2, Y = ((by - 1.2 + (i % 2) * .2) * T - V2.cy) * k + Ht / 2; c.beginPath(); c.arc(X, Y, TS * .09, 0, 6.28); c.fill(); } } }); }
-    for (const r of rocks) { const by = vy + r.y + 1; push(by, () => v2obj(c, "rockG", vx + r.x + .5, by)); }
-    for (const f of flowers) if (!(f.back > 0)) { const by = vy + f.y + 1; push(by - .5, () => v2obj(c, "flower", vx + f.x + .5, by - .1)); }
-    for (const it of ground) { const by = vy + it.y + 1; push(by, () => { c.fillStyle = FRC[it.k] ? "#" + FRC[it.k].toString(16).padStart(6, "0") : "#e8505a"; c.beginPath(); c.arc(((vx + it.x + .5) * T - V2.cx) * k + Wd / 2, ((by - .45) * T - V2.cy) * k + Ht / 2 - Math.abs(Math.sin(vtime * 4 + it.x)) * TS * .12, TS * .14, 0, 6.28); c.fill(); }); }
-    const bld = (key, r, ox2 = 0) => { const by = vy + r.y + r.h + .2; push(by, () => v2obj(c, key, vx + r.x + r.w / 2 + ox2, by)); };
-    bld("house", HOUSE); bld("shop", SHOP); bld("cave", CAVE); if (FEAT.arena) bld("dojo", ARENA); { const r = WILDG; const by = vy + r.y + r.h; push(by, () => v2obj(c, "torii", vx + r.x + r.w / 2, by)); }
-    for (const v of villagers) { const [nm, an] = V2VIL[v.e] || ["Villager", 0]; const o = v; o.vdx = v.vx; o.vdy = v.vy; o.vmv = v.talk <= 0 && !!(v.vx || v.vy); o.vemote = v.talk > 0; push((vpy + v.y + 8) / T, () => { v2sprite(c, nm, an ? "a" : "c", vpx + v.x, vpy + v.y + 8, o); }); if (local && Math.hypot(v.x - P.x, v.y - P.y) < 80) labelT(v.name, vx + v.x / T, vy + (v.y + 8) / T, 1.6, "#fff3d6"); }
-    for (const cr of critters) { const o = cr; o.vdx = cr.vx; o.vdy = cr.vy; o.vmv = !!(cr.vx || cr.vy); o.vfast = Math.hypot(cr.vx, cr.vy) > 40; push((vpy + cr.y + 8) / T, () => v2sprite(c, { "p/cat": "Cat", "p/cow": "Cow", "p/pig": "Pig", "p/dog": "Dog" }[cr.k] || "Dog2", "a", vpx + cr.x, vpy + cr.y + 8, o, .8)); }
-  }
-  if (Hr && !home && !mapd) { const by = Hr.y + RH + .2; push(by, () => v2obj(c, "house", Hr.x + RW / 2, by, 1.2)); }
-  // 월드 물체
-  if (scene === "dun" && dun) {
-    if (!mapd) for (const p of poisNear(x0, y0, x1, y1)) { const cx2 = p.x + (p.w || 1) / 2, by = p.y + (p.h || 1);
-      const key = p.type === "shop" ? "shop" : p.type === "inn" ? "inn" : p.type === "castle" ? (p.deco ? "rockG" : "dojo") : p.type === "demon" ? "dojo" : p.type === "cave" ? "cave" : p.type === "portal" || p.type === "shrine" ? "torii" : null;
-      if (key) push(by, () => { c.save(); if (p.type === "demon") c.filter = "hue-rotate(220deg) brightness(.6)"; v2obj(c, key, p.type === "castle" && !p.deco ? p.x + 5 : cx2, p.type === "castle" && !p.deco ? p.y + 5 : by, p.type === "castle" && !p.deco ? 2.4 : p.type === "demon" ? 2.6 : 1); c.restore(); });
-      else if (p.type === "chest") push(by, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText(S.wopen[p.id] ? "📭" : "🎁", (cx2 * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .2); });
-      else if (p.type === "board") push(by, () => { c.font = `${TS * .8}px sans-serif`; c.textAlign = "center"; c.fillText("📋", (cx2 * T - V2.cx) * k + Wd / 2, (by * T - V2.cy) * k + Ht / 2 - TS * .2); });
-    }
-    for (const l of dun.loot) push((l.y + 8) / T, () => { c.font = `${TS * .6}px sans-serif`; c.textAlign = "center"; c.fillText(l.t === "bell" ? "🔔" : l.t === "gear" ? "✨" : l.t === "pot" ? "🧪" : l.t === "furn" ? "🪑" : "🎁", (l.x - V2.cx) * k + Wd / 2, (l.y + 8 - V2.cy) * k + Ht / 2 - Math.abs(Math.sin(vtime * 3 + l.x)) * TS * .12); });
-    if (!mapd) for (const v of dun.vil || []) { const o = v; o.vdx = v.vx; o.vdy = v.vy; o.vmv = v.talk <= 0 && !!(v.vx || v.vy); o.vemote = v.talk > 0; const nm = v.model === "king" ? "Noble" : v.model === "guard" ? "Knight" : (V2VIL[v.e] || ["Villager"])[0], an = !v.model && (V2VIL[v.e] || [0, 0])[1];
-      push((v.y + 8) / T, () => v2sprite(c, nm, an ? "a" : "c", v.x, v.y + 8, o, v.model === "king" ? 1.15 : 1)); if (v.model === "king") labelT("👑 " + v.name, v.x / T, (v.y + 8) / T, 1.9, "#ffe27a"); else if (Math.hypot(v.x - P.x, v.y - P.y) < 90) labelT(v.name, v.x / T, (v.y + 8) / T, 1.6, "#fff3d6"); }
-    for (const m of dun.mons) { if (Math.abs(m.x / T - V2.cx / T) > 24 || Math.abs(m.y / T - V2.cy / T) > 16) continue;
-      const o = m, dx = P.x - m.x, dy = P.y - m.y, chase = !(m.wild && !m.hostile); o.vdx = chase ? dx : m.wvx; o.vdy = chase ? dy : m.wvy; o.vmv = undefined; o.vatk = (m.wind > 0 || m.cw > 0) ? 1 : 0; o.vflash = m.flash > 0; o.vfast = m.spd >= 90;
-      const nm = m.wild ? (m.boss ? "Beast2" : V2DINO[m.idx] || "Lizard") : V2MON[m.elite || m.e] || "Slime", sc = m.demon ? 2 : m.boss ? 1.8 : m.elite ? 1.3 : 1;
-      push((m.y + 8) / T, () => v2sprite(c, nm, "m", m.x, m.y + 8, o, sc));
-      const top = .9 * sc + .2; if (m.hp < m.mhp || m.boss || m.elite) labelT("▮".repeat(Math.max(1, Math.round(8 * m.hp / m.mhp))) + "▯".repeat(8 - Math.max(1, Math.round(8 * m.hp / m.mhp))), m.x / T, (m.y + 8) / T, top, m.boss ? "#f5b942" : m.wild && !m.hostile ? "#7be07b" : "#ff6a6a");
-      if (m.wind > 0 || m.cw > 0) labelT("❗", m.x / T, (m.y + 8) / T, top + .6, "#ff9a3c"); if (m.boss) labelT(m.n, m.x / T, (m.y + 8) / T, top + .35, "#f5b942"); else if (m.elite) labelT(m.n, m.x / T, (m.y + 8) / T, top + .35, "#c79bff"); }
-    if (dun.pet && activePet()) { const pet = dun.pet, pe = activePet(), o = pet; push((pet.y + 8) / T, () => v2sprite(c, V2DINO[pe.idx] || "Lizard", "m", pet.x, pet.y + 8, o)); }
-    for (const t of dun.tele) { const X = (t.x - V2.cx) * k + Wd / 2, Y = (t.y - V2.cy) * k + Ht / 2, R = t.r * k; c.fillStyle = "rgba(255,80,40,.22)"; c.beginPath(); c.ellipse(X, Y, R, R * .7, 0, 0, 6.28); c.fill(); c.fillStyle = "rgba(255,90,40,.45)"; c.beginPath(); c.ellipse(X, Y, R * (1 - t.t / t.t0), R * .7 * (1 - t.t / t.t0), 0, 0, 6.28); c.fill(); }
-    for (const q of [...dun.proj, ...dun.eproj]) push((q.y + 8) / T, () => { const X = (q.x - V2.cx) * k + Wd / 2, Y = (q.y - V2.cy) * k + Ht / 2 - TS * .4; c.fillStyle = q.col ? "#f5d040" : q.hit ? "#ff9a3c" : "#c03aff"; c.beginPath(); c.arc(X, Y, TS * .16, 0, 6.28); c.fill(); });
-    if (NET.on) for (const o of NET.others.values()) push((o.y + 8) / T, () => { o.vmv = !!o.mv; v2sprite(c, "Boy", "c", o.x, o.y + 8, o); labelT(o.name, o.x / T, (o.y + 8) / T, 1.6, "#bfe3ff"); });
-  }
-  // 플레이어
-  if (V2.evk !== PEV.k) { V2.evk = PEV.k; if (/Attack|Slice|Chop|Spin|Spellcast|Use_Item|Interact|PickUp|Throw/.test(PEV.n || "")) V2.atk = .28; }
-  V2.atk -= DT; const po = player; po.vdx = P.dx; po.vdy = P.dy; po.vmv = P.mv && !modal; po.vatk = V2.atk > 0 ? 1 : 0; po.vflash = P.flash > 0;
-  push((V2.cy) / T, () => v2sprite(c, v2Player(), "c", V2.cx - sh, V2.cy - sh, po, 1.05));
-  objs.sort((a, b) => a[0] - b[0]); for (const o of objs) o[1]();
-  // 휘두르기 호, 파티클
-  if (dun && dun.arcs) for (const a of dun.arcs) { const X = (P.x + ox - V2.cx) * k + Wd / 2, Y = (P.y + oy - V2.cy) * k + Ht / 2; c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = TS * .12; c.beginPath(); if (a.whirl) c.arc(X, Y, a.r * k, 0, 6.28); else c.arc(X, Y, a.r * k * .8, a.a - 1, a.a + 1); c.stroke(); }
-  for (const p of parts) { c.fillStyle = "#" + p.c.getHexString(); const X = ((p.x * T + (local ? ox : 0)) - V2.cx) * k + Wd / 2, Y = ((p.z * T + (local ? oy : 0)) - V2.cy) * k + Ht / 2 - p.h * TS * .6; c.fillRect(X - TS * .05, Y - TS * .05, TS * .1, TS * .1); }
-  // 밤
-  const dk = mapd && !mapd.arena && mapd.kind !== "wild" ? Math.max(.42, darkness()) : home ? 0 : darkness(); if (dk > .05) { const X = Wd / 2, Y = Ht / 2 - TS * .4, gr = c.createRadialGradient(X, Y, TS * 1.5, X, Y, TS * 6); gr.addColorStop(0, `rgba(20,24,60,0)`); gr.addColorStop(1, `rgba(20,24,60,${Math.min(.72, dk * 1.1)})`); c.fillStyle = gr; c.fillRect(0, 0, Wd, Ht); }
-  if (local && started && !modal) { const { tx, ty } = target(); c.strokeStyle = `rgba(255,255,255,${.5 + .35 * Math.sin(vtime * 6)})`; c.lineWidth = Math.max(2, TS * .06); c.strokeRect(((vx + tx) * T - V2.cx) * k + Wd / 2 + 2, ((vy + ty) * T - V2.cy) * k + Ht / 2 + 2, TS - 4, TS - 4); }
-}
-// 라벨 좌표(칸 단위)는 장면 기준이에요: 마을에서는 이미 월드 칸으로 넘겨요
-function v2proj(x, z, h) { return [(x * T - V2.cx) * V2.k + V2.W / 2, (z * T - V2.cy) * V2.k + V2.H / 2 - h * T * V2.k * .62]; }
-function frame2D() {
-  if (cv.style.visibility !== "hidden") cv.style.visibility = "hidden";
-  if (scene === "dun" && dun) for (const f of dun.fx) otextT(f.txt, f.x / T, (f.y + 8) / T, 1.2 + (.9 - f.t) * 1.2, f.col, Math.min(1, f.t * 2), 15);
-  drawParts2D(); weatherTick();
-  overlay(scene === "dun" ? drawMini : null, true);
-}
-function drawParts2D() {}
-function draw() { if (!R3) return; frameNo++; groups(); if (started && !WORLD) getWorld(); if (v2on()) { camYaw = 0; return frame2D(); } if (cv.style.visibility === "hidden") cv.style.visibility = ""; G.cursor.visible = false; if (scene === "home") drawHome(); else if (scene === "dun") drawDun(); else drawVillage(); }
+/* 3D 그리기 진입점 (2D 화면은 2026-12-23 정리) */
+function draw() { if (!R3) return; frameNo++; groups(); if (started && !WORLD) getWorld(); if (cv.style.visibility === "hidden") cv.style.visibility = ""; G.cursor.visible = false; if (scene === "home") drawHome(); else if (scene === "dun") drawDun(); else drawVillage(); }
 
 /* ---------- 오픈월드 ---------- */
 const WN = 1048576, CHK = 16;   // 사실상 무한 (가운데에서 시작)
@@ -4542,13 +4414,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 player.hp = pstats().maxhp;
-resize(); hud(); loadKay(); loadDinos(); loadMonsters(); load2D();
+resize(); hud(); loadKay(); loadDinos(); loadMonsters();
 if (SAVE.from.startsWith(SAVE_KEY + ".bak")) setTimeout(() => say("⚠️ 저장 파일이 손상돼서 가장 최근 백업으로 불러왔어요. (깨진 원본은 따로 보관했어요)", 7000), 1200); $("clock").textContent = clockText(); setMute(muted);
 $("snd").onclick = () => { setMute(!muted); sfx("ui"); };
-const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍" };
+const STY_N = { toon: "파스텔 툰", cel: "원신풍", pbr: "부드러운 3D", real: "듀랑고풍", soft: "포근 툰" };
 $("sty").textContent = "🖌️ " + STY_N[RSTYLE];
 $("sty").onclick = () => {
-  const nx = { real: "toon", toon: "cel", cel: "pbr", pbr: "real" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
+  const nx = { soft: "real", real: "toon", toon: "cel", cel: "pbr", pbr: "soft" }[RSTYLE]; save(); sfx("ui"); say(`🖌️ ${STY_N[nx]} 스타일로 바꾸는 중…`, 3000);
   try { localStorage.setItem("pokgeun-style", nx); } catch (e) {}
   try { const u = new URL(location.href); u.searchParams.delete("style"); u.hash = "style=" + nx; history.replaceState(null, "", u); } catch (e) { location.hash = "style=" + nx; }
   setTimeout(() => location.reload(), 150);
@@ -4571,15 +4443,15 @@ const tapKey = code => { press(code); setTimeout(() => release(code), 90); };
 /* 설정(⚙️): 소리 · 화질 · 그래픽 스타일 · 시점을 한곳에 */
 function renderCfg() {
   const it = (id, lab) => `<button data-cfg="${id}"><span>${lab}</span><b>${$(id).textContent.replace(/^\S+\s*/, "") || $(id).textContent}</b></button>`;
-  $("cfg").innerHTML = `<h3>⚙️ 설정</h3>${it("snd", "🔊 소리")}${it("gfx", "🎨 화질")}${it("view", "🎥 시점")}<button data-cfg="keys"><span>⌨️ 조작 방법</span><b>H</b></button><button data-cfg="savebox"><span>💾 저장 관리</span><b>›</b></button><button data-cfg="stylebox"><span>🎨 그래픽 스타일</span><b>${VIEW2D ? "귀여운 2D" : STY_N[RSTYLE]}</b></button>`;
+  $("cfg").innerHTML = `<h3>⚙️ 설정</h3>${it("snd", "🔊 소리")}${it("gfx", "🎨 화질")}${it("view", "🎥 시점")}<button data-cfg="keys"><span>⌨️ 조작 방법</span><b>H</b></button><button data-cfg="savebox"><span>💾 저장 관리</span><b>›</b></button>`;
   const sb = $("cfg").querySelector('[data-cfg="snd"] b'); if (sb) sb.textContent = muted ? "꺼짐" : "켜짐";
 }
 $("cfgbtn").onclick = e => { e.stopPropagation(); const c = $("cfg"); c.hidden = !c.hidden; if (!c.hidden) renderCfg(); sfx("ui"); };
-$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = VIEW2D ? "2d" : RSTYLE, opt = [["real", "🌄 듀랑고풍", "실사 조명·안개·그림자"], ["cel", "✨ 원신풍", "애니 셀 셰이딩·외곽선·밝은 색"], ["toon", "🍭 파스텔 툰", "둥글고 부드러운 툰"], ["pbr", "🪵 부드러운 3D", "실사와 툰 사이"], ["2d", "🧸 귀여운 2D", "위에서 보는 도트 그림(가장 가벼움)"]];
+$("cfg").addEventListener("click", e => { const b = e.target.closest("[data-cfg]"); if (!b) return; e.stopPropagation(); const id = b.dataset.cfg; if (id === "keys") { $("cfg").hidden = true; return toggleKeys(); } if (id === "savebox") { $("cfg").hidden = true; return openSaveBox(); } if (id === "stylebox") { const cur = RSTYLE, opt = [["real", "🌄 듀랑고풍", "실사 조명·안개·그림자"], ["cel", "✨ 원신풍", "애니 셀 셰이딩·외곽선·밝은 색"], ["toon", "🍭 파스텔 툰", "둥글고 부드러운 툰"], ["pbr", "🪵 부드러운 3D", "실사와 툰 사이"]];
       $("cfg").innerHTML = `<h3>🎨 그래픽 스타일</h3>` + opt.map(([k, n, d]) => `<button data-cfg="st:${k}"${k === cur ? ' style="outline:3px solid #ff8f5e"' : ""}><span>${n}<br><small style="opacity:.75">${d}</small></span><b>${k === cur ? "✓" : ""}</b></button>`).join("") + `<button data-cfg="back"><span>‹ 돌아가기</span></button>`; return; }
     if (id === "back") return renderCfg();
-    if (id.startsWith("st:")) { const k = id.slice(3); try { if (k === "2d") localStorage.setItem("pokgeun-view", "2d"); else { localStorage.setItem("pokgeun-view", "3d"); localStorage.setItem("pokgeun-style", k); localStorage.removeItem("pokgeun-safe"); } } catch (e) {} save(); say("🎨 스타일을 바꾸는 중…", 2000);
-      try { const u = new URL(location.href); u.searchParams.delete("style"); u.searchParams.delete("view"); u.hash = ""; history.replaceState(null, "", u); } catch (e) {} return setTimeout(() => location.reload(), 150); } $(id).click(); setTimeout(renderCfg, 60); });
+    if (id.startsWith("st:")) { const k = id.slice(3); try { localStorage.setItem("pokgeun-style", k); localStorage.removeItem("pokgeun-safe"); } catch (e) {} save(); say("🎨 스타일을 바꾸는 중…", 2000);
+      try { const u = new URL(location.href); u.searchParams.delete("style"); u.hash = ""; history.replaceState(null, "", u); } catch (e) {} return setTimeout(() => location.reload(), 150); } $(id).click(); setTimeout(renderCfg, 60); });
 addEventListener("pointerdown", e => { if (!e.target.closest("#cfg, #cfgbtn")) $("cfg").hidden = true; });
 /* 메뉴 독: 단축키를 몰라도 클릭으로 */
 const DOCK = [["equip", "⚔️", "장비", "I"], ["bag", "🎒", "가방", "Tab"], ["char", "📜", "캐릭터", "K"], ["craft", "🔨", "제작", "C"], ["build", "🏗️", "건설", "B"], ["quest", "📋", "의뢰", "J"], ["map", "🗺️", "지도", "N"], ["look", "🧑", "외형", "O"], ["keys", "❓", "도움말", "H"]];
@@ -4719,7 +4591,7 @@ for (const id of ["gear", "shop"]) { const el = $(id); let y0 = null;
   const up = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; el.style.transform = ""; if (dy > 70 && !(id === "gear" && gearTab === "perk")) closeShop(); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); }
 renderDock();
-window.__game = { FEAT, RSTYLE, get V2() { return V2; }, VIEW2D, v2on, critters, get VRMV() { return VRMV; }, get NAT() { return NAT; }, get R3() { return R3; }, get VRMS() { return VRMS; }, spawnNearV: () => spawnNear(), VILM, get hitStop() { return hitStop; }, get MONM() { return MONM; }, ENT, MON_WIND, ELITE, eliteify, eliteAI, saveApi: { save, exportSave, importSave, listBackups, restoreBackup, backupNow, SAVE, SAVE_VER },  get DINOM() { return DINOM; }, wsolid, bioBase,  equipBag, unequip, homeTileAt, openShop, enterHome: () => enterHome(), get furnSel() { return furnSel; }, ctxHint, renderBar,  get sun() { return sun; }, get GRD() { return GRD; }, get S3() { return S3; }, setYaw: v => { camYaw = v; camManT = vtime + 999; }, get MAN() { return MAN; }, get KAY() { return KAY; }, get curPE() { return curPE; }, pAnim, WX, setWeather: t => { WX.type = t; WX.t = 9999; }, startArena, arenaTick, startWave, gemGain, choosePerk, finishArena, openPerk, autoFight, idleStored, dailyTouch, genArena, mkMonT, get PERKS() { return PERKS; }, get ARES() { return ARES; }, sEvent, storyReady, reportStory, openKing, nearKing, demonAI, finalizeDemon, enterDemon, onDemonDefeat, mkDemon, damageP, addFame, get STORY() { return STORY; }, NET, spawnNear, worldTick, killMon, setBuild: i => { buildSel = i == null ? null : BUILD[i]; }, farmAct, winteract, genOffers, turnIn, warpTo, worldAct, enterWorld, getWorld, get WORLD() { return WORLD; }, get dun() { return dun; }, wc, wb, setClock: v => { clock = v; }, fireball, feed, toggleMount, craft, togglePanel, enterDungeon, get dun() { return dun; }, pstats, genGear, attack, scene: () => scene, furnSelSet: v => { furnSel = v; renderFurn(); }, player, trees, S, keys, act, get fishing() { return fishing; }, bugs, villagers }; // 디버그/테스트용
+window.__game = { FEAT, RSTYLE, critters, get VRMV() { return VRMV; }, get NAT() { return NAT; }, get R3() { return R3; }, get VRMS() { return VRMS; }, spawnNearV: () => spawnNear(), VILM, get hitStop() { return hitStop; }, get MONM() { return MONM; }, ENT, MON_WIND, ELITE, eliteify, eliteAI, saveApi: { save, exportSave, importSave, listBackups, restoreBackup, backupNow, SAVE, SAVE_VER },  get DINOM() { return DINOM; }, wsolid, bioBase,  equipBag, unequip, homeTileAt, openShop, enterHome: () => enterHome(), get furnSel() { return furnSel; }, ctxHint, renderBar,  get sun() { return sun; }, get GRD() { return GRD; }, get S3() { return S3; }, setYaw: v => { camYaw = v; camManT = vtime + 999; }, get MAN() { return MAN; }, get KAY() { return KAY; }, get curPE() { return curPE; }, pAnim, WX, setWeather: t => { WX.type = t; WX.t = 9999; }, startArena, arenaTick, startWave, gemGain, choosePerk, finishArena, openPerk, autoFight, idleStored, dailyTouch, genArena, mkMonT, get PERKS() { return PERKS; }, get ARES() { return ARES; }, sEvent, storyReady, reportStory, openKing, nearKing, demonAI, finalizeDemon, enterDemon, onDemonDefeat, mkDemon, damageP, addFame, get STORY() { return STORY; }, NET, spawnNear, worldTick, killMon, setBuild: i => { buildSel = i == null ? null : BUILD[i]; }, farmAct, winteract, genOffers, turnIn, warpTo, worldAct, enterWorld, getWorld, get WORLD() { return WORLD; }, get dun() { return dun; }, wc, wb, setClock: v => { clock = v; }, fireball, feed, toggleMount, craft, togglePanel, enterDungeon, get dun() { return dun; }, pstats, genGear, attack, scene: () => scene, furnSelSet: v => { furnSel = v; renderFurn(); }, player, trees, S, keys, act, get fishing() { return fishing; }, bugs, villagers }; // 디버그/테스트용
 /* ===== 모바일 개편 v2 (2026-11-28) =====
    - 휴대폰(터치·좁은 화면): 마을·월드·집·동굴 어디서나 같은 HUD
      왼쪽 위 상태 카드(체력·시간·벨) · 오른쪽 위 주머니·메뉴·설정 · 왼쪽 아래 어디든 누르면 나오는 아날로그 조이스틱
@@ -4887,7 +4759,7 @@ function drawVillageEntsW() {
 }
 // 데스크톱: 5 = 묘목 심기(마을 땅을 바라볼 때)
 addEventListener("keydown", e => { if (e.code === "Digit5" && !e.repeat && started && !modal && !buildSel && vilFacing()) { e.stopImmediatePropagation(); if (!(S.inv.sapling > 0)) return say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); } }, true);
-Object.assign(window.__game, { labelTexts: () => LAST_LABELS, inVreg, vilFacing, inVilFrame: f => inVilFrame(f), villageTick: dt => villageTick(dt) });
+Object.assign(window.__game, { KIT, mkChibi: (...a) => mkChibi(...a), setLookYaw: v => { lookYaw = v; lookManT = vtime + 999; }, labelTexts: () => LAST_LABELS, inVreg, vilFacing, inVilFrame: f => inVilFrame(f), villageTick: dt => villageTick(dt) });
 // 처음 소개 창 없이 바로 시작(2026-12-16). 소개 창 안의 그래픽 정보(#gfxinfo)는 설정에서 쓰려고 그대로 둬요
 $("help").hidden = true; begin();
 

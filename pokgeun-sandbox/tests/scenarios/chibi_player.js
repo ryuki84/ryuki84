@@ -18,12 +18,12 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.evaluate(() => { __game.dun.mons.length = 0; __game.player.atkCd = 0; __game.attack(); });
   r.attack = await until(() => !!(__game.curPE.one && /Attack/.test(__game.curPE.one.getClip().name)), null, 60000);
   await p.waitForTimeout(300); await p.screenshot({ timeout: 180000, path: D + 'chibi_attack.png' });
-  // 외형 창: 얼굴 '마법사' + 모자 '마법 모자' + 망토 색 → 부위가 바뀌어요
+  // 외형 창: 머리 '긴 머리' + 모자 '마법 모자' + 긴 망토 색 → 부위가 바뀌어요
   await p.evaluate(() => __game.togglePanel('look'));
   for (const k of ['head:2', 'hat:2', 'cape:1', 'cc:5']) { await p.click(`[data-cb="${k}"]`); await p.waitForTimeout(150); }
-  r.custom = await until(() => { const n = []; __game.curPE.root.traverse(o => o.isMesh && n.push(o.name)); return n.includes('Mage_Head') && n.includes('Mage_Hat') && n.includes('Knight_Cape'); }, null, 60000);
+  r.custom = await until(() => { const n = []; __game.curPE.root.traverse(o => o.isMesh && n.push(o.name)); return n.includes('Kit_hair_2') && n.includes('Kit_hat_2') && n.includes('Kit_cape_1'); }, null, 60000);
   r.cb = await p.evaluate(() => ({ ...__game.S.cb }));
-  await p.click('[data-cbpre="2"]'); r.preset = await until(() => { const n = []; __game.curPE.root.traverse(o => o.isMesh && n.push(o.name)); return n.includes('Rogue_Head_Hooded'); }, null, 60000);
+  await p.click('[data-cbpre="2"]'); r.preset = await until(() => { const n = []; __game.curPE.root.traverse(o => o.isMesh && n.push(o.name)); return n.includes('Kit_hat_4') && n.includes('Kit_hair_4'); }, null, 60000);
   await p.click('[data-cbrand]'); await p.waitForTimeout(500); r.rand = await p.evaluate(() => Object.keys(__game.S.cb).length >= 7);
   await p.screenshot({ timeout: 180000, path: D + 'chibi_look.png' });
   r.saved = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('pokgeun-sandbox') || '{}'); return !!o.cb; });

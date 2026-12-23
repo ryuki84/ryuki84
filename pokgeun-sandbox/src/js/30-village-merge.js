@@ -35,6 +35,6 @@ function drawVillageEntsW() {
 }
 // 데스크톱: 5 = 묘목 심기(마을 땅을 바라볼 때)
 addEventListener("keydown", e => { if (e.code === "Digit5" && !e.repeat && started && !modal && !buildSel && vilFacing()) { e.stopImmediatePropagation(); if (!(S.inv.sapling > 0)) return say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); } }, true);
-Object.assign(window.__game, { labelTexts: () => LAST_LABELS, inVreg, vilFacing, inVilFrame: f => inVilFrame(f), villageTick: dt => villageTick(dt) });
+Object.assign(window.__game, { KIT, mkChibi: (...a) => mkChibi(...a), setLookYaw: v => { lookYaw = v; lookManT = vtime + 999; }, labelTexts: () => LAST_LABELS, inVreg, vilFacing, inVilFrame: f => inVilFrame(f), villageTick: dt => villageTick(dt) });
 // 처음 소개 창 없이 바로 시작(2026-12-16). 소개 창 안의 그래픽 정보(#gfxinfo)는 설정에서 쓰려고 그대로 둬요
 $("help").hidden = true; begin();

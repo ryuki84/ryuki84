@@ -50,7 +50,8 @@ S.eq = S.eq || { weapon: { id: 1, slot: "weapon", e: "🗡️", n: "나무 칼",
 if (!S.st) { S.st = { str: 0, dex: 0, vit: 0 }; S.sk = { whirl: 1, fire: 0, tough: 0, tamer: 0 }; S.pts = (S.lv - 1) * 5; S.sp = S.lv - 1; }
 S.look = S.look || { h: 0, hc: 0, sk: 1, ey: 0, tp: 0 };
 S.tools = S.tools && S.tools.axe && S.tools.pick ? S.tools : { axe: { t: 0, d: 0 }, pick: { t: 0, d: 0 } }; S.prof = S.prof || {};
-S.cb = S.cb && typeof S.cb === "object" ? S.cb : { head: 3, body: 3, legs: 3, hat: 0, cape: 3, cc: 0, hc: 0 };   // 치비 캐릭터 외형(12-chibi.js cbOf)
+S.cb = S.cb && typeof S.cb === "object" ? S.cb : null;   // 치비 캐릭터 외형(12-chibi.js cbOf)
+if (!S.cb || S.cb.v !== 2) S.cb = { head: 0, body: 0, legs: 0, hat: 0, cape: 2, cc: 0, hc: 0, hr: 0, sk: 0, v: 2 };   // 2026-12-23 자체 제작 부위로 바뀌어 예전(KayKit 부위) 외형은 기본 "여행자"로
 S.mat = S.mat || { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, hide: 0, bone: 0 }; S.pets = S.pets || []; S.petA = S.petA ?? -1;
 S.mat.ore = S.mat.ore || 0; S.mat.plank = S.mat.plank || 0; S.arena = S.arena || { best: 0, kills: 0, runs: 0, style: "sword", own: ["sword"], up: { atk: 0, hp: 0, xp: 0 }, rank: [], start: 1 }; S.idleT = S.idleT || Date.now(); S.daily = S.daily || null; S.story = S.story || { stage: 0, p: {}, notified: false, demon: 0, known: false }; S.fame = S.fame || 0; S.wedits = S.wedits || {}; S.wreg = S.wreg || {}; S.wp = S.wp || {}; S.wopen = S.wopen || {}; S.wcl = S.wcl || {}; S.quests = S.quests || []; S.qoffer = S.qoffer || null; S.crops = S.crops || {};
 const trees = S.trees;

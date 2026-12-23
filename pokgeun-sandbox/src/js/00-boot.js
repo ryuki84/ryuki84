@@ -26,13 +26,13 @@ THREE.ColorManagement.enabled = false;
 // 렌더 버전: 바뀌면 예전에 "툰으로 대체"했던 기기도 실사를 한 번 다시 시도해요(예전에는 한 번 실패하면 영원히 툰이었어요)
 const RENDER_VER = "2026-11-28";
 let SAFE_FROM = "";   // 툰이 된 이유: "safe"(기기 검사 실패 기록) / "url"(주소 지정) / ""
-const RSTYLE = (() => { try { const h = (location.hash.match(/style=(\w+)/) || [])[1]; let v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
-  let pref = null; try { pref = localStorage.getItem("pokgeun-style"); } catch (e) {}   // 설정에서 고른 그래픽 스타일
-  if (!v && (!pref || pref === "real" || pref === "pbr")) try { const raw = localStorage.getItem("pokgeun-safe"); if (raw) { let o = null; try { o = JSON.parse(raw); } catch (e) {} if (o && o.v === RENDER_VER) { v = o.style; SAFE_FROM = "safe"; } else localStorage.removeItem("pokgeun-safe"); } } catch (e) {}
-  if (!v) v = pref;
-  return ["toon", "cel", "pbr", "real"].includes(v) ? v : "real"; } catch (e) { return "toon"; } })();
+// 그래픽 개편(2026-12-23): 치비 화풍에 맞춘 "포근 툰"(soft) 하나로 통일. 예전 스타일은 비교용으로 주소(?style=real|toon|cel|pbr)로만 볼 수 있어요
+const RSTYLE = (() => { try { try { localStorage.removeItem("pokgeun-style"); localStorage.removeItem("pokgeun-safe"); } catch (e) {}
+  const h = (location.hash.match(/style=(\w+)/) || [])[1], v = new URLSearchParams(location.search).get("style") || h; if (v) SAFE_FROM = "url";
+  return ["toon", "cel", "pbr", "real", "soft"].includes(v) ? v : "soft"; } catch (e) { return "soft"; } })();
+const SOFT = RSTYLE === "soft", CELSTY = RSTYLE === "cel" || SOFT;   // CELSTY: 셀 계열(외곽선 색·그림자 색감)
 const REAL = RSTYLE === "real", PBRL = RSTYLE === "pbr" || REAL;
-const VIEW2D = (() => { try { const q = new URLSearchParams(location.search).get("view"); if (q) return q === "2d"; return localStorage.getItem("pokgeun-view") === "2d"; } catch (e) { return false; } })();
+try { localStorage.removeItem("pokgeun-view"); } catch (e) {}   // 2D 화면은 정리했어요
 THREE.ColorManagement.enabled = REAL;   // 듀랑고풍: 정확한 색 관리 + ACES 톤매핑
 const RX = REAL ? await Promise.all([import("three/addons/objects/Sky.js"), import("three/addons/postprocessing/OutputPass.js")]).catch(() => null) : null;
 const PBRX = PBRL ? await Promise.all([import("three/addons/postprocessing/GTAOPass.js"), Promise.resolve(null)]).catch(() => null) : null;

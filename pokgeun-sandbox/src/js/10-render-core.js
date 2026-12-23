@@ -15,7 +15,7 @@ if (!QLEVELS[gfxLv]) gfxLv = (window.matchMedia && matchMedia("(pointer:coarse)"
 const QUAL = { ...QLEVELS[gfxLv] }, TOUCHDEV = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const touchCap = () => { if (!TOUCHDEV) return; QUAL.dpr = Math.min(QUAL.dpr, gfxLv === "high" ? 2 : 1.5); if (gfxLv !== "high") QUAL.bloom = false; QUAL.shadow = Math.min(QUAL.shadow, gfxLv === "high" ? 2048 : 1024); };   // 휴대폰은 화면 픽셀이 많고 GPU가 약해서 낮춰요
 touchCap();
-{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${VIEW2D ? "귀여운 2D" : { real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
+{ const gi = document.getElementById("gfxinfo"); if (gi) { gi.innerHTML = `🎨 그래픽: <b>${{ real: "듀랑고풍(실사)", cel: "원신풍(애니 셀)", toon: "파스텔 툰", pbr: "부드러운 3D", soft: "포근 툰" }[RSTYLE]}</b> · 화질 ${QLEVELS[gfxLv].n} · 버전 ${RENDER_VER}` + (SAFE_FROM === "safe" ? ` <button id="tryReal">🌄 실사 그래픽 다시 시도</button>` : "");
   const tb = document.getElementById("tryReal"); if (tb) tb.onclick = () => { try { localStorage.removeItem("pokgeun-safe"); } catch (e) {} location.replace(location.pathname); }; } }
 let composer = null, bloomPass = null, gradePass = null, postTried = false;
 if (HAS3D) try {
@@ -27,7 +27,7 @@ if (HAS3D) try {
   Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.camera.updateProjectionMatrix();
   S3.add(amb, hemi, sun, sun.target);
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
-  const d = RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = RSTYLE === "cel" ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
+  const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
 if (R3) applyQuality(gfxLv);
 if (!R3) $("help").insertAdjacentHTML("afterbegin", `<p style="color:#c0392b;font-weight:700">⚠️ 3D 그래픽을 불러오지 못했어요. 인터넷 연결과 WebGL 지원 브라우저가 필요해요.</p>`);
@@ -70,7 +70,7 @@ function toonPatch(m, key = "rim") {
     if (prev) prev.call(m, sh); sh.uniforms.uRim = RIM; sh.uniforms.uRimC = RIMC;
     if (PBRL) sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\n if (any(isnan(gl_FragColor.rgb)) || any(isinf(gl_FragColor.rgb))) gl_FragColor.rgb = diffuseColor.rgb * .35;");
     if (PBRL) sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n material.specularF90 = .12; material.specularColor *= .5;");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uRim; uniform vec3 uRimC;").replace("#include <opaque_fragment>", (RSTYLE === "cel" ? "{ float bse = max(dot(diffuseColor.rgb, vec3(.3333)), 1e-3); float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3333)) / bse; float shd = clamp(1.1 - lit, 0.0, 1.0); float lm = dot(outgoingLight, vec3(.299, .587, .114)); outgoingLight = mix(vec3(lm), outgoingLight, 1.0 + shd * .4) * mix(vec3(1.0), vec3(.8, .85, 1.12), shd); }\n" : "") + "#include <opaque_fragment>").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float rf = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6); totalEmissiveRadiance += uRimC * rf * uRim; }");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uRim; uniform vec3 uRimC;").replace("#include <opaque_fragment>", (CELSTY ? "{ float bse = max(dot(diffuseColor.rgb, vec3(.3333)), 1e-3); float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(.3333)) / bse; float shd = clamp(1.1 - lit, 0.0, 1.0); float lm = dot(outgoingLight, vec3(.299, .587, .114)); outgoingLight = mix(vec3(lm), outgoingLight, 1.0 + shd * " + (SOFT ? ".3" : ".4") + ") * mix(vec3(1.0), " + (SOFT ? "vec3(.9, .84, 1.04)" : "vec3(.8, .85, 1.12)") + ", shd); }\n" : "") + "#include <opaque_fragment>").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n { float rf = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6); totalEmissiveRadiance += uRimC * rf * uRim; }");
   };
   m.customProgramCacheKey = () => key + (m.userData.pk || "");
   return m;
@@ -91,7 +91,7 @@ const K = (p, r, h, c, x, y, z, n = 7, o) => addM(p, geo(`k${r},${h},${n}`, () =
 const I = (p, r, c, x, y, z, o) => addM(p, geo(`i${r}`, () => new THREE.IcosahedronGeometry(r, 0)), c, x, y, z, o);
 const TR = (p, r, t, c, x, y, z, o) => addM(p, geo(`t${r},${t}`, () => new THREE.TorusGeometry(r, t, 6, 14)), c, x, y, z, o);
 const HALF = Math.PI / 2;
-const OUTM = new THREE.MeshBasicMaterial({ color: RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
+const OUTM = new THREE.MeshBasicMaterial({ color: SOFT ? 0x4a3040 : RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
 const HDR = (hex, k = 2.4, o = {}) => { const m = new THREE.MeshBasicMaterial({ color: hex, ...o }); m.color.multiplyScalar(k); return m; };
 const WIND = { value: 0 };
 function windMat(opts, amp) {
@@ -200,7 +200,7 @@ const detailTex = () => _detail || (_detail = REAL ? groundTex() : mkCanvasTex(1
 }));
 const cloudTex = () => _cloud || (_cloud = mkCanvasTex(256, (x, n) => { const r = mulberry32(8); for (let i = 0; i < 18; i++) { const cx = r() * n, cy = r() * n, rad = 26 + r() * 40; for (const [ox, oy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, rad); g.addColorStop(0, "rgba(12,24,60,.34)"); g.addColorStop(1, "rgba(12,24,60,0)"); x.fillStyle = g; x.fillRect(0, 0, n, n); } } }));
 function outline(g, t = 1.1) {
-  if (PBRL) return g; if (RSTYLE === "cel") t += .015;
+  if (PBRL) return g; if (CELSTY) t += SOFT ? .01 : .015;
   const L = []; g.traverse(o => { if (o.isMesh && !o.userData.ol) L.push(o); });
   for (const m of L) { const o = new THREE.Mesh(m.geometry, OUTM); o.scale.setScalar(t); o.userData.ol = 1; m.add(o); }
   return g;

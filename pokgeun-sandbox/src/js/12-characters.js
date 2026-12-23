@@ -74,15 +74,16 @@ const KCLS = [["knight", "기사"], ["barbarian", "바바리안"], ["mage", "마
 const KW = { "🗡️": "sword_1handed", "🪓": "axe_1handed" }, KSH = ["shield_round", "shield_square", "shield_badge", "shield_spikes", "shield_badge_color"];
 const KEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
 const KAY = { ready: false, failed: false, started: false, src: {}, clips: {}, wpn: {}, sc: 1 };
-const KOUT = new THREE.MeshBasicMaterial({ color: RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
-const KOW = RSTYLE === "cel" ? "0.034" : "0.03";
+const KOUT = new THREE.MeshBasicMaterial({ color: SOFT ? 0x4a3040 : RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
+const KOW = CELSTY ? (SOFT ? "0.032" : "0.034") : "0.03";
 KOUT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n#ifdef USE_SKINNING\n transformed += normalize(objectNormal) * " + KOW + ";\n#else\n transformed += normalize(normal) * " + KOW + ";\n#endif"); };
 KOUT.customProgramCacheKey = () => "kout";
 function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
   const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "staff", "wand", "dagger", "crossbow_1handed"];
   const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = REAL ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
-  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`))]).then(r => {
+  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`)), L.loadAsync(`assets/chars2/kit.${KEXT}`)]).then(r => {
+    kitPrep(r[r.length - 1].scene);   // 자체 제작 부위
     KCLS.forEach((c, i) => { KAY.src[c[0]] = raw(r[i].scene); });
     r[KCLS.length].animations.forEach(a => { KAY.clips[a.name] = a; });
     WS.forEach((w, i) => { KAY.wpn[w] = raw(r[KCLS.length + 1 + i].scene); });
