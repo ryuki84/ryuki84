@@ -740,6 +740,21 @@ function buildPlayer() {
 }
 const WEAPON_MODEL = { 검: 'sword_1handed', 단검: 'dagger', 도끼: 'axe_1handed', 대검: 'sword_2handed', 망치: 'sword_2handed' };
 const isTwoHanded = w => w && (w.base === '대검' || w.base === '망치');
+function buildItemMesh(w) { // 바닥에 떨어진 장비
+  if (slotOf(w) === 'weapon') return buildWeaponMesh(w);
+  const g = new THREE.Group(), col = RARITY[w.rarity].hex, m = c => mat(c, w.rarity ? { emissive: new THREE.Color(col).multiplyScalar(0.25).getHex() } : {});
+  if (w.slot === 'ring') {
+    mesh(new THREE.TorusGeometry(0.2, 0.055, 8, 20), m([0xc77b45, 0xd5dce6, 0xf0c040, 0xff9a3c][w.rarity]), 0, 0, 0, g);
+    mesh(new THREE.OctahedronGeometry(0.11), mat(col, { emissive: new THREE.Color(col).multiplyScalar(0.5).getHex() }), 0, 0.27, 0, g);
+  } else {
+    const c = { 가죽옷: 0x9a6238, 사슬갑옷: 0x8d99a8, 판금갑옷: 0xc3ccd8 }[w.base];
+    mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.5, 10), m(c), 0, 0, 0, g).scale.z = 0.7;
+    for (const x of [-0.3, 0.3]) mesh(new THREE.SphereGeometry(0.14, 10, 8), m(c), x, 0.2, 0, g);
+    mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 10), mat(0x5a3a22), 0, -0.2, 0, g).scale.z = 0.75;
+  }
+  if (!COARSE) outline(g, 0.02);
+  return g;
+}
 function buildWeaponMesh(w) {
   const col = RARITY[w.rarity].hex;
   return propModel(WEAPON_MODEL[w.base] || 'sword_1handed', { ol: 0.02, emissive: w.rarity >= 1 ? col : 0, ei: [0, 0.35, 0.5, 0.8][w.rarity] });
@@ -897,6 +912,43 @@ function makeWeapon(level, rarity = rollRarity(), baseName) {
   w.name = `${affs[0] ? affs[0].pre + ' ' : ''}${MATERIALS[rarity]} ${b.base}`;
   return w;
 }
+// 갑옷 · 반지 (w.slot 이 없으면 무기)
+const ARMORS = [
+  { base: '가죽옷', def: 5, ms: 6 }, { base: '사슬갑옷', def: 8, ms: 0 }, { base: '판금갑옷', def: 12, ms: -8 },
+];
+const RINGS = [{ base: '반지', crit: 4 }, { base: '인장', dmg: 3 }, { base: '부적', hp: 18 }];
+const GRADE = { armor: ['낡은', '튼튼한', '정교한', '태고의'], ring: ['구리', '은', '금', '태고의'] };
+const GEAR_AFFIXES = {
+  armor: [
+    { pre: '단단한', apply: w => { w.def = Math.round(w.def * 1.3) + 1; } },
+    { pre: '수호자의', apply: (w, k) => { w.hp += Math.round(randi(15, 30) * k); } },
+    { pre: '바람의', apply: w => { w.ms += randi(4, 8); } },
+    { pre: '흡혈의', apply: w => { w.ls += randi(2, 4); } },
+  ],
+  ring: [
+    { pre: '날카로운', apply: w => { w.crit += randi(4, 8); } },
+    { pre: '힘센', apply: (w, k) => { w.dmg += Math.round(randi(2, 5) * k); } },
+    { pre: '생명의', apply: (w, k) => { w.hp += Math.round(randi(12, 25) * k); } },
+    { pre: '흡혈의', apply: w => { w.ls += randi(2, 5); } },
+    { pre: '바람의', apply: w => { w.ms += randi(3, 7); } },
+  ],
+};
+const slotOf = w => w.slot || 'weapon';
+function makeWearable(slot, level, rarity = rollRarity(), baseName) {
+  const list = slot === 'armor' ? ARMORS : RINGS, b = baseName ? list.find(x => x.base === baseName) : pick(list);
+  const k = 1 + (level - 1) * 0.1, scale = RARITY[rarity].mult * k * rand(0.9, 1.1);
+  const w = { id: Math.random().toString(36).slice(2, 9), slot, base: b.base, rarity, lvl: level, dmg: Math.round((b.dmg || 0) * scale), hp: Math.round((b.hp || 0) * scale),
+    def: Math.round((b.def || 0) * scale), crit: Math.round((b.crit || 0) * RARITY[rarity].mult), ms: b.ms || 0, ls: 0, fire: 0 };
+  const affs = [...GEAR_AFFIXES[slot]].sort(() => Math.random() - 0.5).slice(0, rarity);
+  affs.forEach(a => a.apply(w, k));
+  w.name = `${affs[0] ? affs[0].pre + ' ' : ''}${GRADE[slot][rarity]} ${b.base}`;
+  return w;
+}
+// 몬스터와 상자에서 나오는 장비: 무기 55% · 갑옷 28% · 반지 17%
+function makeGear(level, rarity) {
+  const x = Math.random();
+  return x < 0.55 ? makeWeapon(level, rarity) : makeWearable(x < 0.83 ? 'armor' : 'ring', level, rarity);
+}
 function weaponDesc(w) {
   const p = [`공격력 ${w.dmg}`, `속도 ${w.spd}`];
   if (w.fire) p.push(`화염 +${w.fire}`);
@@ -911,17 +963,24 @@ function weaponDesc(w) {
 // ============================================================
 const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
-  res: { wood: 0, stone: 0, berry: 0, potion: 1 },
-  items: [], equipped: null,
+  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0 },
+  items: [], equipped: null, armor: null, ring: null,
   quest: 0, questActive: false, questBase: 0,
   kills: { slime: 0, skeleton: 0, golem: 0 },
   structures: [], glider: false, shrineDone: false, shrineChestOpened: false,
   openedChests: [], time: 0.28, spawn: { x: 0, z: 4 },
 };
 const xpNeed = () => Math.round(60 * Math.pow(state.level, 1.45));
-const weapon = () => state.items.find(i => i.id === state.equipped) || state.items[0];
-const maxHp = () => 100 + (state.level - 1) * 12 + (weapon()?.hp || 0);
-const baseDmg = () => (weapon()?.dmg || 5) + (state.level - 1) * 2;
+const SLOT_KEY = { weapon: 'equipped', armor: 'armor', ring: 'ring' };
+const worn = slot => state.items.find(i => i.id === state[SLOT_KEY[slot]]);
+const weapon = () => worn('weapon') || state.items.find(i => slotOf(i) === 'weapon');
+const isWorn = w => w === weapon() || w === worn('armor') || w === worn('ring');
+const bonus = k => (weapon()?.[k] || 0) + (worn('armor')?.[k] || 0) + (worn('ring')?.[k] || 0); // 장착한 장비의 합
+const maxHp = () => 100 + (state.level - 1) * 12 + bonus('hp');
+const baseDmg = () => 5 * !weapon() + bonus('dmg') + (state.level - 1) * 2;
+const critChance = () => Math.min(0.75, 0.12 + bonus('crit') / 100);
+const guard = () => bonus('def') / (bonus('def') + 50); // 받는 피해 감소 비율
+const moveMult = () => 1 + bonus('ms') / 100;
 
 // ============================================================
 // 사운드 (WebAudio로 간단한 효과음)
@@ -1338,6 +1397,11 @@ const ETYPES = {
   skeleton: { name: '해골 병사', hp: 70, speed: 4.4, dmg: 11, xp: 30, gold: [3, 9], r: 0.6, reach: 1.7, aggro: 15 },
   golem: { name: '바위 골렘', hp: 520, speed: 2.0, dmg: 26, xp: 220, gold: [40, 80], r: 1.5, reach: 2.8, aggro: 18, boss: true },
 };
+const ENEMY_MATS = { // [재료, 확률, 최소, 최대]
+  slime: [['hide', 0.4, 1, 1]],
+  skeleton: [['bone', 0.65, 1, 2], ['hide', 0.35, 1, 1]],
+  golem: [['ore', 1, 6, 9], ['stone', 1, 5, 8]],
+};
 const hpBarGeo = new THREE.PlaneGeometry(1, 0.12);
 class Enemy {
   constructor(type, x, z, elite = false) {
@@ -1386,12 +1450,13 @@ class Enemy {
     gainXp(Math.round(this.def.xp * (this.elite ? 3 : 1) * (1 + (state.level - 1) * 0.1)));
     const n = randi(...this.def.gold) * (this.elite ? 3 : 1);
     dropGold(this.pos, n);
-    const chance = this.def.boss ? 1 : this.elite ? 0.9 : this.type === 'skeleton' ? 0.35 : 0.2;
+    const chance = this.def.boss ? 1 : this.elite ? 0.9 : this.type === 'skeleton' ? 0.4 : 0.25;
     if (Math.random() < chance) {
       const r = this.def.boss ? Math.max(2, rollRarity(2)) : rollRarity(this.elite ? 1.5 : 0);
-      dropItem(this.pos, makeWeapon(state.level, r));
+      dropItem(this.pos, makeGear(state.level, r));
     }
-    if (this.type === 'skeleton' && Math.random() < 0.4) addRes('stone', 1, this.pos);
+    if (this.def.boss) dropItem(this.pos, makeWearable(pick(['armor', 'ring']), state.level + 1, Math.max(2, rollRarity(2))));
+    for (const [k, p, lo, hi] of ENEMY_MATS[this.type]) if (this.elite || Math.random() < p) addRes(k, randi(lo, hi) * (this.elite ? 2 : 1), this.pos);
     sfx(180, 0.25, 'sawtooth', 0.05, -120);
     if (this.def.boss) { toast('🏔️ 바위 골렘을 쓰러뜨렸다!', '#ffb35a'); golemTimer = 180; }
   }
@@ -1517,7 +1582,7 @@ function inCone(face, dx, dz, range, arc) {
   return diff < arc / 2;
 }
 function rollDamage() {
-  const crit = Math.random() < 0.12;
+  const crit = Math.random() < critChance();
   const d = Math.round(baseDmg() * rand(0.85, 1.15) * (crit ? 1.8 : 1));
   return [d, crit];
 }
@@ -1527,7 +1592,8 @@ function onHitEnemy(e, mult = 1) {
   e.hit(d, player.pos, crit);
   const w = weapon();
   if (w?.fire) { e.burn = 2; e.burnDmg = w.fire; }
-  if (w?.ls) healPlayer(Math.max(1, Math.round(d * w.ls / 100)), false);
+  const ls = bonus('ls');
+  if (ls) healPlayer(Math.max(1, Math.round(d * ls / 100)), false);
 }
 function attack() {
   if (player.dead || player.atkCd > 0 || player.roll > 0) return;
@@ -1596,8 +1662,9 @@ function ring(pos, radius, color) {
   scene.add(m);
   effects.push({ m, t: 0, dur: 0.4, update(t) { const s = 1 + t / this.dur * radius * 2; m.scale.setScalar(s); m.material.opacity = 0.8 * (1 - t / this.dur); } });
 }
-function damagePlayer(dmg, from) {
+function damagePlayer(dmg, from, raw = false) { // raw: 방어력을 무시 (낙하)
   if (player.inv > 0 || player.dead) return;
+  if (!raw) dmg = Math.max(1, Math.round(dmg * (1 - guard())));
   state.hp -= dmg;
   player.inv = 0.5;
   if (player.roll <= 0 && player.swing <= 0) player.mesh.userData.anim.once('Hit_A', 2.4, 0.04, 0.2);
@@ -1656,7 +1723,7 @@ function eatBerry() {
 // ============================================================
 // 채집 & 루트
 // ============================================================
-const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪' };
+const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩' };
 function addRes(k, n, pos) {
   state.res[k] += n;
   if (pos) floatText(`+${n} ${RES_ICON[k]}`, pos, '#fff3c4', 15);
@@ -1669,8 +1736,10 @@ function hitResource(r) {
   else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(700, 0.05, 'square', 0.04); }
   if (r.hp <= 0) {
     r.alive = false; r.mesh.visible = false; natSync(r.mesh.userData.nat); r.regrow = rand(50, 90);
-    if (r.type === 'tree') { addRes('wood', 2 * g); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
-    else { addRes('stone', 2 * g); if (Math.random() < 0.08) dropGold(r.mesh.position, randi(5, 15)); }
+    const at = new THREE.Vector3(r.x, r.mesh.position.y + 0.6, r.z);
+    if (r.type === 'tree') { addRes('wood', 2 * g); if (Math.random() < 0.35) addRes('fiber', 1, at); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
+    else { addRes('stone', 2 * g); const rich = r.maxHp > 4 || r.mesh.position.y > 10; if (Math.random() < (rich ? 0.8 : 0.25)) addRes('ore', rich ? randi(2, 3) : 1, at); // 큰 바위와 산 바위에 철이 많다
+      if (Math.random() < 0.08) dropGold(r.mesh.position, randi(5, 15)); }
   }
 }
 const loot = [];
@@ -1685,7 +1754,7 @@ function dropGold(pos, n) {
 }
 function dropItem(pos, w) {
   const m = new THREE.Group();
-  const wm = buildWeaponMesh(w); wm.rotation.set(0, 0, Math.PI / 2.5); wm.position.y = 0.6; m.add(wm);
+  const wm = buildItemMesh(w); if (!w.slot) wm.rotation.set(0, 0, Math.PI / 2.5); wm.position.y = 0.6; m.add(wm);
   if (w.rarity >= 1) {
     const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: RARITY[w.rarity].hex, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
     beam.position.y = 3; m.add(beam);
@@ -1720,19 +1789,24 @@ function pickupItem(w) {
   state.items.push(w);
   toast(`<span style="color:${RARITY[w.rarity].css}">[${RARITY[w.rarity].name}] ${w.name}</span> 획득`);
   sfx(880, 0.1, 'triangle', 0.05);
-  const cur = weapon();
+  const slot = slotOf(w), cur = slot === 'weapon' ? weapon() : worn(slot);
   w.fresh = true;
-  if (dps(w) <= dps(cur) * 1.15) return;
-  // 쓰던 무기의 종류나 채집 능력을 잃지 않을 때만 자동 장착
-  if (settings.autoEquip && !cur.lock && w.base === cur.base && w.gather >= cur.gather) { delete w.fresh; equip(w.id); toast('➡️ 더 강한 무기를 자동 장착했다'); }
-  else toast(`▲ 지금 무기보다 강하다. 가방에서 비교해 보자`);
+  if (cur && power(w) <= power(cur) * 1.15) return;
+  // 빈 칸이거나, 쓰던 것과 같은 종류이고 채집 능력을 잃지 않을 때만 자동 장착
+  if (settings.autoEquip && (!cur || (!cur.lock && w.base === cur.base && (w.gather || 0) >= (cur.gather || 0)))) { delete w.fresh; equip(w.id); toast(`➡️ ${w.name} 자동 장착`); }
+  else toast('▲ 지금 장비보다 강하다. 가방에서 비교해 보자');
+}
+function withHpRatio(change) { // 최대 체력이 바뀌어도 체력 비율은 그대로
+  const ratio = state.hp / maxHp();
+  change();
+  state.hp = Math.max(1, Math.round(maxHp() * ratio));
 }
 function equip(id) {
-  const ratio = state.hp / maxHp();
-  state.equipped = id;
-  state.hp = Math.round(maxHp() * ratio);
-  refreshWeaponMesh();
+  const w = state.items.find(i => i.id === id), slot = slotOf(w);
+  withHpRatio(() => { state[SLOT_KEY[slot]] = id; });
+  if (slot === 'weapon') refreshWeaponMesh();
 }
+function unequip(slot) { withHpRatio(() => { state[SLOT_KEY[slot]] = null; }); }
 
 // ============================================================
 // 퍼즐 (유적의 수정)
@@ -1781,7 +1855,7 @@ function openChest(c) {
     dropItem(c.mesh.position, makeWeapon(state.level + 2, 3));
   } else {
     dropGold(c.mesh.position, c.golden ? randi(80, 140) : randi(20, 45));
-    dropItem(c.mesh.position, makeWeapon(state.level + (c.golden ? 2 : 0), c.golden ? 3 : Math.max(1, rollRarity(1))));
+    dropItem(c.mesh.position, c.golden ? makeWeapon(state.level + 2, 3) : makeGear(state.level, Math.max(1, rollRarity(1))));
     if (!c.golden) addRes('potion', 1, c.mesh.position);
   }
 }
@@ -1793,7 +1867,13 @@ const RECIPES = [
   { id: 'lantern', name: '🏮 가로등', desc: '밤길을 밝혀준다', cost: { wood: 2, stone: 2 }, build: true },
   { id: 'hut', name: '🏠 작은 오두막', desc: '새로운 부활 지점이 된다', cost: { wood: 25, stone: 15 }, build: true },
   { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복', cost: { berry: 3 } },
-  { id: 'axe', name: '🪓 정교한 돌도끼', desc: '채집량이 많은 희귀 도끼', cost: { wood: 8, stone: 10 } },
+  { id: 'axe', name: '🪓 정교한 돌도끼', desc: '채집량이 많은 희귀 도끼', cost: { wood: 8, stone: 10 }, make: () => { const w = makeWeapon(state.level, 2, '도끼'); w.gather += 2; w.name = '정교한 돌도끼'; return w; } },
+  { id: 'forge', name: '⚔️ 미스릴 무기', desc: '희귀 무기. 종류는 무작위', cost: { ore: 10, wood: 6, hide: 2 }, make: () => makeWeapon(state.level, 2) },
+  { id: 'leather', name: '🥋 튼튼한 가죽옷', desc: '마법 갑옷. 가볍고 빠르다', cost: { hide: 5, fiber: 4 }, make: () => makeWearable('armor', state.level, 1, '가죽옷') },
+  { id: 'chain', name: '🥋 정교한 사슬갑옷', desc: '희귀 갑옷. 무난한 방어력', cost: { ore: 8, hide: 4, fiber: 2 }, make: () => makeWearable('armor', state.level, 2, '사슬갑옷') },
+  { id: 'plate', name: '🥋 정교한 판금갑옷', desc: '희귀 갑옷. 단단하지만 느려진다', cost: { ore: 14, hide: 3, bone: 3 }, make: () => makeWearable('armor', state.level, 2, '판금갑옷') },
+  { id: 'ring', name: '💍 은 반지', desc: '마법 반지. 치명타 확률 증가', cost: { ore: 4, bone: 2 }, make: () => makeWearable('ring', state.level, 1, '반지') },
+  { id: 'signet', name: '💍 금 인장', desc: '희귀 반지. 공격력 증가', cost: { ore: 9, bone: 6 }, make: () => makeWearable('ring', state.level, 2, '인장') },
 ];
 const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).join(' ');
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
@@ -1801,11 +1881,11 @@ const pay = c => Object.entries(c).forEach(([k, v]) => (state.res[k] -= v));
 function craft(r) {
   if (!canAfford(r.cost)) return;
   if (r.build) { closeAll(); startBuild(r); return; }
-  if (r.id === 'axe' && bagFull()) { toast('🎒 가방이 가득 찼다. 무기를 먼저 정리하자', '#ff9a9a'); return; }
+  if (r.make && bagFull()) { toast('🎒 가방이 가득 찼다. 장비를 먼저 정리하자', '#ff9a9a'); return; }
   pay(r.cost);
   if (r.id === 'potion') addRes('potion', 1);
-  if (r.id === 'axe') { const w = makeWeapon(state.level, 2, '도끼'); w.gather += 2; w.name = '정교한 돌도끼'; pickupItem(w); }
-  toast(`${r.name} 제작 완료`);
+  if (r.make) pickupItem(r.make());
+  if (!r.make) toast(`${r.name} 제작 완료`);
   sfx(700, 0.1, 'triangle', 0.05);
 }
 function startBuild(r) {
@@ -1898,12 +1978,12 @@ const QUESTS = [
     intro: '요즘 마을 밖에 슬라임이 너무 많아졌어.\n6마리만 혼내줄 수 있어?',
     progress: q => `${Math.min(state.kills.slime - state.questBase, 6)}/6`, done: () => state.kills.slime - state.questBase >= 6,
     finish: () => { pickupItem(makeWeapon(state.level, 1, '검')); state.gold += 40; return '대단해! 우리 할아버지가 쓰던 검이야. 가져가!'; } },
-  { giver: 'pio', title: '따뜻한 마을', goal: '모닥불 하나 짓기 (C 제작)',
-    intro: '삐릿! 밤마다 너무 추워…\n나무 5개랑 돌 3개로 모닥불을 지어줄래? C를 누르면 제작할 수 있어!',
+  { giver: 'pio', title: '따뜻한 마을', goal: '모닥불 하나 짓기 (🔨 제작)',
+    intro: '삐릿! 밤마다 너무 추워…\n나무 5개랑 돌 3개로 모닥불을 지어줄래? 위쪽 🔨 버튼을 누르면 제작할 수 있어!',
     progress: () => '', done: () => structures.some(s => s.type === 'campfire'),
     finish: () => { addRes('berry', 6); state.gold += 50; return '따뜻하다~ 고마워! 열매 좀 가져가. 🍓x6'; } },
   { giver: 'pio', title: '잊혀진 유적', goal: '서쪽 유적의 수정 3개를 동시에 밝히고 상자 열기',
-    intro: '서쪽에 오래된 유적이 있어.\n세 개의 수정을 동시에 빛나게 하면 문이 열린대!\n수정은 금방 꺼지니까 빠르게 쳐야 해. (Q 회오리도 써봐!)',
+    intro: '서쪽에 오래된 유적이 있어.\n세 개의 수정을 동시에 빛나게 하면 문이 열린대!\n수정은 금방 꺼지니까 빠르게 쳐야 해. (🌀 회오리도 써봐!)',
     progress: () => (state.shrineDone ? '상자를 열자' : ''), done: () => state.shrineChestOpened,
     finish: () => { state.gold += 120; return '그게 전설의 날개구나!\n산꼭대기에서 뛰어내려 활공해봐! 🪙 120'; } },
   { giver: 'moko', title: '산의 수호자', goal: '북동쪽 산의 바위 골렘 처치', base: () => state.kills.golem,
@@ -1934,12 +2014,12 @@ function talk(n) {
     if (state.gold >= 25) { state.gold -= 25; addRes('potion', 1); sfx(900, 0.08, 'square', 0.04); $('dText').textContent = '매번 고마워~ 또 와!'; }
     else $('dText').textContent = '음… 골드가 조금 모자라네.';
   }]);
-  if (n.id === 'pio') btns.push(['💰 낡은 무기 팔기', () => {
+  if (n.id === 'pio') btns.push(['💰 낡은 장비 팔기', () => {
     const sell = state.items.filter(isJunk);
-    if (!sell.length) { $('dText').textContent = '팔 만한 무기가 없네? (희귀 이상과 잠근 무기는 안 팔아)'; return; }
-    const g = sell.reduce((s, w) => s + weaponPrice(w), 0);
-    removeWeapons(sell); state.gold += g; save();
-    $('dText').textContent = `무기 ${sell.length}개를 ${g}🪙에 사줄게! 삐릿!`; sfx(1200, 0.08, 'square', 0.04);
+    if (!sell.length) { $('dText').textContent = '팔 만한 장비가 없네? (희귀 이상과 잠근 장비는 안 팔아)'; return; }
+    const g = sell.reduce((s, w) => s + gearPrice(w), 0);
+    removeGear(sell); state.gold += g; save();
+    $('dText').textContent = `장비 ${sell.length}개를 ${g}🪙에 사줄게! 삐릿!`; sfx(1200, 0.08, 'square', 0.04);
   }]);
   btns.push(['안녕!', closeAll]);
   openDialog(n.name, text, btns);
@@ -2003,7 +2083,7 @@ function interact() {
   if (t.kind === 'chest') openChest(t.c);
   if (t.kind === 'bush') {
     t.r.ripe = false; t.r.regrow = rand(40, 70); t.r.mesh.userData.berries.visible = false;
-    addRes('berry', randi(2, 4), new THREE.Vector3(t.r.x, t.r.mesh.position.y, t.r.z)); sfx(900, 0.06, 'sine', 0.05);
+    addRes('berry', randi(2, 4), new THREE.Vector3(t.r.x, t.r.mesh.position.y, t.r.z)); addRes('fiber', randi(1, 2), new THREE.Vector3(t.r.x, t.r.mesh.position.y + 0.7, t.r.z)); sfx(900, 0.06, 'sine', 0.05);
   }
 }
 
@@ -2012,7 +2092,7 @@ function interact() {
 // ============================================================
 const TABS = [['equip', '🛡️ 장비'], ['inv', '🎒 가방'], ['craft', '🔨 제작'], ['set', '⚙️ 설정']];
 let menuTab = 'inv';
-const bag = { cat: 'all', sel: null, qty: 1 };
+const bag = { cat: 'all', slot: null, sel: null, qty: 1 }; // slot: 장비 탭의 '바꾸기'로 열면 그 칸만 보여 준다
 let armed = null; // 되돌릴 수 없는 버튼은 두 번 눌러야 실행
 function togglePanel(tab) {
   if (uiOpen === 'menu' && menuTab === tab) { closeAll(); return; }
@@ -2024,7 +2104,7 @@ function togglePanel(tab) {
   openTab(tab);
 }
 function openTab(tab) {
-  menuTab = tab; armed = null; bag.sel = null; bag.qty = 1;
+  menuTab = tab; armed = null; bag.sel = null; bag.slot = null; bag.qty = 1;
   renderMenu();
   $('menuBody').scrollTop = 0;
 }
@@ -2042,84 +2122,104 @@ function renderMenu() {
 }
 
 // ---------- 장비 ----------
-const WEAPON_ICON = { 검: '🗡️', 도끼: '🪓', 대검: '⚔️', 단검: '🔪' };
-const dps = w => (w.dmg + (state.level - 1) * 2) * w.spd / 0.55; // 초당 피해 (치명타 · 화염 제외)
+const GEAR_ICON = { 검: '🗡️', 도끼: '🪓', 대검: '⚔️', 단검: '🔪', 가죽옷: '🥋', 사슬갑옷: '🥋', 판금갑옷: '🛡️', 반지: '💍', 인장: '💍', 부적: '📿' };
+const SLOTS = [['weapon', '무기'], ['armor', '갑옷'], ['ring', '반지']];
+const dps = w => (w.dmg + (worn('armor')?.dmg || 0) + (worn('ring')?.dmg || 0) + (state.level - 1) * 2) * (w.spd || 0) / 0.55; // 초당 피해 (치명타 · 화염 제외)
+// 같은 칸의 장비끼리 견주는 점수
+const power = w => slotOf(w) === 'weapon' ? dps(w) : (w.def || 0) * 3 + (w.hp || 0) * 0.7 + (w.crit || 0) * 3 + (w.dmg || 0) * 4 + (w.ls || 0) * 4 + (w.ms || 0) * 2;
+const better = (w, cur) => !cur || (w !== cur && power(w) > power(cur) * 1.02);
+const pct = v => v + '%';
 const STATS = [ // [이름, 값, 표시]
-  ['초당 피해', dps, v => v.toFixed(1)], ['공격력', w => w.dmg, v => v], ['공격 속도', w => w.spd, v => +v.toFixed(2)],
-  ['채집', w => w.gather, v => 'x' + v], ['화염', w => w.fire, v => v], ['흡혈', w => w.ls, v => v + '%'], ['체력', w => w.hp, v => v],
+  ['초당 피해', w => slotOf(w) === 'weapon' ? dps(w) : 0, v => v.toFixed(1)], ['공격력', w => w.dmg, v => v], ['공격 속도', w => w.spd, v => +v.toFixed(2)],
+  ['방어력', w => w.def, v => v], ['치명타', w => w.crit, pct], ['체력', w => w.hp, v => v], ['흡혈', w => w.ls, pct], ['이동 속도', w => w.ms, pct],
+  ['채집', w => w.gather, v => 'x' + v], ['화염', w => w.fire, v => v],
 ];
-function statsHtml(w, cur) {
+function statsHtml(w, cur = w) { // cur 가 null 이면 빈 칸과 비교
   return '<div class="stats">' + STATS.map(([n, get, fmt]) => {
-    const v = get(w), c = cur ? get(cur) : v, d = v - c;
+    const v = get(w) || 0, c = (cur && get(cur)) || 0, d = v - c;
     if (!v && !c) return '';
     const diff = Math.abs(d) < 0.005 ? '' : `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${fmt(Math.abs(d)).toString().replace('x', '')}</em>`;
     return `<span>${n}</span><b>${fmt(v)}${diff}</b>`;
   }).join('') + '</div>';
 }
+const headHtml = (w, extra = '') => `<div class="dhead"><i>${GEAR_ICON[w.base] || '🗡️'}</i><div><b style="color:${RARITY[w.rarity].css}">${w.name}</b><small>${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}${extra}</small></div></div>`;
 function equipHtml() {
-  const w = weapon(), k = state.kills;
-  return `<div class="card2"><div class="dhead"><i>${WEAPON_ICON[w.base] || '🗡️'}</i><div><b style="color:${RARITY[w.rarity].css}">${w.name}</b><small>${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}</small></div></div>${statsHtml(w)}
-      <button data-tab="inv">무기 바꾸기</button></div>
-    <div class="card2"><h3>캐릭터</h3><div class="stats"><span>레벨</span><b>${state.level}</b><span>경험치</span><b>${state.xp} / ${xpNeed()}</b><span>체력</span><b>${Math.ceil(state.hp)} / ${maxHp()}</b><span>활공 날개</span><b>${state.glider ? '🪂 보유' : '없음'}</b></div></div>
+  const k = state.kills, mv = bonus('ms');
+  return `<div class="slots">${SLOTS.map(([slot, n]) => {
+    const w = slot === 'weapon' ? weapon() : worn(slot), up = state.items.some(i => slotOf(i) === slot && better(i, w));
+    return `<div class="card2"><h3>${n}</h3>${w ? headHtml(w) + statsHtml(w) : '<p class="tip">비어 있다</p>'}<button data-slot="${slot}">${w ? '바꾸기' : '고르기'}${up ? ' <b class="up">▲</b>' : ''}</button></div>`;
+  }).join('')}</div>
+    <div class="card2"><h3>캐릭터</h3><div class="stats"><span>레벨</span><b>${state.level}</b><span>경험치</span><b>${state.xp} / ${xpNeed()}</b><span>체력</span><b>${Math.ceil(state.hp)} / ${maxHp()}</b>
+      <span>공격력</span><b>${baseDmg()}</b><span>치명타 확률</span><b>${Math.round(critChance() * 100)}%</b><span>방어력</span><b>${bonus('def')} (받는 피해 -${Math.round(guard() * 100)}%)</b>
+      <span>이동 속도</span><b>${100 + mv}%</b><span>활공 날개</span><b>${state.glider ? '🪂 보유' : '없음'}</b></div></div>
     <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b></div></div>`;
 }
 
 // ---------- 가방 ----------
-const BAG_CAP = 30; // 무기 칸. 재료와 음식은 칸을 차지하지 않는다
+const BAG_CAP = 30; // 장비 칸. 재료와 음식은 칸을 차지하지 않는다
 const bagFull = () => state.items.length >= BAG_CAP;
 const RES_INFO = {
   potion: { cat: 'food', name: '회복 물약', price: 12, use: '마시기', desc: () => `체력을 ${60 + state.level * 8} 회복한다` },
   berry: { cat: 'food', name: '열매', price: 3, use: '먹기', desc: () => '체력을 15 회복한다. 물약 재료' },
   wood: { cat: 'mat', name: '나무', price: 2, desc: () => '건축과 제작의 기본 재료' },
   stone: { cat: 'mat', name: '돌', price: 2, desc: () => '건축과 제작의 기본 재료' },
+  fiber: { cat: 'mat', name: '섬유', price: 2, desc: () => '열매 덤불과 나무에서 얻는다. 갑옷 재료' },
+  hide: { cat: 'mat', name: '가죽', price: 4, desc: () => '슬라임과 해골 병사에게서 얻는다. 갑옷과 무기 재료' },
+  bone: { cat: 'mat', name: '뼈', price: 3, desc: () => '해골 병사에게서 얻는다. 반지와 판금갑옷 재료' },
+  ore: { cat: 'mat', name: '철광석', price: 4, desc: () => '바위에서 나온다. 큰 바위와 산의 바위에 많다. 장비 재료' },
 };
 const CATS = [['all', '전체'], ['gear', '⚔️ 장비'], ['food', '🍓 음식'], ['mat', '🪵 재료']];
-const weaponPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2;
-const weaponScrap = w => ({ wood: 1 + w.rarity, stone: 1 + w.rarity * 2 });
-const addScrap = (sum, w) => { for (const [k, v] of Object.entries(weaponScrap(w))) sum[k] = (sum[k] || 0) + v; return sum; };
+const gearPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2;
+const gearScrap = w => {
+  const r = w.rarity, o = { weapon: { wood: 1 + r, stone: 1 + r * 2, ore: r }, armor: { hide: 1 + r, fiber: 1, ore: r }, ring: { ore: 1 + r, bone: r } }[slotOf(w)];
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
+};
+const addScrap = (sum, w) => { for (const [k, v] of Object.entries(gearScrap(w))) sum[k] = (sum[k] || 0) + v; return sum; };
 // 피오 곁에서는 제값, 멀리서는 70%
 const sellRate = () => npcs.some(n => n.id === 'pio' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 6) ? 1 : 0.7;
-const isJunk = w => w.rarity < 2 && !w.lock && w !== weapon();
+const isJunk = w => w.rarity < 2 && !w.lock && !isWorn(w);
+const slotRank = w => SLOTS.findIndex(([k]) => k === slotOf(w));
 function bagEntries() {
-  const cur = weapon();
-  const gear = [...state.items].sort((a, b) => (b === cur) - (a === cur) || b.rarity - a.rarity || dps(b) - dps(a))
-    .map(w => ({ key: w.id, cat: 'gear', icon: WEAPON_ICON[w.base] || '🗡️', name: w.name, n: 1, color: RARITY[w.rarity].css, w }));
+  const gear = [...state.items].filter(w => !bag.slot || slotOf(w) === bag.slot)
+    .sort((a, b) => isWorn(b) - isWorn(a) || slotRank(a) - slotRank(b) || b.rarity - a.rarity || power(b) - power(a))
+    .map(w => ({ key: w.id, cat: 'gear', icon: GEAR_ICON[w.base] || '🗡️', name: w.name, n: 1, color: RARITY[w.rarity].css, w, worn: isWorn(w) }));
   const res = Object.entries(RES_INFO).filter(([k]) => state.res[k] > 0)
     .map(([k, r]) => ({ key: 'r:' + k, cat: r.cat, icon: RES_ICON[k], name: r.name, n: state.res[k], res: k }));
   return [...gear, ...res];
 }
-const sellPrice = (e, q) => Math.floor((e.w ? weaponPrice(e.w) : RES_INFO[e.res].price * q) * sellRate());
+const sellPrice = (e, q) => Math.floor((e.w ? gearPrice(e.w) : RES_INFO[e.res].price * q) * sellRate());
 const armBtn = (act, label, ask) => `<button data-bag="${act}" class="${armed === act ? 'danger' : 'ghost'}">${armed === act ? ask : label}</button>`;
+const wornIn = w => slotOf(w) === 'weapon' ? weapon() : worn(slotOf(w)) || null; // 같은 칸에 장착한 장비
 function bagHtml() {
-  const all = bagEntries(), list = bag.cat === 'all' ? all : all.filter(e => e.cat === bag.cat), cur = weapon();
+  const all = bagEntries(), list = bag.cat === 'all' ? all : all.filter(e => e.cat === bag.cat);
   const sel = list.find(e => e.key === bag.sel);
-  const chips = CATS.map(([id, n]) => `<button data-cat="${id}" class="${id === bag.cat ? 'on' : ''}">${n} <small>${id === 'all' ? all.length : all.filter(e => e.cat === id).length}</small></button>`).join('');
-  const tiles = list.map(e => `<button class="tile${e === sel ? ' on' : ''}${e.w && e.w === cur ? ' worn' : ''}" data-item="${e.key}"${e.color ? ` style="--rc:${e.color}"` : ''}><i>${e.icon}</i><span>${e.name}</span>${
-    e.n > 1 ? `<b class="cnt">${e.n}</b>` : ''}${e.w === cur && e.w ? '<b class="mark">장착</b>' : e.w?.fresh ? '<b class="mark new">새것</b>' : ''}${e.w?.lock ? '<b class="lock">🔒</b>' : ''}${
-    e.w && e.w !== cur && dps(e.w) > dps(cur) * 1.02 ? '<b class="better">▲</b>' : ''}</button>`).join('');
+  const chips = bag.slot ? `<button data-cat="gear" class="on">${SLOTS.find(([k]) => k === bag.slot)[1]}만 보는 중 ✕</button>` : CATS.map(([id, n]) => `<button data-cat="${id}" class="${id === bag.cat ? 'on' : ''}">${n} <small>${id === 'all' ? all.length : all.filter(e => e.cat === id).length}</small></button>`).join('');
+  const tiles = list.map(e => `<button class="tile${e === sel ? ' on' : ''}" data-item="${e.key}"${e.color ? ` style="--rc:${e.color}"` : ''}><i>${e.icon}</i><span>${e.name}</span>${
+    e.n > 1 ? `<b class="cnt">${e.n}</b>` : ''}${e.worn ? '<b class="mark">장착</b>' : e.w?.fresh ? '<b class="mark new">새것</b>' : ''}${e.w?.lock ? '<b class="lock">🔒</b>' : ''}${
+    e.w && better(e.w, wornIn(e.w)) ? '<b class="better">▲</b>' : ''}</button>`).join('');
   const full = bagFull();
   return `<div class="baghead"><div class="cap"><span>⚔️ 장비 칸</span><div class="capbar"><i class="${full ? 'full' : ''}" style="width:${Math.min(100, state.items.length / BAG_CAP * 100)}%"></i></div><b>${state.items.length}/${BAG_CAP}</b><b class="gold">🪙 ${state.gold}</b></div>
     <div class="chips">${chips}</div></div>
-    <div class="bagwrap"><div class="grid">${tiles || '<p class="none">비어 있다</p>'}</div><div class="detail">${sel ? detailHtml(sel, cur) : bulkHtml()}</div></div>`;
+    <div class="bagwrap"><div class="grid">${tiles || '<p class="none">비어 있다</p>'}</div><div class="detail">${sel ? detailHtml(sel) : bulkHtml()}</div></div>`;
 }
 function bulkHtml() {
-  const junk = state.items.filter(isJunk), gold = junk.reduce((s, w) => s + Math.floor(weaponPrice(w) * sellRate()), 0);
-  return `<div class="dscroll"><p class="tip">물건을 누르면 자세히 볼 수 있다.</p>${junk.length ? `<h3>한 번에 정리</h3><p class="tip">일반 · 마법 무기 ${junk.length}개. 잠근 무기와 장착한 무기는 빠진다.</p></div>
+  const junk = state.items.filter(isJunk), gold = junk.reduce((s, w) => s + Math.floor(gearPrice(w) * sellRate()), 0);
+  return `<div class="dscroll"><p class="tip">물건을 누르면 자세히 볼 수 있다.</p>${junk.length ? `<h3>한 번에 정리</h3><p class="tip">일반 · 마법 장비 ${junk.length}개. 잠근 것과 장착한 것은 빠진다.</p></div>
     <div class="acts">${armBtn('junkScrap', `🔨 모두 분해 <small>${costText(junk.reduce(addScrap, {}))}</small>`, '정말 모두 분해?')}${armBtn('junkSell', `💰 모두 팔기 <small>+${gold}🪙</small>`, '정말 모두 팔기?')}</div>` : '</div>'}`;
 }
-function detailHtml(e, cur) {
-  const w = e.w, r = RES_INFO[e.res], worn = w && w === cur, q = bag.qty = clamp(bag.qty, 1, e.n), price = sellPrice(e, q);
-  const keep = worn || w?.lock;
-  return `<div class="dscroll"><div class="dhead"><i>${e.icon}</i><div><b style="color:${e.color || '#fff'}">${e.name}</b><small>${w ? `${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}` : `${e.n}개 보유`}</small></div></div>
-    ${w ? statsHtml(w, cur) + (worn ? '' : '<p class="tip">▲▼ 지금 장착한 무기와 비교</p>') : `<p class="tip">${r.desc()}</p>`}
-    ${keep ? `<p class="tip">${worn ? '장착한' : '잠근'} 무기는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
+function detailHtml(e) {
+  const w = e.w, r = RES_INFO[e.res], on = e.worn, cur = w && wornIn(w), q = bag.qty = clamp(bag.qty, 1, e.n), price = sellPrice(e, q);
+  const keep = on || w?.lock;
+  return `<div class="dscroll">${w ? headHtml(w) + statsHtml(w, cur) + (on ? '' : `<p class="tip">▲▼ ${cur ? '지금 장착한 장비' : '빈 칸'}와 비교</p>`)
+      : `<div class="dhead"><i>${e.icon}</i><div><b>${e.name}</b><small>${e.n}개 보유</small></div></div><p class="tip">${r.desc()}</p>`}
+    ${keep ? `<p class="tip">${on ? '장착한' : '잠근'} 장비는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
     ${e.n > 1 ? `<div class="qty"><button data-bag="-">−</button><b>${q}개</b><button data-bag="+">+</button><button data-bag="half">절반</button><button data-bag="max">전부</button></div>` : ''}
-    <div class="acts">${w ? (worn ? '<button disabled>장착 중</button>' : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
-    ${keep ? '' : `${w ? armBtn('scrap', `🔨 분해 <small>${costText(weaponScrap(w))}</small>`, '정말 분해?') : ''}
+    <div class="acts">${w ? (on ? (w.slot ? '<button data-bag="unequip">벗기</button>' : '<button disabled>장착 중</button>') : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
+    ${keep ? '' : `${w ? armBtn('scrap', `🔨 분해 <small>${costText(gearScrap(w))}</small>`, '정말 분해?') : ''}
       ${w?.rarity >= 2 ? armBtn('sell', `💰 팔기 <small>+${price}🪙</small>`, '정말 팔기?') : `<button data-bag="sell" class="ghost"${price ? '' : ' disabled'}>💰 팔기 <small>+${price}🪙</small></button>`}
       ${armBtn('drop', '🗑️ 버리기', '정말 버리기?')}`}</div>`;
 }
-const removeWeapons = list => { state.items = state.items.filter(i => !list.includes(i)); };
+const removeGear = list => { state.items = state.items.filter(i => !list.includes(i)); };
 function bagAct(act) {
   const risky = ['scrap', 'drop', 'junkScrap', 'junkSell'];
   const e = bagEntries().find(x => x.key === bag.sel);
@@ -2129,38 +2229,42 @@ function bagAct(act) {
     const junk = state.items.filter(isJunk);
     if (!junk.length) return;
     if (act === 'junkSell') {
-      const g = junk.reduce((s, w) => s + Math.floor(weaponPrice(w) * sellRate()), 0);
-      state.gold += g; toast(`💰 무기 ${junk.length}개를 팔았다 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04);
+      const g = junk.reduce((s, w) => s + Math.floor(gearPrice(w) * sellRate()), 0);
+      state.gold += g; toast(`💰 장비 ${junk.length}개를 팔았다 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04);
     } else {
       const sum = junk.reduce(addScrap, {});
       for (const [k, v] of Object.entries(sum)) addRes(k, v);
-      toast(`🔨 무기 ${junk.length}개를 분해했다 ${costText(sum)}`); sfx(260, 0.12, 'square', 0.05);
+      toast(`🔨 장비 ${junk.length}개를 분해했다 ${costText(sum)}`); sfx(260, 0.12, 'square', 0.05);
     }
-    removeWeapons(junk); save();
+    removeGear(junk); save();
     return;
   }
   if (!e) return;
-  const w = e.w, q = clamp(bag.qty, 1, e.n), safe = !w || (w !== weapon() && !w.lock);
+  const w = e.w, q = clamp(bag.qty, 1, e.n), safe = !w || (!isWorn(w) && !w.lock);
   if (act === '-') bag.qty = q - 1;
   if (act === '+') bag.qty = q + 1;
   if (act === 'half') bag.qty = Math.floor(e.n / 2);
   if (act === 'max') bag.qty = e.n;
   if (act === 'equip') { equip(w.id); sfx(700, 0.08, 'triangle', 0.05); }
+  if (act === 'unequip') unequip(slotOf(w));
   if (act === 'lock') w.lock = !w.lock;
   if (act === 'use') { if (e.res === 'potion') usePotion(); else eatBerry(); }
   if (safe && ['sell', 'scrap', 'drop'].includes(act)) {
     if (act === 'sell') { const g = sellPrice(e, q); state.gold += g; toast(`💰 ${e.name}${w ? '' : ` ${q}개`} 판매 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04); }
-    if (act === 'scrap') { for (const [k, v] of Object.entries(weaponScrap(w))) addRes(k, v); toast(`🔨 ${e.name} 분해 ${costText(weaponScrap(w))}`); sfx(260, 0.12, 'square', 0.05); }
+    if (act === 'scrap') { for (const [k, v] of Object.entries(gearScrap(w))) addRes(k, v); toast(`🔨 ${e.name} 분해 ${costText(gearScrap(w))}`); sfx(260, 0.12, 'square', 0.05); }
     if (act === 'drop') toast(`🗑️ ${e.name}${w ? '' : ` ${q}개`} 버림`);
-    if (w) removeWeapons([w]); else state.res[e.res] -= q;
+    if (w) removeGear([w]); else state.res[e.res] -= q;
     bag.qty = 1;
   }
   save();
 }
 
 // ---------- 제작 ----------
+const costNeed = c => Object.entries(c).map(([k, v]) => `<span class="${state.res[k] >= v ? 'have' : 'lack'}">${RES_ICON[k]} ${state.res[k]}/${v}</span>`).join('');
+const CRAFT_GROUPS = [['🏕️ 건축', r => r.build], ['🧪 소모품', r => !r.build && !r.make], ['⚔️ 장비', r => r.make]];
 function craftHtml() {
-  return '<div id="craftList">' + RECIPES.map(r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<br><span class="cost">${costText(r.cost)}</span></div><button data-craft="${r.id}"${canAfford(r.cost) ? '' : ' disabled'}>${r.build ? '설치' : '제작'}</button></div>`).join('') + '</div>';
+  const row = r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<div class="need">${costNeed(r.cost)}</div></div><button data-craft="${r.id}"${canAfford(r.cost) ? '' : ' disabled'}>${r.build ? '설치' : '제작'}</button></div>`;
+  return '<div id="craftList">' + CRAFT_GROUPS.map(([n, f]) => `<h3>${n}</h3>` + RECIPES.filter(f).map(row).join('')).join('') + '</div>';
 }
 
 // ---------- 설정 ----------
@@ -2170,10 +2274,10 @@ function setHtml() {
   const opt = (k, v, label) => `<button data-set="${k}:${v}" class="${String(settings[k]) === String(v) ? 'on' : ''}">${label}</button>`;
   return row('소리', '효과음', opt('sound', true, '켜기') + opt('sound', false, '끄기'))
     + row('화질', '느리면 낮추기', opt('quality', 'low', '낮음') + opt('quality', 'mid', '보통') + opt('quality', 'high', '높음'))
-    + row('자동 장착', '같은 종류의 더 강한 무기를 주우면 바로 장착', opt('autoEquip', true, '켜기') + opt('autoEquip', false, '끄기'))
+    + row('자동 장착', '빈 칸이 있거나, 같은 종류의 더 강한 장비를 주우면 바로 장착', opt('autoEquip', true, '켜기') + opt('autoEquip', false, '끄기'))
     + `<div class="card2"><h3>조작 방법</h3><div class="stats keys2">${TOUCH_HELP.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div></div>
     <div class="card2"><h3>저장</h3><p class="tip">10초마다 자동으로 저장된다.</p><div class="acts"><button data-set="save">지금 저장</button></div></div>
-    <div class="card2 dangerbox"><h3>처음부터 다시 시작</h3><p class="tip">레벨, 무기, 건물이 모두 사라지고 되돌릴 수 없다.</p><div class="acts"><button data-set="reset" class="${armed === 'reset' ? 'danger' : 'ghost'}">${armed === 'reset' ? '정말 초기화? 한 번 더 누르기' : '저장 초기화'}</button></div></div>`;
+    <div class="card2 dangerbox"><h3>처음부터 다시 시작</h3><p class="tip">레벨, 장비, 건물이 모두 사라지고 되돌릴 수 없다.</p><div class="acts"><button data-set="reset" class="${armed === 'reset' ? 'danger' : 'ghost'}">${armed === 'reset' ? '정말 초기화? 한 번 더 누르기' : '저장 초기화'}</button></div></div>`;
 }
 function setAct(v) {
   if (v === 'save') { toast(save() ? '💾 저장했다' : '⚠️ 이 브라우저에서는 저장할 수 없다'); return; }
@@ -2200,7 +2304,8 @@ $('menu').addEventListener('click', ev => {
   if (b.id === 'menuClose') { closeAll(); return; }
   sfx(620, 0.04, 'sine', 0.03);
   if (d.tab) { openTab(d.tab); return; }
-  if (d.cat) { bag.cat = d.cat; bag.sel = null; bag.qty = 1; }
+  if (d.slot) { openTab('inv'); bag.slot = d.slot; bag.cat = 'gear'; renderMenu(); return; }
+  if (d.cat) { bag.cat = d.cat; bag.slot = null; bag.sel = null; bag.qty = 1; }
   if (d.item) {
     bag.sel = bag.sel === d.item ? null : d.item; bag.qty = 1;
     const w = state.items.find(i => i.id === d.item); if (w) delete w.fresh;
@@ -2249,7 +2354,7 @@ function updatePlayer(dt) {
   player.atkCd -= dt; player.qCd -= dt; player.rollCd -= dt; player.inv -= dt;
   if (player.dead) { ud.anim.update(dt); return; }
   const mv = moveInput();
-  let speed = 6.2;
+  let speed = 6.2 * moveMult();
   const ground = heightAt(player.pos.x, player.pos.z);
   if (ground < -0.2) speed *= 0.55; // 얕은 물
   let vx = 0, vz = 0;
@@ -2277,7 +2382,7 @@ function updatePlayer(dt) {
   player.pos.y += player.vy * dt;
   const floor = Math.max(gy, -0.6); // 깊은 물에선 수면 근처에 떠 있음
   if (player.pos.y <= floor) {
-    if (!player.onGround && player.vy < -18) { damagePlayer(Math.round((-player.vy - 18) * 4), player.pos); }
+    if (!player.onGround && player.vy < -18) { damagePlayer(Math.round((-player.vy - 18) * 4), player.pos, true); }
     player.pos.y = floor; player.vy = 0; player.onGround = true;
   } else if (player.pos.y > floor + 0.05) player.onGround = false;
   ud.glider.visible = player.gliding;
@@ -2408,7 +2513,7 @@ function updateHud() {
   $('hpText').textContent = `${Math.ceil(state.hp)}/${mh}`;
   $('xpFill').style.width = (state.xp / xpNeed() * 100) + '%';
   const w = weapon();
-  $('weapon').innerHTML = w ? `<span style="color:${RARITY[w.rarity].css}">⚔️ ${w.name}</span> · ${weaponDesc(w)}` : '';
+  $('weapon').innerHTML = w ? `<span style="color:${RARITY[w.rarity].css}">⚔️ ${w.name}</span> · ${weaponDesc(w)}${bonus('def') ? ` · 방어 ${bonus('def')}` : ''}` : '';
   $('rWood').textContent = state.res.wood; $('rStone').textContent = state.res.stone;
   $('rBerry').textContent = state.res.berry; $('rPotion').textContent = state.res.potion;
   $('cdQ').style.height = clamp(player.qCd / 6, 0, 1) * 100 + '%';
@@ -2584,7 +2689,7 @@ function startGame(cont) {
     const starter = makeWeapon(1, 0, '검'); starter.name = '낡은 나무 검';
     state.items.push(starter); state.equipped = starter.id;
   }
-  if (!state.items.length) { const s = makeWeapon(1, 0, '검'); state.items.push(s); state.equipped = s.id; }
+  if (!weapon()) { const s = makeWeapon(1, 0, '검'); state.items.push(s); state.equipped = s.id; }
   refreshWeaponMesh();
   player.pos.y = heightAt(player.pos.x, player.pos.z);
   camYaw = Math.PI * 0.25;
@@ -2605,4 +2710,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { state, player, settings, loot, pickupItem, makeWeapon, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
