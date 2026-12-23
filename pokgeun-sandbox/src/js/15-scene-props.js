@@ -222,10 +222,10 @@ function setEnv(kind) {
   } else if (kind === "home") {
     S3.background = new THREE.Color(0x1c1420); S3.fog = null; amb.color.setHex(0xffe9cc).lerp(new THREE.Color(0x6a5a9a), dk * .8); amb.intensity = .42 - dk * .12; hemi.intensity = .12; sun.intensity = .34 * (1 - dk * .8); sun.color.setHex(0xfff2d6);
   } else {
-    S3.background = new THREE.Color(0x07050f); S3.fog = FOGD; amb.color.setHex(dun && dun.demon ? 0xb07aa8 : 0x8a9ad0); amb.intensity = dun && dun.arena ? .85 : .52; hemi.intensity = .15; sun.intensity = .3; sun.color.setHex(0xaab0ff);
+    S3.background = new THREE.Color(0x07050f); S3.fog = FOGD; amb.color.setHex(dun && dun.demon ? 0xb07aa8 : 0x8a9ad0); amb.intensity = dun && dun.arena ? .85 : .52; hemi.intensity = .15; sun.intensity = .3; sun.color.setHex(0xaab0ff); if (COZY) { if (!(dun && dun.demon)) amb.color.setHex(0xc9c4dc); amb.intensity += .1; sun.color.setHex(0xe6dcf0); fill.intensity = .35; }
   }
   WIN.emissiveIntensity = kind === "home" ? clamp(dk * 1.2, 0, 1) : clamp(dk * 1.6, 0, 1);
-  GKIND = kind; if (kind === "village" || kind === "wild") { GR.vig = .2 + dk * .12; GR.sat = 1.14 - dk * .14; GR.con = 1.06; } else if (kind === "home") { GR.vig = .28; GR.sat = 1.08; GR.con = 1.04; } else { GR.vig = .4; GR.sat = 1.02; GR.con = 1.1; }
+  GKIND = kind; if (kind === "village" || kind === "wild") { GR.vig = .2 + dk * .12; GR.sat = 1.14 - dk * (COZY ? .4 : .14); GR.con = 1.06; } else if (kind === "home") { GR.vig = .28; GR.sat = 1.08; GR.con = 1.04; } else { GR.vig = .4; GR.sat = 1.02; GR.con = 1.1; }
 }
 function follow(tx, tz, mw, mh, D) {
   if (TPV()) { const fx = player.x / T - Math.sin(camYaw) * 4, fz = (player.y + 8) / T - Math.cos(camYaw) * 4; camT.x = fx; camT.z = fz; camInit = true; return; }

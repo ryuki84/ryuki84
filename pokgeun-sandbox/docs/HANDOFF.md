@@ -20,8 +20,8 @@
 
 ## 그래픽 개편 (2026-12-23, `docs/WORK_QUEUE.md` GX)
 - 렌더링: 그래픽 시안을 따른 "포근 3D"(cozy) 하나 — 외곽선 없음, 색 관리 + 중립 톤매핑, 시간대 빛 `CZ`·`cozyEnv`(15-scene-props.js), 보조광 `fill`. 예전 스타일은 `?style=soft|real|toon|cel|pbr`로만 비교. 2D 모드는 없앴어요
-- 사람 캐릭터: **모양은 전부 자체 제작**(`assets/chars2/kit.glb`, 만드는 코드 `tools/selfmade/chibi_kit.py`), 뼈대·동작만 KayKit
-  - 다시 만들기: `pip install bpy`(5.3, 약 1GB) → `<venv>/bin/python tools/selfmade/chibi_kit.py -- $PWD/assets/chars2/kit.glb`
+- 사람 캐릭터: **모양은 전부 자체 제작**(`src/js/12-chibi-kit.js`의 `kitBuild()`가 게임이 켜질 때 그래픽 시안 모양으로 만들어요. 모델 파일 없음), 뼈대·동작만 KayKit
+  - 고치기: `kitBuild()`에서 부위별 도형·색만 바꾸면 돼요(머리 쪽은 시안 단위 HR = .37, 몸은 KayKit T자 자세 좌표)
   - 부위 이름 `head_0`·`hair_N`·`top_N`·`arms_N`·`legs_N`·`hat_N`·`cape_N`, 재질 이름 `역할:색`(skin·hair·cl1·cl2·eye…). 좌표는 KayKit 뼈대 T자 자세의 glTF 좌표
   - 게임에서 `kitPrep()`(12-chibi.js)가 정점 위치로 뼈를 정해 묶고, `mkChibi()`가 KayKit 뼈대에 붙여요. 메시 이름은 `Kit_부위`
   - spec = `{ head(머리카락), body(웃옷), legs, hat, cape, cc, hc, hr(머리색), sk(피부), tc(웃옷 색), pc(바지 색), prop, prop2, v: 2 }` — 눈 깜빡임은 `kayTick` 감싸기(12-chibi.js), 테스트용 `__game.holdPose(클립, 초)`로 동작 한 순간 멈춰 보기

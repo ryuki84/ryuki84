@@ -30,7 +30,7 @@
 마을 동물 — assets/pets/ (animal-dog, cat, cow, pig, chick, bunny + Textures/colormap.png)
   Cube Pets (1.0) — Kenney (www.kenney.nl), CC0 1.0 (License.txt 포함, kenney.nl/assets/cube-pets 에서 직접 받음)
 
-※ 사람 캐릭터 모양(2026-12-23~): assets/chars2/kit.glb — 포근 마을 자체 제작(tools/selfmade/chibi_kit.py, Blender로 코드 생성). 뼈대·동작만 위 KayKit 것을 써요.
+※ 사람 캐릭터 모양(2026-12-23~): 포근 마을 자체 제작(src/js/12-chibi-kit.js, 게임이 켜질 때 코드로 생성). 뼈대·동작만 위 KayKit 것을 써요.
 ※ 포근 마을 샌드박스 캐릭터 셋(2026-11-28, 예전): 사람(플레이어·직업 주민·촌장·경비)은 위 KayKit Adventurers 다섯 캐릭터의 부위를 섞어 만들어요(src/js/12-chibi.js).
   기존 게임의 VRoid 샘플(assets/vrm)·마네킹(assets/human)·주민 모델(assets/villagers)은 이 게임에서 쓰지 않아 지웠어요.
 

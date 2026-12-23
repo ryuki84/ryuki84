@@ -66,7 +66,8 @@
 - [x] GX-0 2D 모드 정리: `18-view2d.js`·`assets/2d`·설정의 "귀여운 2D"·테스트 `view_2d`·`view_2d_scenes` 제거(그리기 진입점은 `18-draw.js`)
 - [x] GX-1 렌더링 "포근 툰"(`RSTYLE = "soft"`, 00-boot.js `SOFT`·`CELSTY`) 하나로 통일: 부드러운 3단 명암(`gradTex`), 그림자에 따뜻한 보랏빛, 진한 갈색 외곽선(0x4a3040), 테두리 빛 1.6. 설정의 그래픽 스타일 메뉴·🖌️ 버튼 없앰. 예전 스타일은 비교용 주소 `?style=real|toon|cel|pbr`로만. 테스트 `style_select`·`render_mode` 제거, 실사 테스트(`pbr_probe`·`seamless_regions_real`)는 `?style=real`
 - [x] GX-1c 그래픽 시안(artifact "포근 마을 그래픽 시안")을 따라 기본 렌더링을 "포근 3D"(`RSTYLE = "cozy"`, `COZY`)로 바꿈(2026-12-23): 외곽선 없음, MeshStandard + 색 관리(`CM`) + 중립 톤매핑, 부드러운 그림자(`shadow.radius`), 시간대 빛 `CZ`(낮·노을·밤, 15-scene-props.js `cozyEnv`), 카메라 쪽 보조광 `fill`, 피부 살짝 빛남. "포근 툰"은 `?style=soft`로 비교
-- [ ] GX-6 시안 따라가기 다음 단계: (2) 캐릭터를 시안 얼굴·비율로 다시 만들기 (3) 바람에 흔들리는 풀잎·작은 꽃, 몽글몽글 나무·둥근 바위 (4) 곡선 물가·얕은 물 색·거품 (5) 푸른 밤·모닥불 빛 + 휴대폰 성능 맞추기
+- [x] GX-6 (2) 캐릭터를 시안 얼굴·비율로 다시 만듦(2026-12-23): `src/js/12-chibi-kit.js` `kitBuild()` — three.js 도형으로 부위 29개를 켜질 때 만들어 KayKit 뼈대에 묶어요. 한 명 약 8.5천~1.2만 삼각형, 모델 파일(1.16MB)과 Blender 과정은 없앰. 장화는 정강이뼈에 통째로 묶음
+- [ ] GX-6 시안 따라가기 다음 단계: (3) 바람에 흔들리는 풀잎·작은 꽃, 몽글몽글 나무·둥근 바위 (4) 곡선 물가·얕은 물 색·거품 (5) 푸른 밤·모닥불 빛 + 휴대폰 성능 맞추기
 - [ ] GX-1b 팔레트·하늘·물·땅 색 다듬기(GX-6과 같이)
 - [x] GX-2a 자체 제작 사람 부위(`tools/selfmade/chibi_kit.py` → `assets/chars2/kit.glb`): 머리(얼굴) 1·머리카락 6·웃옷+팔 5·아랫도리 4·모자 5·망토 3. Blender(bpy 5.3)를 코드로만 돌려 만들어요
 - [x] GX-2b KayKit 뼈대에 새 부위 묶기 확인: `kitPrep()`가 정점 위치로 뼈 2개씩 섞어 묶고(`kitSkin`), `mkChibi()`가 KayKit 뼈대(T자 자세)에 다시 붙여요 → 기존 동작 22종(대기·걷기·달리기·공격·채집·피격·손 흔들기·앉기)과 손 소품 자리(handslot) 그대로 동작. 머리카락·피부 색(`hr`·`sk`) 추가, 외형 창에 색 고르기

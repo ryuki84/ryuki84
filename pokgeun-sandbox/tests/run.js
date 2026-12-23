@@ -6,7 +6,7 @@
 // 각 시나리오는 별도 node 프로세스로 실행되고 "@@RESULT {json}" 한 줄을 출력해요. 여기서 그 값을 판정해요.
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
-const SERVER_PORT = 3099;
+const SERVER_PORT = +process.env.TEST_PORT || 3099;   // 여러 묶음을 동시에 돌릴 때는 TEST_PORT를 다르게
 const T = { toon: { QS: '?style=toon' } };
 
 // 판정: 실패 사유 목록을 돌려줘요(빈 배열 = 통과)

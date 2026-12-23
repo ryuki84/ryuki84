@@ -82,8 +82,8 @@ function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
   const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "staff", "wand", "dagger", "crossbow_1handed"];
   const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = CM ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
-  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`)), L.loadAsync(`assets/chars2/kit.${KEXT}`)]).then(r => {
-    kitPrep(r[r.length - 1].scene);   // 자체 제작 부위
+  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`))]).then(r => {
+    kitBuild();   // 자체 제작 부위(코드로 만들어요, 12-chibi-kit.js)
     KCLS.forEach((c, i) => { KAY.src[c[0]] = raw(r[i].scene); });
     r[KCLS.length].animations.forEach(a => { KAY.clips[a.name] = a; });
     WS.forEach((w, i) => { KAY.wpn[w] = raw(r[KCLS.length + 1 + i].scene); });
