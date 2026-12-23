@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>포근 마을 샌드박스</title>
+<meta name="claude:search" content="포근 마을 샌드박스: 귀여운 치비 캐릭터로 하는 3D 마을 생활 게임. 넓은 들판을 돌아다니며 채집·제작·건설·농사를 하고, 몬스터와 싸우고, 주민 의뢰를 돕고, 공룡 동료를 데리고 다닌다. 머리·옷·모자·색을 골라 꾸미고, 휴대폰과 컴퓨터에서 모두 할 수 있는 샌드박스 RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +18,7 @@
   #snd { left:12px; top:82px; cursor:pointer; }
   #online { left:12px; top:118px; }
   #gfx { left:64px; top:82px; cursor:pointer; }
-  #sty { display:none !important; }   /* 그래픽 스타일은 "포근 툰" 하나 */
+  #sty { display:none !important; }   /* 그래픽 스타일은 "포근 3D" 하나 */
   #view { left:290px; top:82px; cursor:pointer; }
   #chat { position:absolute; left:12px; top:158px; width:min(300px,46%); font-size:clamp(11px,1.5vw,14px); pointer-events:none; }
   #chatlog div { background:rgba(28,20,32,.72); color:#fff3d6; padding:2px 8px; border-radius:8px; margin-top:3px; width:fit-content; max-width:100%; word-break:break-all; }
@@ -1895,7 +1896,10 @@ if (HAS3D) try {
   sun = new THREE.DirectionalLight(0xfff2d6, .85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; if (COZY) sun.shadow.radius = 4; sun.shadow.camera.updateProjectionMatrix();
   fill = new THREE.DirectionalLight(0xfff0e0, 0);   // 포근 3D: 카메라 쪽에서 비추는 보조광(얼굴이 그늘에 묻히지 않게)
-  S3.add(amb, hemi, sun, sun.target, fill, fill.target);
+  S3.add(amb, hemi, sun, sun.target, fill, fill.target, cam);
+  /* 월드 좌표가 50만 칸대라 그대로 그리면 그래픽 카드(32비트 실수)에서 0.03~0.06칸씩 어긋나 뼈대 모델·그림자가 뭉개져요.
+     → 장면 전체(S3)를 -원점만큼 옮겨 카메라 근처가 0이 되게 그려요(recenter). 게임 쪽 좌표는 그대로 쓰고, 화면 투영·레이캐스트만 S3.position을 더하고 빼요 */
+  cam.lookAt = (x, y, z) => { cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, new THREE.Vector3(x, y, z), cam.up)); };
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
   const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
@@ -2086,12 +2090,12 @@ const hexRGB = h => new THREE.Color(h);
 
 /* ----- 지형 ----- */
 class GB {
-  constructor() { this.p = []; this.c = []; this.u = []; this.w = []; }
+  constructor(ox = 0, oz = 0) { this.p = []; this.c = []; this.u = []; this.w = []; this.ox = ox; this.oz = oz; }   // ox, oz: 빼고 저장할 원점(큰 좌표의 32비트 오차 방지)
   quad(a, b, c, d, col, nrm, uv, w) {
     let swapped = false; const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     if ((uy * vz - uz * vy) * nrm[0] + (uz * vx - ux * vz) * nrm[1] + (ux * vy - uy * vx) * nrm[2] < 0) { [b, d] = [d, b]; swapped = true; if (uv) [uv[1], uv[3]] = [uv[3], uv[1]]; }
     const cs = Array.isArray(col); if (cs && swapped) [col[1], col[3]] = [col[3], col[1]]; if (w && swapped) [w[1], w[3]] = [w[3], w[1]];
-    for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i], cc = cs ? col[i] : col; this.p.push(v[0], v[1], v[2]); if (col) this.c.push(cc.r, cc.g, cc.b); if (uv) this.u.push(uv[i][0], uv[i][1]); if (w) this.w.push(...w[i]); }
+    for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i], cc = cs ? col[i] : col; this.p.push(v[0] - this.ox, v[1], v[2] - this.oz); if (col) this.c.push(cc.r, cc.g, cc.b); if (uv) this.u.push(uv[i][0], uv[i][1]); if (w) this.w.push(...w[i]); }
   }
   build(mat, shadow = true) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));
@@ -3004,7 +3008,7 @@ function stepParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].l <= 0) parts.splice(i, 1);
   shake = Math.max(0, shake - dt * 40);
 }
-const MOTE_N = 100, motes = { p: new Float32Array(MOTE_N * 3), ph: new Float32Array(MOTE_N), mode: "" };
+const MOTE_N = 100, motes = { p: new Float64Array(MOTE_N * 3), ph: new Float32Array(MOTE_N), mode: "" };
 let GKIND = "village";
 function updateMotes() {
   const g = G.motes, dk = darkness(); if (!g) return; const n = QUAL.motes, night = dk > .25;
@@ -3012,12 +3016,13 @@ function updateMotes() {
   if (!n || !mode) { g.visible = false; return; } g.visible = true;
   if (motes.mode !== mode) { motes.mode = mode; for (let i = 0; i < MOTE_N; i++) { motes.p[i * 3] = camT.x + (Math.random() - .5) * 34; motes.p[i * 3 + 1] = Math.random() * 4; motes.p[i * 3 + 2] = camT.z + (Math.random() - .5) * 24; motes.ph[i] = Math.random() * 6.28; } }
   const pa = g.geometry.attributes.position, ca = g.geometry.attributes.color, p = motes.p, sp = mode === "ember" ? [0, .9, 0] : mode === "dust" ? [.05, .03, .04] : [.25, .08, .12];
+  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.position.set(bx, 0, bz);   // 버퍼에는 카메라 근처 기준 좌표만(32비트 정밀도)
   for (let i = 0; i < n; i++) {
     const ph = motes.ph[i]; let x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     x += (sp[0] + Math.sin(vtime * .7 + ph) * .25) * DT; y += (sp[1] + Math.cos(vtime * .9 + ph) * .12) * DT; z += (sp[2] + Math.sin(vtime * .5 + ph * 2) * .2) * DT;
     if (mode === "ember") { if (y > 5) y = 0; } else { if (y > 4.5) y = .2; if (y < .1) y = 4.2; }
     if (x < camT.x - 17) x += 34; else if (x > camT.x + 17) x -= 34; if (z < camT.z - 12) z += 24; else if (z > camT.z + 12) z -= 24;
-    p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; pa.setXYZ(i, x, y, z);
+    p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; pa.setXYZ(i, x - bx, y, z - bz);
     const f = .5 + .5 * Math.sin(vtime * 2.2 + ph * 3);
     if (mode === "fly") ca.setXYZ(i, .8 * (.3 + 2.2 * f), 1 * (.3 + 2.2 * f), .35 * (.3 + 2.2 * f)); else if (mode === "ember") ca.setXYZ(i, 2.4 * (.5 + f), 1.1 * (.5 + f), .3 * (.5 + f)); else if (mode === "dust") ca.setXYZ(i, .32, .36, .6); else ca.setXYZ(i, .75, .7, .45);
   }
@@ -3025,7 +3030,8 @@ function updateMotes() {
 }
 function drawParts() {
   const g = groups(), pa = g.pts.geometry.attributes.position, ca = g.pts.geometry.attributes.color;
-  parts.forEach((p, i) => { pa.setXYZ(i, p.x, p.h, p.z); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
+  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.pts.position.set(bx, 0, bz);
+  parts.forEach((p, i) => { pa.setXYZ(i, p.x - bx, p.h, p.z - bz); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
   g.pts.geometry.setDrawRange(0, parts.length); pa.needsUpdate = true; ca.needsUpdate = true;
 }
 function darkness() {
@@ -3114,14 +3120,14 @@ function weatherTick() {
   if (WX.storm > .6) { if ((WX.bolt -= dt) <= 0) { WX.flash = 1; WX.bolt = 4 + Math.random() * 9; WX.thunder.push(.35 + Math.random() * 1.2); if (Math.random() < .4) WX.bolt = .25; } }
   WX.flash = clamp(WX.flash - dt * 3.2, 0, 1); for (const k of ["rain", "snow", "fog", "storm"]) WX[k] = clamp(WX[k], 0, 1); { const th = []; for (const d of WX.thunder) { if (d - dt <= 0) thunder(); else th.push(d - dt); } WX.thunder = th; } rainAudio();
   const cx = camT.x, cz = camT.z, R = WXR, Sn = WXS;
-  R.o.visible = WX.rain > .02; if (R.o.visible) {
+  R.o.visible = WX.rain > .02; R.o.position.set(cx, 0, cz); Sn.o.position.set(cx, 0, cz); if (R.o.visible) {
     const n = Math.round(R.n * clamp(.35 + WX.rain * .3 + WX.storm * .35, 0, 1)), p = R.p, a = R.o.geometry.attributes.position.array, sl = .06 + WX.storm * .08; R.o.material.opacity = .75 * WX.rain;
-    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (20 + WX.storm * 8) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; const x = cx + p[i * 3], z = cz + p[i * 3 + 2] + 3; a[i * 6] = x; a[i * 6 + 1] = y; a[i * 6 + 2] = z; a[i * 6 + 3] = x + sl * 4; a[i * 6 + 4] = y + .8; a[i * 6 + 5] = z; }
+    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (20 + WX.storm * 8) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; const x = p[i * 3], z = p[i * 3 + 2] + 3; a[i * 6] = x; a[i * 6 + 1] = y; a[i * 6 + 2] = z; a[i * 6 + 3] = x + sl * 4; a[i * 6 + 4] = y + .8; a[i * 6 + 5] = z; }
     R.o.geometry.attributes.position.needsUpdate = true; R.o.geometry.setDrawRange(0, n * 2);
   }
   Sn.o.visible = WX.snow > .02; if (Sn.o.visible) {
     const n = Math.round(Sn.n * WX.snow), p = Sn.p, a = Sn.o.geometry.attributes.position.array; Sn.o.material.opacity = .95 * WX.snow;
-    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (1 + (i % 5) * .25) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; a[i * 3] = cx + p[i * 3] + Math.sin(vtime * .8 + i) * .5; a[i * 3 + 1] = y; a[i * 3 + 2] = cz + p[i * 3 + 2] + 3 + Math.cos(vtime * .6 + i) * .4; }
+    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (1 + (i % 5) * .25) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; a[i * 3] = p[i * 3] + Math.sin(vtime * .8 + i) * .5; a[i * 3 + 1] = y; a[i * 3 + 2] = p[i * 3 + 2] + 3 + Math.cos(vtime * .6 + i) * .4; }
     Sn.o.geometry.attributes.position.needsUpdate = true; Sn.o.geometry.setDrawRange(0, n);
   }
 }
@@ -3177,9 +3183,10 @@ function legacyLights(on) {
   if (on) L.forEach((l, i) => { LEGI[i] = l.intensity; l.intensity *= Math.PI; }); else L.forEach((l, i) => { l.intensity = LEGI[i]; });
 }
 function wxRestore(k) { sun.intensity = k.si; amb.intensity = k.ai; hemi.intensity = k.hi; S3.background = k.bg; S3.fog = k.fog; GR.sat = k.sat; GR.con = k.con; }
+function recenter() { const f = v => Math.abs(v) > 4096 ? -Math.round(v / 1024) * 1024 : 0, x = f(camT.x), z = f(camT.z); if (S3.position.x !== x || S3.position.z !== z) { S3.position.set(x, 0, z); if (sun) sun.shadow.needsUpdate = true; } }
 const CAMF = { x: 0, z: 0, on: false };
 function finish(D, dim) {
-  const sh = shake > 0 ? (Math.random() - .5) * shake * .05 : 0, sv = shake > 0 ? (Math.random() - .5) * shake * .05 : 0;
+  recenter(); const sh = shake > 0 ? (Math.random() - .5) * shake * .05 : 0, sv = shake > 0 ? (Math.random() - .5) * shake * .05 : 0;
   const tp = TPV(), f0 = tp ? 52 : 30, fov = cam.aspect >= 1.5 ? f0 : Math.min(f0 * 1.55, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   if (tp) {
     const P = player; if (P.mv && P.rawF && vtime - camManT > 1.2) { let d = Math.atan2(-P.dx, -P.dy) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.2) camYaw += clamp(d, -DT * 1.6, DT * 1.6); }
@@ -3189,7 +3196,7 @@ function finish(D, dim) {
     cam.position.set(px + sy * R * Math.cos(pt) + sh, 1.4 + R * Math.sin(pt) + sv, pz + cy * R * Math.cos(pt)); cam.lookAt(px - sy * 3, 1.15, pz - cy * 3);
   } else { D *= camZoom * 1.12; cam.position.set(camT.x + sh, D * (REAL ? .58 : .82) + sv, camT.z + D * (REAL ? .86 : .574)); cam.lookAt(camT.x + sh, 0, camT.z); }
   if (lookMode() && curPE) { const hp = curPE.g.position; if (innerWidth >= 700) { const ox = .95; cam.position.set(hp.x + ox, 1.5, hp.z + 6.2); cam.lookAt(hp.x + ox, .95, hp.z); } else { const fv = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * 1.5 / Math.max(.4, cam.aspect)) * 180 / Math.PI; if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(hp.x, 1.0, hp.z + 4.3); cam.lookAt(hp.x, -.5, hp.z); } if (vtime - lookManT > 2.5) lookYaw += DT * .5; curPE.g.rotation.y = lookYaw; }
-  PPOS.value.set(GKIND === "village" || GKIND === "wild" ? player.x / T : 1e4, 0, (player.y + 8) / T); if (TPV()) CPOS.value.copy(cam.position); else CPOS.value.set(PPOS.value.x, 0, PPOS.value.z + 1.8);
+  PPOS.value.set(GKIND === "village" || GKIND === "wild" ? player.x / T : 1e4, 0, (player.y + 8) / T); if (TPV()) CPOS.value.copy(cam.position); else CPOS.value.set(PPOS.value.x, 0, PPOS.value.z + 1.8); PPOS.value.add(S3.position); CPOS.value.add(S3.position);
   if (G && G.physSky) skyTick(); else if (G && G.sky) { const out = GKIND === "village" || GKIND === "wild", nd = clamp(darkness() / .55, 0, 1); G.sky.visible = out; if (out) { G.sky.position.copy(cam.position); const u = G.sky.material.uniforms; u.top.value.setHex(0x5d9fe0).lerp(new THREE.Color(0x070b20), nd); u.hor.value.copy(S3.background); } }
   if (G && G.physSky) sun.position.set(camT.x + SUND.x * 30, SUND.y * 30, camT.z + SUND.z * 30); else sun.position.set(camT.x - 9, 17, camT.z + 7); sun.target.position.set(camT.x, 0, camT.z); sun.target.updateMatrixWorld();
   const p0 = PLs[0]; p0.position.set(PL0.x, PL0.h, PL0.z); p0.color.setHex(PL0.c); p0.intensity = PL0.i; p0.distance = PL0.r;
@@ -3208,7 +3215,7 @@ function overlay(extra) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const v = new THREE.Vector3(), k = sc * Z;
   for (const L of labels) {
-    v.set(L.x, L.h, L.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
+    v.set(L.x, L.h, L.z).add(S3.position).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
     if (L.box) { ctx.font = `bold ${12 * k}px sans-serif`; const w = ctx.measureText(L.t).width + 12 * k; ctx.fillStyle = "rgba(28,20,32,.78)"; ctx.fillRect(sx - w / 2, sy - 9 * k, w, 18 * k); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy + k); }
     else { ctx.globalAlpha = L.a; ctx.font = `bold ${L.size * k}px sans-serif`; ctx.lineWidth = 3 * k; ctx.strokeStyle = "#1c1420"; ctx.strokeText(L.t, sx, sy); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy); ctx.globalAlpha = 1; }
   }
@@ -3691,8 +3698,8 @@ function wmats() { if (!WM.top) { WM.top = GRD ? groundMat() : VMAT(detailTex())
 function biomeCol(b, x, y) { return new THREE.Color(BIO_C[b]).offsetHSL(0, 0, (rn(x, y, 1) - .5) * (b === 5 ? .03 : .07)); }
 const cropStage = k => { const c = S.crops[k]; return c ? Math.min(2, Math.floor((Date.now() - c.t0) / 40000)) : -1; };
 function buildChunk(cx, cy) {
-  const W = WORLD, M_ = wmats(), grp = new THREE.Group(), top = new GB(), side = new GB(), water = new GB(), inst = {}, ch = { grp, cx, cy, dirty: false, lit: [], flames: [], spins: [], crops: [], water: null };
-  const x0 = cx * CHK, y0 = cy * CHK, hgt = (x, y) => wb(x, y) === 0 ? -.32 : wc(x, y) === CELL.CLIFF ? 1.3 : 0;
+  const W = WORLD, M_ = wmats(), x0 = cx * CHK, y0 = cy * CHK, grp = new THREE.Group(), top = new GB(x0, y0), side = new GB(x0, y0), water = new GB(x0, y0), inst = {}, ch = { grp, cx, cy, dirty: false, lit: [], flames: [], spins: [], crops: [], water: null };
+  const hgt = (x, y) => wb(x, y) === 0 ? -.32 : wc(x, y) === CELL.CLIFF ? 1.3 : 0;
   const pushI = (name, x, y, h, sc = 1) => { (inst[name] ||= []).push([x, y, h, sc]); };
   const VW = new Map(), vw = (x, y) => { const k = y * 4096 + x; let v = VW.get(k); if (!v) { v = [0, 0, 0, 0, 0, 0]; let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const xx = x + dx, yy = y + dy, bb = wb(xx, yy); if (bb === undefined) continue; const cc = wc(xx, yy), l = cc === CELL.FLOOR || cc === CELL.FARM ? 5 : BIOL[bb]; v[l]++; n++; } if (!n) v[0] = 1; else for (let i = 0; i < 6; i++) v[i] /= n; VW.set(k, v); } return v.slice(); };
   const VC = new Map(), vcol = (x, y) => { const k = y * 4096 + x; let v = VC.get(k); if (!v) { v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const bb = wb(x + dx, y + dy); if (bb === 0 || bb === undefined) continue; v.add(biomeCol(bb, x + dx, y + dy)); n++; } if (n) v.multiplyScalar(1 / n); else v.copy(biomeCol(wb(x, y), x, y)); VC.set(k, v); } return v; };
@@ -3703,12 +3710,12 @@ function buildChunk(cx, cy) {
     const b = wb(x, y), c = wc(x, y), H = hgt(x, y); let col = biomeCol(b, x, y);
     if (c === CELL.FLOOR || (c >= 40 && S.wfloor && S.wfloor[y * WN + x])) col = new THREE.Color(0xc2945e).offsetHSL(0, 0, (rn(x, y, 2) - .5) * .06); else if (c === CELL.FARM) col = new THREE.Color(0x6a4a2a);
     else if (REAL && b !== 0) col = [vcol(x, y), vcol(x, y + 1), vcol(x + 1, y + 1), vcol(x + 1, y)];
-    top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], col, [0, 1, 0], [[x * .5, y * .5], [x * .5, (y + 1) * .5], [(x + 1) * .5, (y + 1) * .5], [(x + 1) * .5, y * .5]], GRD ? [vw(x, y), vw(x, y + 1), vw(x + 1, y + 1), vw(x + 1, y)] : undefined);
+    top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], col, [0, 1, 0], (u => [[u[0], u[1]], [u[0], u[1] + .5], [u[0] + .5, u[1] + .5], [u[0] + .5, u[1]]])([(x - x0) * .5, (y - y0) * .5]), GRD ? [vw(x, y), vw(x, y + 1), vw(x + 1, y + 1), vw(x + 1, y)] : undefined);
     if (b === 0) { const lw = (xx, yy) => wb(xx, yy) !== 0, f = (X, Y) => lw(X - 1, Y - 1) || lw(X, Y - 1) || lw(X - 1, Y) || lw(X, Y) ? FOAM1 : FOAM0; water.quad([x, -.12, y], [x, -.12, y + 1], [x + 1, -.12, y + 1], [x + 1, -.12, y], [f(x, y), f(x, y + 1), f(x + 1, y + 1), f(x + 1, y)], [0, 1, 0]); }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const H2 = hgt(x + dx, y + dy); if (H2 >= H) continue; const ex = dx > 0 ? x + 1 : x, ez = dy > 0 ? y + 1 : y;
       const a = dx ? [ex, H2, y] : [x, H2, ez], bb = dx ? [ex, H, y] : [x, H, ez], c3 = dx ? [ex, H, y + 1] : [x + 1, H, ez], d = dx ? [ex, H2, y + 1] : [x + 1, H2, ez];
-      const u0 = dx ? y : x; side.quad(a, bb, c3, d, H > 0 ? cliff : dirt, [dx, 0, dy], GRD ? [[u0 * .5, H2 * .5], [u0 * .5, H * .5], [(u0 + 1) * .5, H * .5], [(u0 + 1) * .5, H2 * .5]] : undefined);
+      const u0 = dx ? y - y0 : x - x0; side.quad(a, bb, c3, d, H > 0 ? cliff : dirt, [dx, 0, dy], GRD ? [[u0 * .5, H2 * .5], [u0 * .5, H * .5], [(u0 + 1) * .5, H * .5], [(u0 + 1) * .5, H2 * .5]] : undefined);
     }
     if (c === CELL.TREE) pushI(treeVar(b, x, y), x, y, H, .85 + rn(x, y, 6) * .45);
     else if (c === CELL.ROCK) pushI("rock", x, y, H, .8 + rn(x, y, 6) * .6); else if (c === CELL.BUSH) pushI("bush", x, y, H, .9 + rn(x, y, 6) * .3);
@@ -3730,7 +3737,7 @@ function buildChunk(cx, cy) {
       for (const it of inst[nm]) { const v = vs[Math.floor(rn(Math.floor(it[0] * 3), Math.floor(it[1] * 3), 11) * vs.length)]; (by[v] ||= []).push(it); }
       for (const v in by) for (const lod of NAT.parts["lod/" + v] ? [0, 1] : [0]) for (const p of NAT.parts[lod ? "lod/" + v : v]) {
         const L = by[v], desert = nm === "rock" && wb(Math.floor(L[0][0]), Math.floor(L[0][1])) === 4, im = new THREE.InstancedMesh(p.g, natMat(desert && p.m === "Rock" ? "RockD" : p.m), L.length);
-        L.forEach(([x, y, h, sc], i) => { eu.set(0, rn(Math.floor(x * 3), Math.floor(y * 3), 8) * 6.283, 0); q.setFromEuler(eu); const k = sc * NATS[nm]; sv.set(k, k, k); pv.set(x + .5, h, y + .5); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); });
+        L.forEach(([x, y, h, sc], i) => { eu.set(0, rn(Math.floor(x * 3), Math.floor(y * 3), 8) * 6.283, 0); q.setFromEuler(eu); const k = sc * NATS[nm]; sv.set(k, k, k); pv.set(x + .5 - x0, h, y + .5 - y0); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); });
         im.castShadow = nm !== "tuft" && !lod; im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im);   // 화면(그림자 카메라 포함) 밖이면 그리지 않아요. 먼 간략 나무는 그림자 생략
         if (NAT.parts["lod/" + v]) { (lod ? (ch.lo ||= []) : (ch.hi ||= [])).push(im); im.visible = !lod; }
         if (nm === "tuft") { (ch.grass ||= []).push(im); im.visible = false; ch.gnear = false; }   // 풀은 가까운 구역에서만
@@ -3738,7 +3745,7 @@ function buildChunk(cx, cy) {
       continue;
     }
     const list = inst[nm], im = new THREE.InstancedMesh(baked(nm, MK[nm === "spine" || nm === "pine" || nm === "oak" || nm === "dead" || nm === "willow" ? nm : nm]), (RIGIDN.has(nm) ? M_.rigid : M_.inst), list.length);
-    list.forEach(([x, y, h, sc], i) => { eu.set(0, rn(Math.floor(x), Math.floor(y), 8) * 6.283, 0); q.setFromEuler(eu); sv.set(sc, sc, sc); pv.set(x + .5, h, y + .5); if (nm === "tuft") pv.set(x + .5, h, y + .5); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); });
+    list.forEach(([x, y, h, sc], i) => { eu.set(0, rn(Math.floor(x), Math.floor(y), 8) * 6.283, 0); q.setFromEuler(eu); sv.set(sc, sc, sc); pv.set(x + .5 - x0, h, y + .5 - y0); if (nm === "tuft") pv.set(x + .5 - x0, h, y + .5 - y0); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); });
     im.castShadow = nm !== "tuft"; im.computeBoundingSphere(); grp.add(im);
   }
   for (const p of poisNear(x0, y0, x0 + CHK, y0 + CHK)) {
@@ -3756,6 +3763,8 @@ function buildChunk(cx, cy) {
     else if (p.type === "ruin") { for (let i = 0; i < 7; i++) { const a = i * .9; put(mkPillar(i % 3 ? 1.6 : .7), Math.cos(a) * 4 + .5, Math.sin(a) * 4 + .5); } }
     else if (p.type === "lair") { for (let i = 0; i < 8; i++) { const a = i * .785; const m = put(mkPillar(2.2), Math.cos(a) * 6 + .5, Math.sin(a) * 6 + .5); m.traverse(o => { if (o.isMesh) o.material = M(0x5c4a5a); }); } ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xff6a3a, r: 9, h: 1.5, i: 1.4 }); }
   }
+  // 구역 안 좌표로 저장(0~16칸): 묶음은 (x0, y0)에 놓아요
+  for (const m of grp.children) if (!m.isInstancedMesh && (m.position.x || m.position.z)) { m.position.x -= x0; m.position.z -= y0; } grp.position.set(x0, 0, y0);
   return ch;
 }
 function disposeChunk(ch) { ch.grp.traverse(m => { if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose(); }); }
@@ -4664,7 +4673,7 @@ function sellBag(i) { const it = S.bag[i]; if (!it) return; S.bag.splice(i, 1); 
 function homeTileAt(cx, cy) {   // 화면 좌표 → 집 바닥 타일 (3D 레이캐스트)
   const r = $("c").getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
   const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam);
-  const hit = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null; return { x: Math.floor(hit.x), y: Math.floor(hit.z) };
+  const hit = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null; hit.sub(S3.position); return { x: Math.floor(hit.x), y: Math.floor(hit.z) };
 }
 const DROP = {   // [드래그 종류][놓는 곳 종류] → 처리
   bag: { slot: (s, d) => equipBag(+s, d), sell: s => sellBag(+s) },

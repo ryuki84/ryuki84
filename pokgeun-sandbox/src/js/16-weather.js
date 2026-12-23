@@ -45,14 +45,14 @@ function weatherTick() {
   if (WX.storm > .6) { if ((WX.bolt -= dt) <= 0) { WX.flash = 1; WX.bolt = 4 + Math.random() * 9; WX.thunder.push(.35 + Math.random() * 1.2); if (Math.random() < .4) WX.bolt = .25; } }
   WX.flash = clamp(WX.flash - dt * 3.2, 0, 1); for (const k of ["rain", "snow", "fog", "storm"]) WX[k] = clamp(WX[k], 0, 1); { const th = []; for (const d of WX.thunder) { if (d - dt <= 0) thunder(); else th.push(d - dt); } WX.thunder = th; } rainAudio();
   const cx = camT.x, cz = camT.z, R = WXR, Sn = WXS;
-  R.o.visible = WX.rain > .02; if (R.o.visible) {
+  R.o.visible = WX.rain > .02; R.o.position.set(cx, 0, cz); Sn.o.position.set(cx, 0, cz); if (R.o.visible) {
     const n = Math.round(R.n * clamp(.35 + WX.rain * .3 + WX.storm * .35, 0, 1)), p = R.p, a = R.o.geometry.attributes.position.array, sl = .06 + WX.storm * .08; R.o.material.opacity = .75 * WX.rain;
-    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (20 + WX.storm * 8) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; const x = cx + p[i * 3], z = cz + p[i * 3 + 2] + 3; a[i * 6] = x; a[i * 6 + 1] = y; a[i * 6 + 2] = z; a[i * 6 + 3] = x + sl * 4; a[i * 6 + 4] = y + .8; a[i * 6 + 5] = z; }
+    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (20 + WX.storm * 8) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; const x = p[i * 3], z = p[i * 3 + 2] + 3; a[i * 6] = x; a[i * 6 + 1] = y; a[i * 6 + 2] = z; a[i * 6 + 3] = x + sl * 4; a[i * 6 + 4] = y + .8; a[i * 6 + 5] = z; }
     R.o.geometry.attributes.position.needsUpdate = true; R.o.geometry.setDrawRange(0, n * 2);
   }
   Sn.o.visible = WX.snow > .02; if (Sn.o.visible) {
     const n = Math.round(Sn.n * WX.snow), p = Sn.p, a = Sn.o.geometry.attributes.position.array; Sn.o.material.opacity = .95 * WX.snow;
-    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (1 + (i % 5) * .25) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; a[i * 3] = cx + p[i * 3] + Math.sin(vtime * .8 + i) * .5; a[i * 3 + 1] = y; a[i * 3 + 2] = cz + p[i * 3 + 2] + 3 + Math.cos(vtime * .6 + i) * .4; }
+    for (let i = 0; i < n; i++) { let y = p[i * 3 + 1] - (1 + (i % 5) * .25) * dt; if (y < 0) { y += 15; p[i * 3] = (Math.random() - .5) * 36; p[i * 3 + 2] = (Math.random() - .5) * 28; } p[i * 3 + 1] = y; a[i * 3] = p[i * 3] + Math.sin(vtime * .8 + i) * .5; a[i * 3 + 1] = y; a[i * 3 + 2] = p[i * 3 + 2] + 3 + Math.cos(vtime * .6 + i) * .4; }
     Sn.o.geometry.attributes.position.needsUpdate = true; Sn.o.geometry.setDrawRange(0, n);
   }
 }
@@ -108,9 +108,10 @@ function legacyLights(on) {
   if (on) L.forEach((l, i) => { LEGI[i] = l.intensity; l.intensity *= Math.PI; }); else L.forEach((l, i) => { l.intensity = LEGI[i]; });
 }
 function wxRestore(k) { sun.intensity = k.si; amb.intensity = k.ai; hemi.intensity = k.hi; S3.background = k.bg; S3.fog = k.fog; GR.sat = k.sat; GR.con = k.con; }
+function recenter() { const f = v => Math.abs(v) > 4096 ? -Math.round(v / 1024) * 1024 : 0, x = f(camT.x), z = f(camT.z); if (S3.position.x !== x || S3.position.z !== z) { S3.position.set(x, 0, z); if (sun) sun.shadow.needsUpdate = true; } }
 const CAMF = { x: 0, z: 0, on: false };
 function finish(D, dim) {
-  const sh = shake > 0 ? (Math.random() - .5) * shake * .05 : 0, sv = shake > 0 ? (Math.random() - .5) * shake * .05 : 0;
+  recenter(); const sh = shake > 0 ? (Math.random() - .5) * shake * .05 : 0, sv = shake > 0 ? (Math.random() - .5) * shake * .05 : 0;
   const tp = TPV(), f0 = tp ? 52 : 30, fov = cam.aspect >= 1.5 ? f0 : Math.min(f0 * 1.55, 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * 1.5 / cam.aspect) * 180 / Math.PI); if (Math.abs(cam.fov - fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   if (tp) {
     const P = player; if (P.mv && P.rawF && vtime - camManT > 1.2) { let d = Math.atan2(-P.dx, -P.dy) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.2) camYaw += clamp(d, -DT * 1.6, DT * 1.6); }
@@ -120,7 +121,7 @@ function finish(D, dim) {
     cam.position.set(px + sy * R * Math.cos(pt) + sh, 1.4 + R * Math.sin(pt) + sv, pz + cy * R * Math.cos(pt)); cam.lookAt(px - sy * 3, 1.15, pz - cy * 3);
   } else { D *= camZoom * 1.12; cam.position.set(camT.x + sh, D * (REAL ? .58 : .82) + sv, camT.z + D * (REAL ? .86 : .574)); cam.lookAt(camT.x + sh, 0, camT.z); }
   if (lookMode() && curPE) { const hp = curPE.g.position; if (innerWidth >= 700) { const ox = .95; cam.position.set(hp.x + ox, 1.5, hp.z + 6.2); cam.lookAt(hp.x + ox, .95, hp.z); } else { const fv = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * 1.5 / Math.max(.4, cam.aspect)) * 180 / Math.PI; if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(hp.x, 1.0, hp.z + 4.3); cam.lookAt(hp.x, -.5, hp.z); } if (vtime - lookManT > 2.5) lookYaw += DT * .5; curPE.g.rotation.y = lookYaw; }
-  PPOS.value.set(GKIND === "village" || GKIND === "wild" ? player.x / T : 1e4, 0, (player.y + 8) / T); if (TPV()) CPOS.value.copy(cam.position); else CPOS.value.set(PPOS.value.x, 0, PPOS.value.z + 1.8);
+  PPOS.value.set(GKIND === "village" || GKIND === "wild" ? player.x / T : 1e4, 0, (player.y + 8) / T); if (TPV()) CPOS.value.copy(cam.position); else CPOS.value.set(PPOS.value.x, 0, PPOS.value.z + 1.8); PPOS.value.add(S3.position); CPOS.value.add(S3.position);
   if (G && G.physSky) skyTick(); else if (G && G.sky) { const out = GKIND === "village" || GKIND === "wild", nd = clamp(darkness() / .55, 0, 1); G.sky.visible = out; if (out) { G.sky.position.copy(cam.position); const u = G.sky.material.uniforms; u.top.value.setHex(0x5d9fe0).lerp(new THREE.Color(0x070b20), nd); u.hor.value.copy(S3.background); } }
   if (G && G.physSky) sun.position.set(camT.x + SUND.x * 30, SUND.y * 30, camT.z + SUND.z * 30); else sun.position.set(camT.x - 9, 17, camT.z + 7); sun.target.position.set(camT.x, 0, camT.z); sun.target.updateMatrixWorld();
   const p0 = PLs[0]; p0.position.set(PL0.x, PL0.h, PL0.z); p0.color.setHex(PL0.c); p0.intensity = PL0.i; p0.distance = PL0.r;
@@ -139,7 +140,7 @@ function overlay(extra) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const v = new THREE.Vector3(), k = sc * Z;
   for (const L of labels) {
-    v.set(L.x, L.h, L.z).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
+    v.set(L.x, L.h, L.z).add(S3.position).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
     if (L.box) { ctx.font = `bold ${12 * k}px sans-serif`; const w = ctx.measureText(L.t).width + 12 * k; ctx.fillStyle = "rgba(28,20,32,.78)"; ctx.fillRect(sx - w / 2, sy - 9 * k, w, 18 * k); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy + k); }
     else { ctx.globalAlpha = L.a; ctx.font = `bold ${L.size * k}px sans-serif`; ctx.lineWidth = 3 * k; ctx.strokeStyle = "#1c1420"; ctx.strokeText(L.t, sx, sy); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy); ctx.globalAlpha = 1; }
   }

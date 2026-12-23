@@ -26,6 +26,8 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.click('[data-cbpre="2"]'); r.preset = await until(() => { const n = []; __game.curPE.root.traverse(o => o.isMesh && n.push(o.name)); return n.includes('Kit_hat_4') && n.includes('Kit_hair_4'); }, null, 60000);
   await p.click('[data-cbrand]'); await p.waitForTimeout(500); r.rand = await p.evaluate(() => Object.keys(__game.S.cb).length >= 7);
   await p.screenshot({ timeout: 180000, path: D + 'chibi_look.png' });
+  // 그리는 좌표가 원점 근처여야 뼈대 모델이 뭉개지지 않아요(월드 좌표는 50만 칸대, 16-weather.js recenter)
+  r.near = await p.evaluate(() => { const e = __game.curPE.g, w = e.getWorldPosition(e.position.clone()); return Math.abs(w.x) < 2048 && Math.abs(w.z) < 2048; });
   r.saved = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('pokgeun-sandbox') || '{}'); return !!o.cb; });
   // 옷·바지 색(tc·pc) + 눈 깜빡임(감은 눈이 잠깐 보였다 사라짐)
   await p.click('[data-cb="tc:5"]'); await p.waitForTimeout(150); await p.click('[data-cb="pc:3"]');

@@ -1,11 +1,11 @@
 /* ----- 지형 ----- */
 class GB {
-  constructor() { this.p = []; this.c = []; this.u = []; this.w = []; }
+  constructor(ox = 0, oz = 0) { this.p = []; this.c = []; this.u = []; this.w = []; this.ox = ox; this.oz = oz; }   // ox, oz: 빼고 저장할 원점(큰 좌표의 32비트 오차 방지)
   quad(a, b, c, d, col, nrm, uv, w) {
     let swapped = false; const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     if ((uy * vz - uz * vy) * nrm[0] + (uz * vx - ux * vz) * nrm[1] + (ux * vy - uy * vx) * nrm[2] < 0) { [b, d] = [d, b]; swapped = true; if (uv) [uv[1], uv[3]] = [uv[3], uv[1]]; }
     const cs = Array.isArray(col); if (cs && swapped) [col[1], col[3]] = [col[3], col[1]]; if (w && swapped) [w[1], w[3]] = [w[3], w[1]];
-    for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i], cc = cs ? col[i] : col; this.p.push(v[0], v[1], v[2]); if (col) this.c.push(cc.r, cc.g, cc.b); if (uv) this.u.push(uv[i][0], uv[i][1]); if (w) this.w.push(...w[i]); }
+    for (const i of [0, 1, 2, 0, 2, 3]) { const v = [a, b, c, d][i], cc = cs ? col[i] : col; this.p.push(v[0] - this.ox, v[1], v[2] - this.oz); if (col) this.c.push(cc.r, cc.g, cc.b); if (uv) this.u.push(uv[i][0], uv[i][1]); if (w) this.w.push(...w[i]); }
   }
   build(mat, shadow = true) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.p, 3));

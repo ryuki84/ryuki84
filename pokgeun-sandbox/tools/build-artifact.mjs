@@ -1,7 +1,7 @@
 // 아티팩트(claude.ai) 게시용 사본 만들기 → dist/artifact/
 // - 아티팩트는 .glb를 올릴 수 없어서 glTF(JSON)로 바꾸고, 버퍼·이미지는 data: 주소로 넣어요.
 //   (뷰어가 data: 읽기를 막기 때문에 index.html의 GLTFLoader 보정이 blob:으로 바꿔 읽어요)
-// - index.html 은 문서 뼈대 태그를 빼고, 모델 확장자(KEXT/NEXT)를 "json"으로 바꿔요.
+// - index.html 은 문서 전체를 그대로 두고(게시 서버가 뼈대를 붙여 주지 않아요), 모델 확장자(KEXT/NEXT)를 "json"으로 바꿔요.
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = path.join(ROOT, 'dist', 'artifact');
@@ -10,9 +10,9 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDi
 const mime = u => u.endsWith('.png') ? 'image/png' : u.endsWith('.jpg') || u.endsWith('.jpeg') ? 'image/jpeg' : u.endsWith('.webp') ? 'image/webp' : 'application/octet-stream';
 fs.mkdirSync(OUT, { recursive: true });
 let s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-for (const re of [/<!doctype html>\n/i, /<html lang="ko">\n/, /<head>\n/, /<meta charset="utf-8">\n/, /<meta name="viewport"[^\n]*\n/, /<\/head>\n/, /<body>\n/, /<\/body>\n/, /<\/html>\n?/]) s = s.replace(re, '');
+{ const a = '<meta name="viewport" content="width=device-width,initial-scale=1">'; if (!s.includes(a)) throw new Error('viewport 를 찾지 못했어요'); s = s.replace(a, a.replace('scale=1', 'scale=1,viewport-fit=cover')); }   // 노치까지 꽉 채우기(UI 여백은 style.css의 safe-area)
 for (const k of ['KEXT', 'NEXT']) { const a = `const ${k} = "glb";`; if (!s.includes(a)) throw new Error(a + ' 를 찾지 못했어요'); s = s.replace(a, `const ${k} = "json";`); }
-fs.writeFileSync(path.join(OUT, 'index.html'), '<!doctype html><meta charset="utf-8">\n' + s);
+fs.writeFileSync(path.join(OUT, 'index.html'), s);
 let n = 0, bytes = 0;
 for (const f of walk(path.join(ROOT, 'assets'))) {
   const rel = path.relative(ROOT, f), ext = path.extname(f).toLowerCase();

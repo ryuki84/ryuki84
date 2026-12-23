@@ -11,7 +11,7 @@ function sellBag(i) { const it = S.bag[i]; if (!it) return; S.bag.splice(i, 1); 
 function homeTileAt(cx, cy) {   // 화면 좌표 → 집 바닥 타일 (3D 레이캐스트)
   const r = $("c").getBoundingClientRect(); if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return null;
   const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam);
-  const hit = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null; return { x: Math.floor(hit.x), y: Math.floor(hit.z) };
+  const hit = new THREE.Vector3(); if (!rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) return null; hit.sub(S3.position); return { x: Math.floor(hit.x), y: Math.floor(hit.z) };
 }
 const DROP = {   // [드래그 종류][놓는 곳 종류] → 처리
   bag: { slot: (s, d) => equipBag(+s, d), sell: s => sellBag(+s) },

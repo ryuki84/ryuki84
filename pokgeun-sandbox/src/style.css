@@ -8,7 +8,7 @@
   #snd { left:12px; top:82px; cursor:pointer; }
   #online { left:12px; top:118px; }
   #gfx { left:64px; top:82px; cursor:pointer; }
-  #sty { display:none !important; }   /* 그래픽 스타일은 "포근 툰" 하나 */
+  #sty { display:none !important; }   /* 그래픽 스타일은 "포근 3D" 하나 */
   #view { left:290px; top:82px; cursor:pointer; }
   #chat { position:absolute; left:12px; top:158px; width:min(300px,46%); font-size:clamp(11px,1.5vw,14px); pointer-events:none; }
   #chatlog div { background:rgba(28,20,32,.72); color:#fff3d6; padding:2px 8px; border-radius:8px; margin-top:3px; width:fit-content; max-width:100%; word-break:break-all; }

@@ -13,7 +13,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.json': 'application/json',
   await h.routes(p);
   await p.goto(`http://localhost:${srv.address().port}/index.html?style=toon`);
   await p.waitForFunction(() => window.__game, null, { timeout: 120000 });
-  await p.click('#start').catch(() => {});
+  await p.click('#start', { timeout: 1500 }).catch(() => {});   // 시작 창은 없앴어요(있으면 눌러요)
   await p.waitForFunction(() => { const g = window.__game; return g.MONM.ready && g.KAY.ready && g.DINOM.ready; }, null, { timeout: 240000 }).catch(() => {});
   const r = await p.evaluate(() => { const g = window.__game; return { mon: !!g.MONM.ready, kay: !!g.KAY.ready, dino: !!g.DINOM.ready }; });
   r.chibi = await p.waitForFunction(() => window.__game.curPE && window.__game.curPE.cbk, null, { timeout: 240000 }).then(() => true).catch(() => false);

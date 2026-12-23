@@ -171,7 +171,7 @@ function stepParts(dt) {
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].l <= 0) parts.splice(i, 1);
   shake = Math.max(0, shake - dt * 40);
 }
-const MOTE_N = 100, motes = { p: new Float32Array(MOTE_N * 3), ph: new Float32Array(MOTE_N), mode: "" };
+const MOTE_N = 100, motes = { p: new Float64Array(MOTE_N * 3), ph: new Float32Array(MOTE_N), mode: "" };
 let GKIND = "village";
 function updateMotes() {
   const g = G.motes, dk = darkness(); if (!g) return; const n = QUAL.motes, night = dk > .25;
@@ -179,12 +179,13 @@ function updateMotes() {
   if (!n || !mode) { g.visible = false; return; } g.visible = true;
   if (motes.mode !== mode) { motes.mode = mode; for (let i = 0; i < MOTE_N; i++) { motes.p[i * 3] = camT.x + (Math.random() - .5) * 34; motes.p[i * 3 + 1] = Math.random() * 4; motes.p[i * 3 + 2] = camT.z + (Math.random() - .5) * 24; motes.ph[i] = Math.random() * 6.28; } }
   const pa = g.geometry.attributes.position, ca = g.geometry.attributes.color, p = motes.p, sp = mode === "ember" ? [0, .9, 0] : mode === "dust" ? [.05, .03, .04] : [.25, .08, .12];
+  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.position.set(bx, 0, bz);   // 버퍼에는 카메라 근처 기준 좌표만(32비트 정밀도)
   for (let i = 0; i < n; i++) {
     const ph = motes.ph[i]; let x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     x += (sp[0] + Math.sin(vtime * .7 + ph) * .25) * DT; y += (sp[1] + Math.cos(vtime * .9 + ph) * .12) * DT; z += (sp[2] + Math.sin(vtime * .5 + ph * 2) * .2) * DT;
     if (mode === "ember") { if (y > 5) y = 0; } else { if (y > 4.5) y = .2; if (y < .1) y = 4.2; }
     if (x < camT.x - 17) x += 34; else if (x > camT.x + 17) x -= 34; if (z < camT.z - 12) z += 24; else if (z > camT.z + 12) z -= 24;
-    p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; pa.setXYZ(i, x, y, z);
+    p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; pa.setXYZ(i, x - bx, y, z - bz);
     const f = .5 + .5 * Math.sin(vtime * 2.2 + ph * 3);
     if (mode === "fly") ca.setXYZ(i, .8 * (.3 + 2.2 * f), 1 * (.3 + 2.2 * f), .35 * (.3 + 2.2 * f)); else if (mode === "ember") ca.setXYZ(i, 2.4 * (.5 + f), 1.1 * (.5 + f), .3 * (.5 + f)); else if (mode === "dust") ca.setXYZ(i, .32, .36, .6); else ca.setXYZ(i, .75, .7, .45);
   }
@@ -192,7 +193,8 @@ function updateMotes() {
 }
 function drawParts() {
   const g = groups(), pa = g.pts.geometry.attributes.position, ca = g.pts.geometry.attributes.color;
-  parts.forEach((p, i) => { pa.setXYZ(i, p.x, p.h, p.z); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
+  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.pts.position.set(bx, 0, bz);
+  parts.forEach((p, i) => { pa.setXYZ(i, p.x - bx, p.h, p.z - bz); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
   g.pts.geometry.setDrawRange(0, parts.length); pa.needsUpdate = true; ca.needsUpdate = true;
 }
 function darkness() {

@@ -26,7 +26,10 @@ if (HAS3D) try {
   sun = new THREE.DirectionalLight(0xfff2d6, .85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, REAL ? { left: -26, right: 26, top: 26, bottom: -20, near: 1, far: 90 } : { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 80 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; if (COZY) sun.shadow.radius = 4; sun.shadow.camera.updateProjectionMatrix();
   fill = new THREE.DirectionalLight(0xfff0e0, 0);   // 포근 3D: 카메라 쪽에서 비추는 보조광(얼굴이 그늘에 묻히지 않게)
-  S3.add(amb, hemi, sun, sun.target, fill, fill.target);
+  S3.add(amb, hemi, sun, sun.target, fill, fill.target, cam);
+  /* 월드 좌표가 50만 칸대라 그대로 그리면 그래픽 카드(32비트 실수)에서 0.03~0.06칸씩 어긋나 뼈대 모델·그림자가 뭉개져요.
+     → 장면 전체(S3)를 -원점만큼 옮겨 카메라 근처가 0이 되게 그려요(recenter). 게임 쪽 좌표는 그대로 쓰고, 화면 투영·레이캐스트만 S3.position을 더하고 빼요 */
+  cam.lookAt = (x, y, z) => { cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, new THREE.Vector3(x, y, z), cam.up)); };
   for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffc870, 0, 8, 2); S3.add(l); PLs.push(l); }
   const d = SOFT ? new Uint8Array([118, 118, 118, 182, 238, 255, 255, 255]) : RSTYLE === "cel" ? new Uint8Array([96, 96, 96, 96, 160, 255, 255, 255]) : new Uint8Array([80, 140, 205, 255]); gradTex = new THREE.DataTexture(d, d.length, 1, THREE.RedFormat); gradTex.minFilter = gradTex.magFilter = CELSTY ? THREE.LinearFilter : THREE.NearestFilter; gradTex.generateMipmaps = false; gradTex.needsUpdate = true;
 } catch (e) { R3 = null; }
