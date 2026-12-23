@@ -21,6 +21,6 @@ const open = require('../lib/harness');
   // 굶주림: 체력이 줄지만 25% 아래로는 안 내려가요
   r.starve = await p.evaluate(() => { const g = __game, P = g.player, m = g.pstats ? g.pstats().maxhp : 100; g.S.surv.food = 0; P.hp = m; for (let i = 0; i < 2000; i++) g.survTick(.1); return { hp: P.hp, min: m * .25 }; });
   r.saved = await p.evaluate(() => { __game.S.surv.food = 42.5; __game.save(); return JSON.parse(localStorage.getItem('pokgeun-sandbox')).surv.food; });
-  r.rpg = await p.evaluate(() => /배부름/.test(document.getElementById('rpg').textContent));
+  r.rpg = await p.evaluate(() => /🍙 \d/.test(document.getElementById('rpg').textContent));
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
 })();

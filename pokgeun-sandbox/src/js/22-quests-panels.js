@@ -46,17 +46,8 @@ function bodyQuest() {
 }
 function bodyMap() {
   const W = getWorld(), wps = Object.keys(S.wp).map(resolvePoi).filter(p => p && p.wp);
-  return `<h2>🗺️ 월드 맵</h2><canvas id="wmap" width="360" height="360" style="width:100%;max-width:360px;image-rendering:pixelated;border:3px solid var(--ink);border-radius:8px;background:#14121c"></canvas>
+  return `<h2>🗺️ 포근 섬 지도</h2><canvas id="wmap" width="840" height="840" style="display:block;width:100%;max-width:420px;margin:0 auto;border-radius:18px;box-shadow:0 0 0 4px #fff8e6,0 4px 14px rgba(90,66,40,.3)"></canvas>
     <h3>이동석 (${wps.length}) — 발견한 곳으로 바로 이동</h3>` + (wps.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0"><span>${p.town ? "🏘️" : "🔷"} ${p.name}</span><button style="margin:0;padding:1px 12px" data-warp="${p.id}">이동</button></div>`).join("") || "<div><small>이동석에 가까이 가면 발견돼요. 마을마다 하나씩 있어요.</small></div>");
-}
-function drawWorldMap() {   // 끝없는 월드: 내 주변 480칸(발견한 곳만)
-  const cvm = document.getElementById("wmap"); if (!cvm) return; const x = cvm.getContext("2d"), W = getWorld(), k = 3, n = 120; x.fillStyle = "#14121c"; x.fillRect(0, 0, cvm.width, cvm.height);
-  const inW = scene === "dun" && dun && dun.kind === "world", cxp = inW ? player.x / T : W.vreg.x + 15, cyp = inW ? player.y / T : W.vreg.y + 10, bx0 = Math.floor(cxp / 4) - n / 2, by0 = Math.floor(cyp / 4) - n / 2;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = W.disc.has(DKEY(bx0 + i, by0 + j)); x.globalAlpha = d ? 1 : .22; x.fillStyle = BIO_CS[wb((bx0 + i) * 4 + 2, (by0 + j) * 4 + 2)]; x.fillRect(i * k, j * k, k, k); }   // 안 가 본 곳은 흐리게
-  x.globalAlpha = 1;
-  for (const p of poisNear(bx0 * 4, by0 * 4, (bx0 + n) * 4, (by0 + n) * 4)) { const i = (p.x >> 2) - bx0, j = (p.y >> 2) - by0; if (i < 0 || j < 0 || i >= n || j >= n || !W.disc.has(DKEY(p.x >> 2, p.y >> 2))) continue; const c = { town: "#ffd34d", cave: "#7a5a9a", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", wruin: "#8fefff", summit: "#ff7a1a", ruin: "#b8bcc8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (!c) continue; x.fillStyle = c; x.fillRect(i * k - 2, j * k - 2, 5, 5); }
-  { const i = Math.floor(cxp / 4) - bx0, j = Math.floor(cyp / 4) - by0; x.fillStyle = "#fff"; x.fillRect(i * k - 2, j * k - 2, 5, 5); }
-  x.fillStyle = "#fff8"; x.font = "11px sans-serif"; x.fillText(`좌표 ${Math.round(cxp - WC0)}, ${Math.round(cyp - WC0)}`, 6, 352);
 }
 function warpTo(id) {
   const p = resolvePoi(id); if (!p || !S.wp[id]) return;
@@ -82,19 +73,4 @@ function drawWorldEnts(g, P, pz) {
   if (fishing) { const be = ent(fishing, () => ({ g: mkBobber() }), g.dyn); be.g.position.set(fishing.tx + .5, -.05 + (fishing.state === "bite" ? Math.abs(Math.sin(vtime * 20)) * .2 : Math.sin(vtime * 3) * .03), fishing.ty + .7); labelT(fishing.state === "bite" ? "❗" : "…", P.x / T, pz, 2.4, fishing.state === "bite" ? "#ff6a6a" : "#ffffff"); }
   for (const p of poisNear(camT.x - 12, camT.z - 26, camT.x + 12, camT.z + 9)) { if (Math.abs(p.x - camT.x) > 12 || Math.abs(p.y - camT.z) > 9) continue; if (p.type === "shop" || p.type === "inn") labelT(p.name, p.x + (p.front === 1 ? p.w + .3 : p.w / 2), p.y + (p.front === 1 ? p.h / 2 : p.h + .3), .3); else if (p.type === "board" || (p.type === "shrine" && !p.fountain)) labelT(p.name, p.x + .5, p.y + 1.3, .4, p.type === "board" ? "#fff3d6" : "#8fefff"); else if (p.type === "sign" && Math.hypot(p.x + .5 - P.x / T, p.y + .5 - pz) < 5) labelT(p.name, p.x + .5, p.y + .5, 1.75); else if (p.type === "cave") labelT("동굴 (깊이 " + clamp(1 + Math.floor(p.dist / 45), 1, 12) + ")", p.x + 1, p.y + 2.5, .3); else if (p.type === "chest") labelT(S.wopen[p.id] ? "빈 상자" : p.name, p.x + .5, p.y + 1.2, .3, "#f5d142"); }
 }
-function drawMiniWorld() {
-  const loc = scene !== "dun", o0x = loc ? WORLD.vreg.x * T : 0, o0y = loc ? WORLD.vreg.y * T : 0;   // 마을(지역 장면)에서는 월드 좌표로 바꿔서 그려요
-  const W = WORLD, P = { x: player.x + o0x, y: player.y + o0y }, px = Math.floor(P.x / T), py = Math.floor((P.y + 8) / T), hw = 26, hh = 18, k = 3 * (ov.clientWidth < 600 ? 1.4 : 1);
-  const ox = VW - hw * 2 * k - 12, oy = MOBUI() ? miniTop() : LVH - hh * 2 * k - 12;
-  ctx.fillStyle = "rgba(10,8,20,.7)"; ctx.fillRect(ox - 3, oy - 3, hw * 2 * k + 6, hh * 2 * k + 6);
-  for (let j = -hh; j < hh; j++) for (let i = -hw; i < hw; i++) {
-    const x = px + i, y = py + j; if (x < 0 || y < 0 || x >= WN || y >= WN) continue; const c = wc(x, y);
-    ctx.fillStyle = c === 1 ? "#2f6b2f" : c === 20 || c === 2 || c === 4 || (c >= 10 && c !== 13 && c !== 18) ? "#7a7e8c" : BIO_CS[wb(x, y)]; ctx.fillRect(ox + (i + hw) * k, oy + (j + hh) * k, k + .4, k + .4);
-  }
-  const dot = (x, y, col, r) => { const sx = ox + (x / T - px + hw) * k, sy = oy + (y / T - py + hh) * k; if (sx < ox || sy < oy || sx > ox + hw * 2 * k || sy > oy + hh * 2 * k) return; ctx.fillStyle = col; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-  for (const p of poisNear(px - hw, py - hh, px + hw, py + hh)) { const c = { town: "#ffd34d", cave: "#b58aff", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", wruin: "#8fefff", summit: "#ff7a1a", ruin: "#d8dce8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (c) dot((p.x + .5) * T, (p.y + .5) * T, c, k * 1.2); }
-  if (!loc) for (const m of dun.mons) dot(m.x, m.y, m.boss ? "#ff9f1c" : m.wild && !m.hostile ? "#7be07b" : "#ff5a5a", k * (m.boss ? 1.3 : .7));
-  for (const o of NET.others.values()) dot(o.x, o.y + 8, "#8affb0", k * 1.1);
-  dot(P.x, P.y + 8, "#ffffff", k * 1.1);
-}
-function worldInfo() { const px = Math.floor(player.x / T), py = Math.floor((player.y + 8) / T), b = wb(px, py); return `${BIO_E[b]} ${BIO_N[b]} ${"★".repeat(wTier(px, py) + 1)} (${px - WORLD.spawn.x},${py - WORLD.spawn.y})`; }
+function worldInfo() { const x = Math.floor(player.x / T), y = Math.floor((player.y + 8) / T); return inTown(x, y) ? "🏘️ 포근 마을" : zoneName(x, y) || "🌿 풀밭"; }

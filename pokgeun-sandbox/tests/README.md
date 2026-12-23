@@ -10,7 +10,7 @@ npm install          # three(0.187.0)·playwright(1.63.0) 설치, server/ 의존
 npx playwright install chromium   # 처음 한 번 (이미 브라우저가 있으면 생략)
 npm test             # 전체 (약 15~20분, 소프트웨어 렌더링 기준)
 npm run test:quick   # 서버·실사 렌더링 시나리오 제외
-npm test -- save_system maze   # 이름으로 골라 실행
+npm test -- save_system bag    # 이름으로 골라 실행
 ```
 
 - 통과·실패 표는 콘솔에 출력되고, 자세한 결과는 `tests/out/results.json`에 저장돼요. 스크린샷도 `tests/out/`에 저장되고, 이 폴더는 git에서 제외돼 있어요.
@@ -40,7 +40,8 @@ npm test -- save_system maze   # 이름으로 골라 실행
 | seamless_regions(_real) | 마을↔월드↔집 걸어서 이동 (툰 / 실사) |
 | ui_dock | 메뉴 독, 닫기 버튼, 스킬 바 클릭 |
 | drag_drop | 장비 착용·거부·해제, 상점 판매, 가구 배치 |
-| maze | 고대 미궁 생성·소탕 |
+| isle_walk | 광장에서 모든 장소까지 걸어서·주민 자리·그림 지도 |
+| isle_move | 예전 저장을 새 섬으로 옮기기(재료·가구 환급, 원본 보관) |
 | dino_models | 공룡 모델 배치 |
 | pbr_probe | 실사 셰이더 기기 검사 |
 | save_system | 저장 마이그레이션·백업 복구·저장 실패 알림·내보내기/가져오기 |

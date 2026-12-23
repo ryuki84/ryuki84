@@ -63,7 +63,7 @@ let modal = false, started = false, fast = false;
 let clock = new Date().getHours() + new Date().getMinutes() / 60;
 let vtime = 0, saveT = 0;
 
-const player = { x: 8.5 * T, y: 8.5 * T, dx: 0, dy: 1, tool: 0, hp: 100, atkCd: 0, qCd: 0, eCd: 0, fCd: 0, dash: 0, inv: 0, flash: 0, rCd: 0, mounted: false };
+const player = { x: 15.5 * T, y: -3.4 * T, dx: 0, dy: -1,   /* 분수 광장 남쪽에서 숲 쪽을 보고 시작(과수원 틀 기준 좌표) */  tool: 0, hp: 100, atkCd: 0, qCd: 0, eCd: 0, fCd: 0, dash: 0, inv: 0, flash: 0, rCd: 0, mounted: false };
 const SPAWNS = [[11, 9], [13, 8], [3, 9], [12, 14], [9, 6], [4, 15]];
 // 마을을 돌아다니는 동물(말은 안 걸어요): Quaternius Ultimate Animated Animals(CC0)
 // 마을 동물(Kenney Cube Pets, CC0): 강아지·고양이 + 가축(소·돼지·병아리)

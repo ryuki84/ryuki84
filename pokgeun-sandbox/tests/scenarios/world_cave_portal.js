@@ -24,13 +24,11 @@ const D = open.OUT + '/';
   });
   await p.waitForFunction(() => window.__game.dun && window.__game.dun.kind === 'world', null, { timeout: 120000 }).catch(() => {});
   r.cave.after = await p.evaluate(() => { const g = window.__game; return { scene: g.scene(), kind: g.dun && g.dun.kind, at: [Math.round(g.player.x / 32), Math.round(g.player.y / 32)] }; });
-  // 포털: 마을로 복귀
-  r.portal = await p.evaluate(async () => {
-    const g = window.__game, W = g.WORLD, sl = ms => new Promise(r => setTimeout(r, ms)); const po = W.pois.find(p => p.type === 'portal');
-    g.player.x = (po.x + .5) * 32; g.player.y = (po.y + .5) * 32 + 18; g.player.dx = 0; g.player.dy = -1; g.dun.mons.length = 0; g.worldAct();
-  });
-  await p.waitForFunction(() => { const g = window.__game, P = g.player; return g.scene() === 'dun' && g.inVreg(Math.floor(P.x / 32), Math.floor((P.y + 8) / 32)); }, null, { timeout: 120000 }).catch(() => {});   // 마을은 월드 안이라 포털로 오면 마을 자리(월드)
-  r.portal = await p.evaluate(() => { const g = window.__game, P = g.player; return { scene: g.scene(), inV: g.inVreg(Math.floor(P.x / 32), Math.floor((P.y + 8) / 32)) }; });
+  // 지도의 이동석: 멀리서 마을 광장으로 복귀
+  await p.evaluate(() => { const g = window.__game, s = g.WORLD.spawn; g.S.wp.t0w = 1; g.player.x = (s.x + 40) * 32; g.player.y = (s.y - 20) * 32; g.dun.mons.length = 0; });
+  await p.keyboard.press('KeyN'); await p.waitForSelector('[data-warp="t0w"]', { timeout: 20000 }); await p.evaluate(() => document.querySelector('[data-warp="t0w"]').click());
+  await p.waitForFunction(() => { const g = window.__game, P = g.player; return Math.hypot(P.x / 32 - g.WORLD.spawn.x, P.y / 32 - g.WORLD.spawn.y) < 8; }, null, { timeout: 60000 }).catch(() => {});
+  r.portal = await p.evaluate(() => { const g = window.__game, P = g.player; return { scene: g.scene(), inV: Math.hypot(P.x / 32 - g.WORLD.spawn.x, P.y / 32 - g.WORLD.spawn.y) < 8 }; });
   // 저장/불러오기: 편집 내용이 유지되는지
   r.save = await p.evaluate(() => { const raw = localStorage.getItem('pokgeun-sandbox'); const o = JSON.parse(raw); return { edits: Object.keys(o.wedits || {}).length, wp: Object.keys(o.wp || {}).length, disc: (o.disc || '').length, bytes: raw.length }; });
   await p.screenshot({ timeout: 180000, path: D + 'w_after.png' });

@@ -55,14 +55,16 @@ const SUBS = {
   home: [["✋", "집기", "KeyX"]],
   dun: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
-  world: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
-  more: [["🌱", "심기", "plant"], ["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
+  world: [["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["⋯", "더보기", "more"]],   // 늘 보이는 건 셋만. 먹기·물약은 필요할 때 저절로 나와요
+  more: [["🏗️", "건설", "build"], ["🍙", "먹기", "eat"], ["🧪", "물약", "KeyF"], ["🌱", "심기", "plant"], ["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   building: [["🔄", "돌리기", "rot"], ["🗑️", "철거", "KeyX"], ["✅", "건설 끝", "KeyB"]],
 };
 let subMore = false;
 function subKey() { const s = document.body.dataset.scene; if (s === "world" && buildSel) return "building"; return s; }
 function renderSubs() {
-  const k = subKey(), list = (SUBS[k] || []).concat(subMore && (k === "world" || k === "wild") ? SUBS.more : []), el = $("subs"), P = player;
+  const k = subKey(), P = player, el = $("subs"), hurt = P.hp < pstats().maxhp * .6 && S.potions > 0, hungry = S.surv.food < 45;
+  let list = SUBS[k] || []; if (k === "world") { if (hungry) list = [["🍙", "먹기", "eat"], ...list]; if (hurt) list = [["🧪", "물약", "KeyF"], ...list]; }
+  if (subMore && (k === "world" || k === "wild")) list = list.concat(SUBS.more.filter(b => !list.some(q => q[2] === b[2]) && (b[2] !== "KeyR" || skLv("fire") > 0) && (b[2] !== "plant" || S.inv.sapling > 0)));
   const cd = { KeyE: [P.eCd, 2.5], KeyQ: [P.qCd, P.qMax || 5], KeyR: [P.rCd, 3], KeyF: [P.fCd || 0, 1] };
   const sig = k + subMore + list.map(b => b[2]).join();
   if (el.__s !== sig) { el.__s = sig; el.innerHTML = list.map(([ic, n, a]) => `<button ${/^Key/.test(a) ? `data-k="${a}"` : `data-a="${a}"`} class="${a === "more" && subMore ? "on" : ""}">${ic}<small>${n}</small></button>`).join(""); }
@@ -87,14 +89,13 @@ function fadeIn() { FADE.classList.remove("go"); FADE.style.opacity = "1"; void 
   enterDungeon = fw(enterDungeon); leaveDungeon = fw(leaveDungeon); warpTo = fw(warpTo); }
 
 /* ---- 지역 이름: 새 지역에 1초 넘게 머물면 위에 잠깐 보여 줘요 ---- */
-const REGN = { 0: "🌊 바다", 1: "🏖️ 모래 해변", 2: "🌾 초록 초원", 3: "🌲 속삭임 숲", 4: "🏜️ 노을 사막", 5: "❄️ 수정 설원", 6: "🪷 별빛 습지", 7: "⛰️ 수정 산맥", 8: "🏘️ 마을", 9: "🛤️ 길", 10: "😈 마왕령" };
 const BAN = document.createElement("div"); BAN.id = "banner"; BAN.hidden = true; $("stage").appendChild(BAN);
 const AREA = { cur: "", cand: "", t: 0, hideT: 0 };
 function areaName() {
   if (scene === "out") return "🏘️ 포근 마을"; if (scene === "home") return "🏠 내 집";
   if (scene === "dun" && dun && dun.kind === "world" && inVreg(Math.floor(player.x / T), Math.floor((player.y + 8) / T))) return "🏘️ 포근 마을";
   if (scene !== "dun" || !dun) return "";
-  if (dun.kind === "world") { const px = Math.floor(player.x / T), py = Math.floor((player.y + 8) / T), tw = inTown(px, py); if (tw) return "🏘️ " + tw.name; const b = wb(px, py); return b === 9 ? AREA.cur || REGN[9] : REGN[b] || ""; }
+  if (dun.kind === "world") { const px = Math.floor(player.x / T), py = Math.floor((player.y + 8) / T); return inTown(px, py) ? "🏘️ 포근 마을" : zoneName(px, py) || (wb(px, py) === 9 ? AREA.cur : "🌿 풀밭"); }
   if (dun.kind === "wild") return "🌿 야생 지대"; if (dun.arena) return "🏟️ 아레나";
   return `🕳️ 동굴 ${dun.depth || 1}층`;
 }
@@ -112,7 +113,7 @@ const MTAP = document.createElement("div"); MTAP.id = "minitap"; $("stage").appe
 MTAP.addEventListener("click", () => { if (started && !modal) { sfx("ui"); togglePanel("map"); } });
 function placeMiniTap() {
   const on = M2 && started && !modal && WORLD && (scene === "out" || (scene === "dun" && dun && dun.kind === "world")); MTAP.hidden = !on; if (!on) return;
-  const cw = ov.clientWidth || VW, k = 3 * (cw < 600 ? 1.4 : 1), f = cw / VW; MTAP.style.width = (52 * k * f + 6) + "px"; MTAP.style.height = (36 * k * f + 6) + "px"; MTAP.style.top = (miniTop() * f - 3) + "px";
+  const B = miniBox(); MTAP.style.width = MTAP.style.height = B.r * 2 * B.f + "px"; MTAP.style.top = (B.y - B.r) * B.f + "px"; MTAP.style.borderRadius = "50%";
 }
 
 /* ---- 매 프레임(가볍게) ---- */

@@ -136,13 +136,15 @@ function finish(D, dim) {
   legacyLights(true); R3.render(S3, cam); legacyLights(false); wxRestore(keep);
 }
 function light(x, z, r, c = 0xffc870, h = 1.4, i = 1.5) { lights.push({ x, z, r, c, h, i }); }
+/* 이름표: 크림색 알약. 어두운 배경에 맞춘 밝은 글자색은 크림 위에서 읽히는 진한 색으로 바꿔요 */
+const LABC = { "#ffe27a": "#b3701c", "#ffd34d": "#c47a12", "#f5b942": "#c0660f", "#8fefff": "#1f7f9c", "#9be39b": "#3b8a4a", "#7be07b": "#3b9a4a", "#ff6a6a": "#d8403a", "#ff9a3c": "#d9601a", "#c79bff": "#7d4fc0" };
 function overlay(extra) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   const v = new THREE.Vector3(), k = sc * Z;
   const ppx = player.x / T, ppz = (player.y + 8) / T;
   for (const L of labels) {
     v.set(L.x, L.h + wy(L.x, L.z) + (player.air > 0 && L.x === ppx && L.z === ppz ? player.air : 0), L.z).add(S3.position).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue; const sx = (v.x * .5 + .5) * ov.width, sy = (-v.y * .5 + .5) * ov.height;
-    if (L.box) { ctx.font = `bold ${12 * k}px sans-serif`; const w = ctx.measureText(L.t).width + 12 * k; ctx.fillStyle = "rgba(28,20,32,.78)"; ctx.fillRect(sx - w / 2, sy - 9 * k, w, 18 * k); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy + k); }
+    if (L.box) { const lv = /^Lv\./.test(L.t), fs = (lv ? 10 : 12) * k; ctx.font = `800 ${fs}px sans-serif`; const w = ctx.measureText(L.t).width + fs * 1.1, h = fs * 1.55, c = LABC[L.col] || "#5a4228"; ctx.globalAlpha = lv ? .85 : 1; ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - h / 2, w, h, h / 2); ctx.fillStyle = "rgba(255,248,230,.94)"; ctx.shadowColor = "rgba(60,40,20,.35)"; ctx.shadowBlur = 4 * k; ctx.shadowOffsetY = k; ctx.fill(); ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.fillStyle = c; ctx.fillText(L.t, sx, sy + k * .5); ctx.globalAlpha = 1; }
     else { ctx.globalAlpha = L.a; ctx.font = `bold ${L.size * k}px sans-serif`; ctx.lineWidth = 3 * k; ctx.strokeStyle = "#1c1420"; ctx.strokeText(L.t, sx, sy); ctx.fillStyle = L.col; ctx.fillText(L.t, sx, sy); ctx.globalAlpha = 1; }
   }
   LAST_LABELS = labels.map(l => l.t); labels.length = 0; ctx.setTransform(sc, 0, 0, sc, 0, 0); if (extra) extra();

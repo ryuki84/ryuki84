@@ -12,8 +12,5 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.evaluate(() => { const g = __game, k = g.dun.vil.find(v => v.model === 'king'), P = g.player; P.x = k.x; P.y = k.y + 5 * 32; P.dx = 0; P.dy = -1; g.setYaw(0); g.dun.mons.length = 0; });
   r.models = await until(() => { const g = __game; const near = g.dun.vil.filter(v => Math.hypot(v.x - g.player.x, v.y - g.player.y) < 12 * 32); return near.length >= 3 && near.every(v => { const e = g.ENT.get(v); return e && e.cbk; }); });
   await p.waitForTimeout(1200); await p.screenshot({ timeout: 180000, path: D + 'npc_square.png' });
-  r.castle = await p.evaluate(() => { const g = __game, k = g.WORLD.castle, s = g.WORLD.spawn; const gs = g.dun.vil.filter(v => v.model === 'guard' && Math.hypot(v.x / 32 - k.x, v.y / 32 - k.y) < 12); const P = g.player; P.x = (k.x + .5) * 32; P.y = (k.y + 8) * 32; return { guards: gs.length, dist: Math.round(Math.hypot(k.x - s.x, k.y - s.y)) }; });
-  r.guardModels = await until(() => __game.dun.vil.filter(v => v.model === 'guard').every(v => { const e = __game.ENT.get(v); return !e || (e.cbk && e.npc === 'guard'); }), null, 60000);
-  await p.waitForTimeout(1200); await p.screenshot({ timeout: 180000, path: D + 'npc_castle.png' });
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
 })();

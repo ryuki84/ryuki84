@@ -29,7 +29,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   r.ate = await p.evaluate(() => ({ food: Math.round(__game.S.surv.food), cmeat: __game.S.mat.cmeat }));
   await p.screenshot({ path: D + 'bag.png' });
   // 상점 옆에서 팔면 제값: 마을 다람쥐 상점 앞
-  r.sellNear = await p.evaluate(() => { const g = __game, V = g.WORLD.vreg, P = g.player; P.x = (V.x + 14.5) * 32; P.y = (V.y + 6.5) * 32; g.S.inv.crucian = 1; return g.bagApi.rate(); });
+  r.sellNear = await p.evaluate(() => { const g = __game, V = g.WORLD.vreg, P = g.player; const sh = g.WORLD.pois.find(q => q.type === 'shop'); P.x = (sh.x + 2) * 32; P.y = (sh.y + sh.h + 1) * 32; g.S.inv.crucian = 1; return g.bagApi.rate(); });
   // 가득 차면 못 주움: 24칸
   r.full = await p.evaluate(() => { const g = __game, S = g.S; S.bag.length = 0; S.inv = {}; for (const k in S.mat) S.mat[k] = 0; S.mat.stone = 40 * 50; Object.assign(S.mat, { hide: 0 }); const a = g.bagApi.used(); const ok = g.add('fossil'); return { used: a, added: ok, cap: g.bagApi.cap() }; });
   // 더 큰 가방(작업대 옆)
