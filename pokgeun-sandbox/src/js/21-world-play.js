@@ -56,37 +56,30 @@ $("chatin").addEventListener("keydown", e => {
 $("tchat").onclick = openChat;
 if (NET.url) { $("nickrow").hidden = false; try { $("nick").value = localStorage.getItem("pokgeun-nick") || ""; } catch (e) {} }
 function newWorldDun() { return newDun({ kind: "world", exit: null, stairs: null, vil: [], pet: null, areaB: -1, tick: 0, spawnT: 0, discT: 0, saveT: 0, regT: 0, healT: 0, guardT: 0 }); }
-function townVil(t, i) { for (let k = 0; k < 2; k++) { const v = VILLAGERS[[0, 3][k]], x = (t.x + (k ? 4 : -4) + .5) * T, y = (t.y + 2.5) * T; dun.vil.push({ ...v, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); } }
 function enterWorld(pos, msg) {
   const W = getWorld(); cancelFish(); scene = "dun"; dun = newWorldDun(); W.first = true; camInit = false; sfx("portal");
   if (!S.wspawn) S.wspawn = { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   const P = player, p = pos || S.wpos || { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   landReset(); P.x = p.x; P.y = p.y; P.dx = 0; P.dy = 1; P.mounted = false; P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0; P.hp = Math.max(P.hp, 1);
   if (wsolid(Math.floor(P.x / T), Math.floor((P.y + 8) / T))) { for (let r = 1; r < 48; r++) { let ok = false; for (let a = 0; a < 16 && !ok; a++) { const x = Math.floor(P.x / T + Math.cos(a * .3927) * r), y = Math.floor((P.y + 8) / T + Math.sin(a * .3927) * r); if (!wsolid(x, y)) { P.x = (x + .5) * T; P.y = (y + .5) * T - 8; ok = true; } } if (ok) break; } }
-  W.towns.forEach((t, i) => { if (!t.capital && !t.castleTown) townVil(t, i); });   // 시작 마을은 마을 주민이, 포근성은 경비병이 있어요
   { const c = W.towns[0], mkv = (nm, model, ox, oy, lines, e) => { const x = (c.x + ox + .5) * T, y = (c.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e, model, fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
-    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 0, -7, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 길을 따라가면 포근성이 있다오. 멀리 나가면 귀한 재료가 많다 하오."], "👑");
+    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 4, -5, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 다리를 건너면 속삭임 숲이라오. 숲길 끝에는 아주 오래된 유적이 있지."], "👑");
     for (const v of VILLAGERS.filter(v => v.square)) { const x = (c.x + v.square[0] + .5) * T, y = (c.y + v.square[1] + .5) * T - 8; dun.vil.push({ ...v, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); }
-    const k = W.castle; if (k) { const kv = (nm, ox, oy, lines) => { const x = (k.x + ox + .5) * T, y = (k.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e: "🛡️", model: "guard", fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
-      kv("근위병", -2, -2, GUARD_LINES); kv("근위병", 2, -2, GUARD_LINES); kv("성문 경비병", -4, 3, GUARD_LINES); kv("성문 경비병", 4, 3, GUARD_LINES); }
     if (!S.wp[c.id + "w"]) S.wp[c.id + "w"] = 1; }
   dun.pet = activePet() ? { x: P.x - 20, y: P.y, cd: 0 } : null; S.wpos = { x: P.x, y: P.y }; WDUN = dun; storyCheck(); hud();
-  if (msg !== null) say(msg || "🌍 넓은 세상 — 어디로든 갈 수 있어요. 마을·동굴·이동석을 찾아보세요! (B 건설 · N 지도 · J 의뢰)", 4500);
+  if (msg !== null) say(msg || "🏝️ 포근 섬에 온 걸 환영해요! 길을 따라가면 숲·호수·바람산·해변이 나와요.", 4500);
 }
 function mkMonT(i, depth, x, y) { const b = MONS[i], sc = 1 + .3 * (depth - 1), hp = Math.round(b.hp * sc); return eliteify({ ...b, x, y, hp, mhp: hp, dmg: Math.round(b.dmg * sc), xp: Math.round(b.xp * sc), cd: 0, flash: 0, kb: 0, kx: 0, ky: 0, boss: false, dpt: depth, tier: Math.floor((depth - 1) / 2), world: true }); }
 function spawnNear() {
   const P = player, a = Math.random() * 6.283, d = 16 + Math.random() * 11, x = Math.floor(P.x / T + Math.cos(a) * d), y = Math.floor((P.y + 8) / T + Math.sin(a) * d);
   if (x < 2 || y < 2 || x >= WN - 2 || y >= WN - 2) return; const b = wb(x, y); if (b < 1 || b === 8 || wsolid(x, y)) return;
-  if (WORLD.towns.some(t => Math.hypot(t.x - x, t.y - y) < 19)) return; { const v = WORLD.vreg, h = WORLD.hreg; if (v && x > v.x - 4 && x < v.x + W + 4 && y > v.y - 4 && y < v.y + H + 4) return; if (h && x > h.x - 3 && x < h.x + RW + 3 && y > h.y - 3 && y < h.y + RH + 3) return; }   // 마을·집 바로 바깥까지 몬스터가 나와요
+  const tk = townK(x, y); if (tk < 1.12 || pdAt(x, y) < 1) return;   // 마을 바로 바깥부터. 길 한가운데에는 나타나지 않아요
   const tier = wTier(x, y), night = darkness() > .25, tb = BIOSPAWN[b] || BIOSPAWN[2], list = night ? tb.n : tb.d, [kind, idx] = list[ri(list.length)], px = (x + .5) * T, py = (y + .5) * T - 8;
   // 마을 근처(40칸 안)에서는 낮에도 약한 새 몬스터(슬라임·말벌·버섯돌이)가 자주 나와요 — 시작하자마자 전투를 맛볼 수 있게
-  const v = WORLD.vreg, nearV = v && Math.hypot(x - (v.x + W / 2), y - (v.y + H / 2)) < 40;
+  const nearV = tk < 2;
   const m = nearV && Math.random() < .7 ? mkMonT(ri(3), 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); if (fireAt(px, py, FIRE_R * 1.4)) return; m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
 }
 function spawnGuards(p) {
-  if (p.type === "maze") { const tier = p.tier, x0 = p.x - 16, y0 = p.y - 16, n = 7 + tier * 2; let k = 0;
-    for (let t = 0; t < 400 && k < n; t++) { const x = x0 + 1 + ri(31), y = y0 + 1 + ri(26); if (wsolid(x, y) || Math.hypot(x - p.x, y - p.y) < 5) continue; const m = Math.random() < .6 ? mkMonT([0, 1, 2, 3, 4, 5][ri(6)], 1 + tier * 2 + 1, (x + .5) * T, (y + .5) * T - 8) : mkDino(Math.min(4, 1 + ri(4)), tier, (x + .5) * T, (y + .5) * T - 8, false); m.hostile = true; m.world = true; m.poi = p.id; m.tier = tier; dun.mons.push(m); k++; }
-    const b = mkMon(5 + tier * 2, (p.x + .5) * T, (p.y - 2.5) * T, true); b.world = true; b.poi = p.id; b.tier = tier; b.dpt = 5 + tier * 2; dun.mons.push(b); return; }
   if (p.type === "demon") { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, m = mkMonT([3, 4, 5, 5, 2][ri(5)], 7, (p.x + p.w / 2) * T + Math.cos(a) * 6.5 * T, (p.y + p.h + 3) * T + Math.sin(a) * 3.2 * T); m.hostile = true; m.world = true; m.poi = p.id; m.tier = 4; dun.mons.push(m); } return; }
   const cx = (p.x + .5) * T, cy = (p.y + .5) * T, tier = p.tier, n = p.type === "lair" ? 3 : 4 + tier;
   if (p.type === "lair") { const b = mkMon(6 + tier, cx, cy - 40, true); b.world = true; b.poi = p.id; b.tier = 4; b.dpt = 6 + tier; dun.mons.push(b); }
@@ -104,6 +97,9 @@ function discoverWp(poi) {
   if (S.wp[poi.id]) return; S.wp[poi.id] = 1; sfx("lvl"); say(`📍 ${poi.name} 발견! (N 지도에서 이동할 수 있어요)`, 3000); burst(player.x, player.y, 24, ["#6ee7ff", "#fff"], 100, .9, -40, 1.2);
   gainXp(25 + (poi.tier || 0) * 20); qEvent("disc", null);
 }
+// 지금 있는 구역 이름(처음 들어설 때 한 번 알려 줘요)
+const ZONES = [["🌲 속삭임 숲", [3]], ["⛰️ 바람산", [7]], ["🌊 달호수", [6]], ["🏖️ 남쪽 해변", [1]]];
+function zoneName(px, py) { if (Math.hypot(px - WC0 - RUIN_AT[0], py - WC0 - RUIN_AT[1]) < 10) return "🏛️ 잊혀진 유적"; const b = wb(px, py), z = ZONES.find(z => z[1].includes(b === 9 && isIn(px - WC0, py - WC0) ? ISL.ub[isIx(px - WC0, py - WC0)] : b)); return z ? z[0] : ""; }
 function worldTick(dt) {
   const P = player, W = WORLD, px = Math.floor(P.x / T), py = Math.floor((P.y + 8) / T);
   dun.spawnT += dt; const cap = darkness() > .25 ? 30 : 22;
@@ -115,8 +111,7 @@ function worldTick(dt) {
     for (const p of NP) { if (!p.guard && p.type !== "demon") continue; if (S.wcl[p.id]) continue; const d = Math.hypot((p.x + .5) * T - P.x, (p.y + .5) * T - P.y) / T; if (d < 30 && !p.spawned) { p.spawned = true; spawnGuards(p); say(`⚠️ ${p.name}이(가) 가까워요!`, 2200); } else if (d > 75 && p.spawned) { p.spawned = false; dun.mons = dun.mons.filter(m => m.poi !== p.id); } }
     for (const p of NP) if (p.wp && !S.wp[p.id] && Math.hypot(p.x - px, p.y - py) < 4) discoverWp(p);
     const tw = inTown(px, py); if (tw && dun.inTown !== tw.id && !document.body.classList.contains("m2")) say(`🏘️ ${tw.name} — 안전지대예요`, 2500); dun.inTown = tw ? tw.id : null;
-    const mz = NP.find(q => q.type === "maze" && Math.abs(q.x - px) <= 16 && Math.abs(q.y - py) <= 16); if ((mz ? mz.id : null) !== dun.inMaze) { dun.inMaze = mz ? mz.id : null; if (mz) say(`🏛️ ${mz.name} · 위험도 ${"★".repeat(mz.tier + 1)}${S.wcl[mz.id] ? " (소탕 완료)" : " — 가운데 방의 보스를 쓰러뜨리세요"}`, 3000); dun.areaB = -2; }
-    const b = wb(px, py); if (b !== dun.areaB && !tw && !dun.inMaze && !inVreg(px, py)) { dun.areaB = b; if (b > 0) say(`${BIO_E[b]} ${BIO_N[b]} · 위험도 ${"★".repeat(wTier(px, py) + 1)}`, 2200); }
+    const b = wb(px, py); if (b !== dun.areaB && !tw) { dun.areaB = b; const z = zoneName(px, py); if (z && z !== dun.zone) { dun.zone = z; say(z, 2400); } }
   }
   dun.discT += dt; if (dun.discT > .5) { dun.discT = 0; const cx = px >> 2, cy = py >> 2; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 10) W.disc.add(DKEY(cx + i, cy + j)); }
   dun.regT += dt; if (dun.regT > 2) { dun.regT = 0; const now = Date.now(); for (let i = W.regrow.length - 1; i >= 0; i--) { const r = W.regrow[i]; if (now > r.t) { if (W.ed[r.k] === 0) { delete W.ed[r.k]; markDirty(r.k % WN, Math.floor(r.k / WN)); } delete S.wreg[r.k]; W.regrow.splice(i, 1); } } }
@@ -124,7 +119,7 @@ function worldTick(dt) {
   dun.saveT += dt; if (dun.saveT > 5) { dun.saveT = 0; S.wpos = { x: P.x, y: P.y }; save(); }
   for (const v of dun.vil) {
     if (Math.hypot(v.x - P.x, v.y - P.y) > 40 * T) continue; if (v.talk > 0) { v.talk -= dt; continue; }
-    v.t -= dt; if (v.t <= 0) { v.t = 1 + Math.random() * 2.5; const a = Math.random() < .35 ? null : Math.random() * 6.283; v.vx = a === null ? 0 : Math.cos(a) * 28; v.vy = a === null ? 0 : Math.sin(a) * 28; if (Math.hypot(v.x - v.hx, v.y - v.hy) > 6 * T) { const b2 = Math.atan2(v.hy - v.y, v.hx - v.x); v.vx = Math.cos(b2) * 28; v.vy = Math.sin(b2) * 28; } }
+    v.t -= dt; if (v.t <= 0) { v.t = 1 + Math.random() * 2.5; const a = Math.random() < .35 ? null : Math.random() * 6.283; v.vx = a === null ? 0 : Math.cos(a) * 28; v.vy = a === null ? 0 : Math.sin(a) * 28; if (Math.hypot(v.x - v.hx, v.y - v.hy) > 2.4 * T) { const b2 = Math.atan2(v.hy - v.y, v.hx - v.x); v.vx = Math.cos(b2) * 28; v.vy = Math.sin(b2) * 28; } }
     tryMove(v, v.vx * dt, v.vy * dt);
   }
   if (fishing) { fishing.t -= dt; if (fishing.t <= 0) { if (fishing.state === "wait") { fishing.state = "bite"; fishing.t = .9; sfx("ui"); } else { say("놓쳤어요…"); fishing = null; } } }
@@ -133,7 +128,7 @@ function worldGather() {
   const P = player;
   for (const o of [26, 38]) {
     const tx = Math.floor((P.x + P.dx * o) / T), ty = Math.floor((P.y + 8 + P.dy * o) / T), c = wc(tx, ty);
-    if (c < 1 || c > 5) continue; const hp0 = gatherHp(c); if (!hp0) { say("⛏️ 철광석은 곡괭이가 있어야 캘 수 있어요. 제작(C)에서 돌곡괭이를 만들어 보세요.", 2600); return; }
+    if (c < 1 || c > 5) continue; if (inTown(tx, ty) && wb(tx, ty) === BIO.TOWN) { if (o === 38) continue; say("🌳 마을 나무는 함께 가꾸는 나무예요. 다리 건너 숲에서 구해 보세요.", 2400); return; } const hp0 = gatherHp(c); if (!hp0) { say("⛏️ 철광석은 곡괭이가 있어야 캘 수 있어요. 제작(C)에서 돌곡괭이를 만들어 보세요.", 2600); return; }
     const key = ty * WN + tx, hp = (dun.nhp[key] ?? hp0) - 1, b = wb(tx, ty); toolUse(CELL_TOOL[c]);
     sfx("chop"); shake = Math.max(shake, 1); burst((tx + .5) * T, (ty + .5) * T - 8, 6, c === 2 || c === 4 ? ["#b8bcc8", "#8a8e9e"] : c === 1 ? ["#a87645", "#7d5433", "#3d8444"] : ["#6dbb4f", "#3d8444"], 80, .4, 160, 1);
     if (hp > 0) { dun.nhp[key] = hp; return; }
@@ -148,7 +143,7 @@ function worldAct() {
   const v = dun.vil.find(v => Math.hypot(v.x - fx_, v.y + 8 - fy_) < 40); if (v) { if (v.model === "king" && FEAT.story) openKing(); else talk(v); return true; }
   if (buildSel) { buildPlace(tx, ty); return true; }
   if (winteract(tx, ty)) return true;
-  if (wb(tx, ty) === 0 && !inTown(tx, ty)) { fishing = { tx, ty, state: "wait", t: 1.5 + R() * 3 }; sfx("splash"); burst((tx + .5) * T, (ty + .6) * T, 6, ["#a8dcf5", "#fff"], 40, .3, 160, .3); say("찌를 던졌어요…", 1200); return true; }
+  if (wb(tx, ty) === 0) { fishing = { tx, ty, state: "wait", t: 1.5 + R() * 3 }; sfx("splash"); burst((tx + .5) * T, (ty + .6) * T, 6, ["#a8dcf5", "#fff"], 40, .3, 160, .3); say("찌를 던졌어요…", 1200); return true; }
   return false;
 }
 function sleepAt(pos, name) {
@@ -159,12 +154,11 @@ function winteract(tx, ty) {
   const k = ty * WN + tx, poi = interAt(tx, ty), c = wc(tx, ty);
   if (poi) {
     if (poi.type === "shop") { openShop(); return true; }
-    if (poi.type === "inn") { sleepAt({ x: (poi.x + 1.5) * T, y: (poi.y + 3) * T }, "여관"); return true; }
+    if (poi.type === "inn") { sleepAt({ x: (poi.x + poi.w + 1) * T, y: (poi.y + poi.h / 2) * T }, "여관"); return true; }
     if (poi.type === "board") { togglePanel("quest"); return true; }
     if (poi.type === "shrine") { discoverWp(poi); togglePanel("map"); return true; }
     if (poi.type === "portal") { leaveDungeon(false, true); return true; }
     if (poi.type === "cave") { const depth = clamp(1 + Math.floor(Math.hypot(poi.x - WORLD.spawn.x, poi.y - WORLD.spawn.y) / 45), 1, 12), ret = { x: (poi.x + 1) * T, y: (poi.y + 3) * T }; S.wpos = ret; save(); enterDungeon(depth, false, undefined, ret); return true; }
-    if (poi.type === "castle") { say("🏰 포근성 — 국왕 폐하는 앞뜰에서 기다리고 계세요. (L: 왕국)", 3000); return true; }
     if (poi.type === "demon" && FEAT.demon) { say("😈 마왕성에 들어갑니다… 모든 각오를 하세요!", 2500); enterDemon(poi); return true; }
     if (poi.type === "chest") { openChest(poi); return true; }
     return false;
@@ -203,7 +197,7 @@ function buildPlace(tx, ty) {
 }
 function worldRemove() {
   const P = player, tx = Math.floor((P.x + P.dx * 26) / T), ty = Math.floor((P.y + 8 + P.dy * 26) / T), c = wc(tx, ty);
-  if (!PIECE_OWN.has(c)) return say("직접 지은 건물만 철거할 수 있어요.", 1400);
+  if (!PIECE_OWN.has(c) || WORLD.ed[ty * WN + tx] === undefined) return say("직접 지은 건물만 철거할 수 있어요.", 1400);   // 마을 텃밭처럼 원래 있던 것은 그대로
   const b = BUILD.find(b => b.code === c); if (b) for (const k in b.cost) S.mat[k] = (S.mat[k] || 0) + Math.floor(b.cost[k] / 2);
   delete S.crops[ty * WN + tx]; setCell(tx, ty, 0, false); sfx("pick"); burst((tx + .5) * T, (ty + .5) * T, 8, ["#d9b07c", "#fff"], 60, .4, 160, .5); hud(); save();
 }

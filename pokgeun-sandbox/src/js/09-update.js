@@ -52,6 +52,7 @@ function villageTick(dt) {
   // 주민
   for (const c of critters) {   // 동물: 가끔 쉬고, 가끔 짧게 뛰어요
     c.t -= dt; if (c.t <= 0) { c.t = 1.5 + R() * 3; const a = R() < .45 ? null : R() * Math.PI * 2, sp = R() < .2 ? 70 : 24; c.vx = a === null ? 0 : Math.cos(a) * sp; c.vy = a === null ? 0 : Math.sin(a) * sp; }
+    c.hx ??= c.x; c.hy ??= c.y; if (Math.hypot(c.x - c.hx, c.y - c.hy) > 5 * T) { const b2 = Math.atan2(c.hy - c.y, c.hx - c.x); c.vx = Math.cos(b2) * 24; c.vy = Math.sin(b2) * 24; }   // 제자리에서 너무 멀리 가지 않게
     glide(c, c.vx, c.vy, dt, 5); const nx = c.x + c.sx * dt, ny = c.y + c.sy * dt; if (!blocked(nx, c.y + 8, 7, 5)) c.x = nx; else { c.vx *= -1; c.sx *= -1; } if (!blocked(c.x, ny + 8, 7, 5)) c.y = ny; else { c.vy *= -1; c.sy *= -1; }
   }
   for (const v of villagers) {

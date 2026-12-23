@@ -1,24 +1,15 @@
 /* ===== 땅 높이: 언덕 · 산 · 곡선 해안 ("떠돌이 섬"과 합치기, 2026-12-23) =====
-   바이옴을 나누던 고도 값(landE)을 실제 높이로 바꿔요. 게임 판정(충돌·채집·건설)은 예전처럼 칸 단위 평면이고,
-   높이는 그리기·점프·활공에만 써요. 시작 마을을 높이 0으로 맞춰서 마을·집 장면은 그대로 둬도 돼요.
+   섬 지도의 높이(19-isle-map.js rawH)를 칸마다 읽어요. 게임 판정(충돌·채집·건설)은 예전처럼 칸 단위 평면이고,
+   높이는 그리기·점프·활공에만 써요. 마을을 높이 0으로 맞춰서 집 안 장면은 그대로 둬도 돼요.
    - gy(x, z): 월드 칸 좌표의 땅 높이 / wy(x, z): 지금 장면 좌표에서 서 있을 높이(물에서는 수면)
    - 마을·유적·미궁 같은 장소 둘레는 평평하게 다져요(landZones) */
 const HILL = COZY, HS = 2, HN = CHK * HS + 3, HGRID = new Map();   // 한 칸을 2로 쪼갠 격자, 구역마다 바깥 한 줄씩 더(법선용)
 let H0 = 0, SEA = -2;
 const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function rawH(x, y) {   // 해수면 0 기준
-  const e = landE(x, y); if (e < .3) return Math.max(-2.4, (e - .3) * 15);
-  const m = Math.max(0, e - .7), roll = (fbm(x / 26, y / 26, WSEED + 41, 2) - .5) * 4.6 * smooth01(.34, .5, e);
-  const h = Math.min(.35, (e - .3) * 10) + Math.max(0, e - .335) * 6 + smooth01(.33, .42, e) * .9 + roll, q = h - 1.15, fl = 1.15 + (q + Math.sqrt(q * q + .3)) / 2;   // 물에서 먼 땅은 움푹해도 모래밭이 되지 않게 아래를 받쳐요
-  return h + (fl - h) * smooth01(.345, .4, e) + m * m / (m + .06) * 46;
-}
-const ZR = { town: [13, 12], maze: [25, 10], cave: [4, 6], camp: [6.5, 6], ruin: [8, 7], shrine: [2.5, 5], lair: [9, 7], demon: [27, 14] };
-const zoneOf = p => { if (p.zone !== undefined) return p.zone; const r = ZR[p.type]; return (p.zone = !r || p.town ? null : { x: p.x, y: p.y, r: r[0], b: r[1], t: Math.max(rawH(p.x, p.y), .7) - H0 }); };
-function landInit(W) {   // genWorld 끝에서: 시작 마을 높이를 0으로
-  H0 = Math.max(1.6, rawH(W.spawn.x, W.spawn.y)); SEA = -H0; HGRID.clear(); PLATS = null; PLATQ.length = 0;
-  const s = W.spawn, V = W.vreg, h = W.hreg, c = W.castle; W.zones = [{ x: s.x, y: s.y, r: 13, b: 14, t: 0 }, { x: s.x, y: s.y - 10, r: 11, b: 14, t: 0 }, { x0: h.x - 4, y0: V.y - 4, x1: V.x + 34, y1: V.y + 24, r: 0, b: 14, t: 0 }];
-  if (c) { const t = Math.max(rawH(c.x, c.y), .9) - H0; W.zones.push({ x: c.x, y: c.y - 6, r: 16, b: 14, t }, { x: c.x, y: c.y + 4, r: 10, b: 14, t }); }
-  for (const p of W.fixed) if (!p.capital && !p.castleTown) { const z = zoneOf(p); if (z) W.zones.push(z); }
+const ZR = { cave: [2.6, 4] };
+const zoneOf = p => { if (p.zone !== undefined) return p.zone; const r = ZR[p.type]; return (p.zone = !r || p.town ? null : { x: p.x + p.w / 2, y: p.y + p.h / 2, r: r[0], b: r[1], t: Math.max(rawH(p.x + p.w / 2, p.y + p.h / 2), .7) - H0 }); };
+function landInit(W) {   // genWorld 끝에서: 마을 높이를 0으로
+  H0 = HB; SEA = -H0; HGRID.clear(); PLATS = null; PLATQ.length = 0; W.zones = W.fixed.map(zoneOf).filter(Boolean);
 }
 /* 지은 집 밑은 평평하게: 붙어 있는 벽·바닥을 한 덩어리로 보고, 그 둘레 땅을 평균 높이로 다져요(저장하지 않고 늘 계산) */
 let PLATS = null;
@@ -40,16 +31,12 @@ function platFlush() {   // 벽·바닥이 바뀐 덩어리의 땅과 구역을 
   for (const k of K) { HGRID.delete(k); const ch = WORLD.chunks.get(k); if (ch) ch.dirty = true; }
 }
 function landZones(x0, y0, x1, y1) {
-  const W = WORLD, m = 36, near = z => (z.x0 ?? z.x - z.r) - z.b < x1 && (z.x1 ?? z.x + z.r) + z.b > x0 && (z.y0 ?? z.y - z.r) - z.b < y1 && (z.y1 ?? z.y + z.r) + z.b > y0, L = W.zones.filter(near); for (const z of plats()) if (near(z)) L.push(z);
-  for (let ry = Math.floor((y0 - m) / REG); ry <= Math.floor((y1 + m) / REG); ry++) for (let rx = Math.floor((x0 - m) / REG); rx <= Math.floor((x1 + m) / REG); rx++) for (const p of regionPlan(W, rx, ry).pois) { const z = zoneOf(p); if (z && near(z)) L.push(z); }
-  return L;
+  const near = z => (z.x0 ?? z.x - z.r) - z.b < x1 && (z.x1 ?? z.x + z.r) + z.b > x0 && (z.y0 ?? z.y - z.r) - z.b < y1 && (z.y1 ?? z.y + z.r) + z.b > y0; return WORLD.zones.concat(plats()).filter(near);
 }
 function hPoint(x, y, Z) {
   let h = rawH(x, y) - H0, wm = 0, ws = 0, ts = 0;
   for (const z of Z) { const d = z.x0 !== undefined ? Math.hypot(Math.max(z.x0 - x, 0, x - z.x1), Math.max(z.y0 - y, 0, y - z.y1)) : Math.hypot(x - z.x, y - z.y) - z.r, w = 1 - smooth01(0, z.b, d); if (w > 0) { wm = Math.max(wm, w); ws += w; ts += w * z.t; } }
-  if (wm > 0) h += (ts / ws - h) * wm * smooth01(SEA - .4, SEA + .3, h);
-  if (h < SEA + .3) for (const [a, b] of [[-.01, -.01], [.01, -.01], [-.01, .01], [.01, .01]]) if (wb(Math.floor(x + a), Math.floor(y + b)) !== 0) return Math.max(h, SEA + .1);   // 땅 칸은 물에 잠기지 않게(바다를 건너는 길은 둑길)
-  return h;
+  if (wm > 0) h += (ts / ws - h) * wm * smooth01(SEA - .4, SEA + .3, h); return h;
 }
 function hGrid(cx, cy) {
   if (PLATQ.length) platFlush(); const k = cy * 100000 + cx; let g = HGRID.get(k); if (g) return g; if (HGRID.size > 900) for (const kk of HGRID.keys()) { HGRID.delete(kk); if (HGRID.size < 600) break; }
@@ -62,7 +49,7 @@ function gy(x, z) {   // 그려진 삼각형 위의 높이와 똑같이
   const a = g[o], b = g[o + 1], c = g[o + HN], d = g[o + HN + 1]; return f >= k ? a + f * (b - a) + k * (d - b) : a + k * (c - a) + f * (d - c);
 }
 const hillOn = () => HILL && WORLD && ((scene === "dun" && dun && dun.kind === "world") || (scene === "home" && SEAM()));
-const wy = (x, z) => hillOn() ? Math.max(SEA, gy(x + ORIGIN[0], z + ORIGIN[1])) : 0;
+const wy = (x, z) => { if (!hillOn()) return 0; const X = x + ORIGIN[0], Z = z + ORIGIN[1]; return Math.max(waterY(X, Z), gy(X, Z), deckY(X, Z)); };
 
 /* ----- 장면 전체를 땅에 얹기: 그리는 쪽은 예전처럼 y = 0에 놓고, 렌더 직전에 한 번에 올려요 ----- */
 function liftO(o, P, px, pz) {
@@ -93,7 +80,7 @@ function farLand() {
   for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) {
     const k = j * N1 + i, lx = i * FARS - half, lz = j * FARS - half, x = cx + lx, z = cz + lz, d = Math.max(Math.abs(lx), Math.abs(lz)); let h = rawH(x, z) - H0;
     for (const q of WORLD.zones) { const dd = q.x0 !== undefined ? Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.y0 - z, 0, z - q.y1)) : Math.hypot(x - q.x, z - q.y) - q.r; if (dd < q.b) h += (q.t - h) * (1 - smooth01(0, q.b, dd)); }
-    const wet = h < SEA; if (wet) c.copy(blue); else { const b = bioBase(x, z); c.copy(czGround(b === 17 ? 7 : b, x, z) || CZS.sand); if (b === 7) c.lerp(CZS.rock, .7); c.lerp(CZS.snow, smooth01(11.5, 15, h)); }
+    const wd = wdAt(x, z), lake = wd < -1.2, wet = h < SEA || lake; if (lake) h = WLV; else if (wd < 3) h = Math.max(h, -.1); if (wet) c.copy(blue); else { const b = bioBase(x, z); c.copy(czGround(b, x, z) || CZS.sand); if (b === 7) c.lerp(CZS.rock, .7); c.lerp(CZS.snow, smooth01(11.5, 15, h)); }
     P.setXYZ(k, lx, Math.max(h, SEA) - (d < R - 14 ? 9 : d < R + 6 ? 1.6 : .35), lz); C_.setXYZ(k, c.r, c.g, c.b); U.setXY(k, lx * .5, lz * .5);
   }
   for (const a of [P, C_, U]) a.needsUpdate = true; g.computeVertexNormals(); FARM_.position.set(cx, 0, cz); Object.assign(FARM_.userData, { cx, cz, w: WORLD });

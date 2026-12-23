@@ -4,7 +4,7 @@
 const FEAT = { arena: false, demon: false, story: false, elite: false, online: false };   // online: 멀티플레이(server/) — 사용자 결정(2026-11-29) 싱글플레이만
 const T = 32, W = 30, H = 20, VW = W * T, VH = H * T;
 const HOUSE = { x: -60, y: -60, w: 3, h: 2 };   // 집은 마을 서쪽의 실제 건물(걸어 들어가는 집)로 옮김
-const SHOP  = { x: 13, y: 3, w: 3, h: 2 };
+const SHOP  = { x: -60, y: -60, w: 3, h: 2 };    // 상점·동굴도 섬 지도의 장소(19-isle-place.js)로 옮겨서, 예전 자리는 화면 밖에 둬요
 const CAP = 30;
 
 const ITEMS = {
@@ -24,7 +24,7 @@ const ITEMS = {
   sapling:  { e: "🌱", n: "묘목", p: 0 },
 };
 const DW = 48, DH = 32, BAGCAP = 20;
-const CAVE = { x: 26, y: 2, w: 2, h: 2 };
+const CAVE = { x: -60, y: -60, w: 2, h: 2 };
 const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }];
 const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57"];      // 밝은 종이 배경용
 const SLOTS = {
@@ -61,7 +61,7 @@ function eliteify(m, force) {
 const ri = n => Math.random() * n | 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let uidN = Date.now(); const uid = () => ++uidN;
-const WILDG = { x: 0, y: 8, w: 2, h: 2 };
+const WILDG = { x: -60, y: -60, w: 2, h: 2 };
 const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"] };
 const DINOS = [
   { e: "🦎", n: "도마뱀", hp: 20, dmg: 4, spd: 90, xp: 5, tame: 3, ride: false },
@@ -96,11 +96,11 @@ const TOOLS = [
   { e: "🖐️", n: "손" }, { e: "🥅", n: "채" }, { e: "🎣", n: "낚시" },
   { e: "⛏️", n: "삽" }, { e: "🌱", n: "묘목" },
 ];
-const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js). e는 2D 화면·아이콘용
-  { name: "보리", job: "농부", e: "🌾", cb: { head: 0, body: 1, legs: 3, hat: 3, hc: 0, cape: 0, hr: 3, sk: 1 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
-  { name: "도토리", job: "목수", e: "🪚", cb: { head: 3, body: 0, legs: 0, hat: 0, cape: 0, hr: 1, sk: 2, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
-  { name: "무쇠", job: "대장장이", e: "🔨", square: [-7, 1], cb: { head: 0, body: 4, legs: 0, hat: 0, cape: 0, hr: 1, sk: 3, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
-  { name: "방울", job: "상인", e: "💰", cb: { head: 1, body: 4, legs: 2, hat: 5, cape: 3, cc: 3, hr: 2, sk: 0 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "멀리 있는 마을엔 신기한 물건이 많대요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
-  { name: "꿀비", job: "요리사", e: "🍳", cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
-  { name: "솔", job: "탐험가", e: "🧭", square: [3, -1], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "숲 너머 눈 덮인 산엔 귀한 광물이 있대요.", "지도(N)에 가 본 곳이 기록돼요."] },
+const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js). square: 광장 분수 기준으로 머무는 자리(칸)
+  { name: "보리", job: "농부", e: "🌾", square: [14, 8], cb: { head: 0, body: 1, legs: 3, hat: 3, hc: 0, cape: 0, hr: 3, sk: 1 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
+  { name: "도토리", job: "목수", e: "🪚", square: [-15, 3], cb: { head: 3, body: 0, legs: 0, hat: 0, cape: 0, hr: 1, sk: 2, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
+  { name: "무쇠", job: "대장장이", e: "🔨", square: [11, -1], cb: { head: 0, body: 4, legs: 0, hat: 0, cape: 0, hr: 1, sk: 3, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
+  { name: "방울", job: "상인", e: "💰", square: [7, -6], cb: { head: 1, body: 4, legs: 2, hat: 5, cape: 3, cc: 3, hr: 2, sk: 0 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "분수 앞에 있으면 온 마을 소식이 다 들려요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
+  { name: "꿀비", job: "요리사", e: "🍳", square: [-10, 9], cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
+  { name: "솔", job: "탐험가", e: "🧭", square: [-7, -14], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "다리를 건너 숲길을 쭉 따라가면 오래된 유적이 나와요.", "지도(N)에 가 본 곳이 기록돼요."] },
 ];

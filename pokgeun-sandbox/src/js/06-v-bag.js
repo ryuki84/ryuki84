@@ -44,8 +44,7 @@ let bagCat = "all", bagSel = null, bagQty = 1, bagArm = null;
 function nearShop() {
   const P = player; if (scene === "out") { const tx = Math.floor(P.x / T), ty = Math.floor((P.y + 8) / T); return Math.abs(tx - (SHOP.x + 1)) <= 4 && Math.abs(ty - (SHOP.y + 1)) <= 4; }
   if (!(scene === "dun" && dun && dun.kind === "world")) return false; const px = Math.floor(P.x / T), py = Math.floor((P.y + 8) / T);
-  if (WORLD.vreg && Math.abs(px - (WORLD.vreg.x + SHOP.x + 1)) <= 4 && Math.abs(py - (WORLD.vreg.y + SHOP.y + 1)) <= 4) return true;
-  return poisNear(px - 5, py - 5, px + 5, py + 5).some(p => p.type === "shop" && Math.abs(p.x + 1 - px) <= 4 && Math.abs(p.y + 1 - py) <= 4);
+  return poisNear(px - 5, py - 5, px + 5, py + 5).some(p => p.type === "shop" && Math.abs(p.x + p.w / 2 - px) <= 5 && Math.abs(p.y + p.h - 1 - py) <= 5);
 }
 const sellRate = () => nearShop() ? 1 : .7;
 const salvTxt = o => o ? Object.entries(o).map(([k, v]) => `${MAT[k][0]}${v}`).join(" ") : "";

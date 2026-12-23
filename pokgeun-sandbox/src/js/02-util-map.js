@@ -5,23 +5,12 @@ const R = Math.random;
 const $ = id => document.getElementById(id);
 const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
-/* ---------- 맵 ---------- */
+/* ---------- 과수원 · 연못 구역(30×20칸) ----------
+   마을 안에서 과일나무·꽃·연못 낚시·땅 파기를 맡는 자리예요. 섬 지도(19-isle-map.js)에서는 광장 남쪽 [-15, 9]에 놓여요.
+   칸 정보(terrain)는 섬이 만들어질 때 그 지도로 다시 채워요. 여기 값은 그전까지 쓰는 같은 모양이에요. */
 const terrain = [];
-for (let y = 0; y < H; y++) { terrain[y] = []; for (let x = 0; x < W; x++) {
-  const ex = (x - 22) / 6, ey = (y - 13) / 3.6;
-  terrain[y][x] = ex * ex + ey * ey < 1 ? "w" : "g";
-} }
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terrain[y][x] === "g") {
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (terrain[y + j]?.[x + i] === "w") terrain[y][x] = "s";
-}
-for (let x = 3; x <= 15; x++) terrain[5][x] = "p";
-for (let y = 5; y <= 9; y++) terrain[y][8] = "p";
-
-const flowers = [];   // {x,y,e,back}
+for (let y = 0; y < H; y++) { terrain[y] = []; for (let x = 0; x < W; x++) terrain[y][x] = Math.hypot((x + .5 - 23.5) / 5.5, (y + .5 - 13.5) / 3.6) < 1 ? "w" : "g"; }
+const ORCHARD = [[1, 5, "apple"], [4, 5, "peach"], [7, 5, "apple"], [1, 9, "orange"], [4, 9, "apple"], [7, 9, "orange"], [1, 13, "peach"], [4, 13, "orange"], [7, 13, "peach"]];
+const seedTrees = ORCHARD.map(([x, y, kind]) => ({ x, y, age: 99, fruit: 3, kind, t: 0 }));
+const flowers = [[17, 4, "🌷"], [18, 5, "🌼"], [19, 4, "🌸"], [25, 3, "🌺"], [26, 4, "🌷"], [27, 3, "🌼"], [10, 3, "🌸"], [2, 1, "🌼"], [4, 2, "🌷"], [6, 1, "🌺"], [18, 17, "🌸"], [21, 18, "🌼"], [26, 18, "🌷"], [11, 17, "🌺"], [13, 18, "🌸"], [28, 9, "🌼"], [27, 11, "🌸"]].map(([x, y, e]) => ({ x, y, e, back: 0 }));   // {x,y,e,back}
 const rocks = [];
-const freeGrass = (x, y) => terrain[y]?.[x] === "g" && !inRect({x:HOUSE.x-1,y:HOUSE.y-1,w:HOUSE.w+2,h:HOUSE.h+3}, x, y) && !inRect({x:SHOP.x-1,y:SHOP.y-1,w:SHOP.w+2,h:SHOP.h+3}, x, y) && Math.hypot(x - 8, y - 8) > 2.5;
-function scatter(n, fn) { let tries = 0; while (n > 0 && tries++ < 2000) { const x = rnd() * W | 0, y = rnd() * H | 0; if (freeGrass(x, y) && fn(x, y)) n--; } }
-const seedTrees = [];
-scatter(10, (x, y) => { if (seedTrees.some(t => Math.hypot(t.x - x, t.y - y) < 3)) return false; seedTrees.push({ x, y, age: 99, fruit: 3, kind: FRUITS[rnd() * 3 | 0], t: 0 }); return true; });
-scatter(28, (x, y) => { if (seedTrees.some(t => t.x === x && t.y === y)) return false; flowers.push({ x, y, e: ["🌷", "🌼", "🌸", "🌺"][rnd() * 4 | 0], back: 0 }); return true; });
-scatter(6, (x, y) => { if (seedTrees.some(t => t.x === x && t.y === y) || flowers.some(f => f.x === x && f.y === y)) return false; rocks.push({ x, y }); return true; });

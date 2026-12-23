@@ -163,12 +163,22 @@ function addWind(m, amp, key) {
   return m;
 }
 const PPOS = { value: new THREE.Vector3(1e4, 0, 1e4) }, CPOS = { value: new THREE.Vector3(1e4, 0, 1e4) };
-function addFade(m) {
-  const prev = m.onBeforeCompile; m.userData.pk = (m.userData.pk || "") + "fade";
+/* 주인공을 가리는 것 비쳐 보이기: 물체(나무 한 그루·집 한 채)마다 똑같은 정도로 옅어져요.
+   예전에는 카메라 줄 가까운 부분만 도려내서 나무가 속 빈 껍데기처럼 보였어요.
+   밑동은 남겨서 어디에 부딪히는지 알 수 있고, 카메라 바로 앞에 오면 완전히 숨어요. near: 물체 가운데에서 이 거리 안을 시선이 지나가면 사라져요 */
+function addFade(m, near = 1.5) {
+  const prev = m.onBeforeCompile; m.userData.pk = (m.userData.pk || "") + "fade" + near;
   m.onBeforeCompile = sh => {
     if (prev) prev.call(m, sh); sh.uniforms.uPP = PPOS; sh.uniforms.uCP = CPOS;
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <fog_vertex>", "#include <fog_vertex>\n{ vec4 wpp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wpp = instanceMatrix * wpp;\n#endif\n vWP = (modelMatrix * wpp).xyz; }");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; uniform vec3 uPP, uCP;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n{ vec2 a0 = uPP.xz, ab = uCP.xz - a0; float tt = clamp(dot(vWP.xz - a0, ab) / max(dot(ab, ab), 1e-4), 0.0, .92); vec2 d = vWP.xz - (a0 + ab * tt); float r = length(d) + (tt < .05 ? 0.0 : 0.0); if (vWP.y - uPP.y > .45 && r < 3.0) { float a = smoothstep(1.7, 3.0, r); if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > a) discard; } }");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vFA, vFC, vFH; uniform vec3 uPP, uCP;").replace("#include <fog_vertex>", `#include <fog_vertex>
+{ vec4 o4 = vec4(0.0, 0.0, 0.0, 1.0);
+#ifdef USE_INSTANCING
+ o4 = instanceMatrix * o4;
+#endif
+ vec2 o = (modelMatrix * o4).xz, ab = uCP.xz - uPP.xz; float L = max(length(ab), .01), t = dot(o - uPP.xz, ab) / (L * L), r = length(o - uPP.xz - ab * clamp(t, 0.0, 1.0));
+ vFA = 1.0; vFC = 0.0; vFH = position.y; if (t > .04 && L > 1.0) { float side = smoothstep(${(near * .9).toFixed(2)}, ${(near * 1.15).toFixed(2)}, r), cl = smoothstep(.6, .92, t); vFC = cl; vFA = max(side, 1.0 - smoothstep(.04, .14, t)); } }`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFA, vFC, vFH;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+float fA = max(vFA, (1.0 - smoothstep(.2, .55, vFH)) * (1.0 - vFC)); if (fA < .995) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; int k = q.x + q.y * 4; const float B[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0); if ((B[k] + .5) / 16.0 > fA) discard; }`);
   };
   return m;
 }

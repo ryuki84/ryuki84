@@ -14,7 +14,6 @@ function feelTarget() {   // 월드에서 가장 그럴듯한 대상 {px,py(월�
   const consider = (px, py, tx, ty, R) => { const dx = px - fx, dy = py - fy, d = Math.hypot(dx, dy); if (d > R || d < 1) return; const cos = (dx * ux + dy * uy) / d, sc = d * (1.5 - .5 * cos); if (sc < bs) { bs = sc; best = { px, py, tx, ty }; } };
   const V = WORLD.vreg, inV = V && inVreg(ptx, pty);
   for (let y = pty - 2; y <= pty + 2; y++) for (let x = ptx - 2; x <= ptx + 2; x++) {
-    if (inVreg(x, y)) continue;
     if (AIM_CELLS.has(wc(x, y)) || interAt(x, y)) consider((x + .5) * T, (y + .5) * T, x, y, T * 1.6);
   }
   for (const v of dun.vil) consider(v.x, v.y + 8, Math.floor(v.x / T), Math.floor((v.y + 8) / T), T * 1.5);
@@ -23,7 +22,6 @@ function feelTarget() {   // 월드에서 가장 그럴듯한 대상 {px,py(월�
     for (const t of trees) consider(ox + (t.x + .5) * T, oy + (t.y + .5) * T, V.x + t.x, V.y + t.y, R);
     for (const f of flowers) if (!(f.back > 0)) consider(ox + (f.x + .5) * T, oy + (f.y + .5) * T, V.x + f.x, V.y + f.y, R);
     for (const v of villagers) consider(ox + v.x, oy + v.y + 8, V.x + Math.floor(v.x / T), V.y + Math.floor((v.y + 8) / T), R);
-    for (const r of [SHOP, CAVE]) consider(ox + (r.x + r.w / 2) * T, oy + (r.y + r.h - .5) * T, V.x + Math.floor(r.x + r.w / 2), V.y + r.y + r.h - 1, T * 1.8);
   }
   return best;
 }

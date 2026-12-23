@@ -571,7 +571,7 @@ THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replac
 const FEAT = { arena: false, demon: false, story: false, elite: false, online: false };   // online: 멀티플레이(server/) — 사용자 결정(2026-11-29) 싱글플레이만
 const T = 32, W = 30, H = 20, VW = W * T, VH = H * T;
 const HOUSE = { x: -60, y: -60, w: 3, h: 2 };   // 집은 마을 서쪽의 실제 건물(걸어 들어가는 집)로 옮김
-const SHOP  = { x: 13, y: 3, w: 3, h: 2 };
+const SHOP  = { x: -60, y: -60, w: 3, h: 2 };    // 상점·동굴도 섬 지도의 장소(19-isle-place.js)로 옮겨서, 예전 자리는 화면 밖에 둬요
 const CAP = 30;
 
 const ITEMS = {
@@ -591,7 +591,7 @@ const ITEMS = {
   sapling:  { e: "🌱", n: "묘목", p: 0 },
 };
 const DW = 48, DH = 32, BAGCAP = 20;
-const CAVE = { x: 26, y: 2, w: 2, h: 2 };
+const CAVE = { x: -60, y: -60, w: 2, h: 2 };
 const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }];
 const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57"];      // 밝은 종이 배경용
 const SLOTS = {
@@ -628,7 +628,7 @@ function eliteify(m, force) {
 const ri = n => Math.random() * n | 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let uidN = Date.now(); const uid = () => ++uidN;
-const WILDG = { x: 0, y: 8, w: 2, h: 2 };
+const WILDG = { x: -60, y: -60, w: 2, h: 2 };
 const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"] };
 const DINOS = [
   { e: "🦎", n: "도마뱀", hp: 20, dmg: 4, spd: 90, xp: 5, tame: 3, ride: false },
@@ -663,13 +663,13 @@ const TOOLS = [
   { e: "🖐️", n: "손" }, { e: "🥅", n: "채" }, { e: "🎣", n: "낚시" },
   { e: "⛏️", n: "삽" }, { e: "🌱", n: "묘목" },
 ];
-const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js). e는 2D 화면·아이콘용
-  { name: "보리", job: "농부", e: "🌾", cb: { head: 0, body: 1, legs: 3, hat: 3, hc: 0, cape: 0, hr: 3, sk: 1 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
-  { name: "도토리", job: "목수", e: "🪚", cb: { head: 3, body: 0, legs: 0, hat: 0, cape: 0, hr: 1, sk: 2, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
-  { name: "무쇠", job: "대장장이", e: "🔨", square: [-7, 1], cb: { head: 0, body: 4, legs: 0, hat: 0, cape: 0, hr: 1, sk: 3, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
-  { name: "방울", job: "상인", e: "💰", cb: { head: 1, body: 4, legs: 2, hat: 5, cape: 3, cc: 3, hr: 2, sk: 0 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "멀리 있는 마을엔 신기한 물건이 많대요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
-  { name: "꿀비", job: "요리사", e: "🍳", cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
-  { name: "솔", job: "탐험가", e: "🧭", square: [3, -1], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "숲 너머 눈 덮인 산엔 귀한 광물이 있대요.", "지도(N)에 가 본 곳이 기록돼요."] },
+const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js). square: 광장 분수 기준으로 머무는 자리(칸)
+  { name: "보리", job: "농부", e: "🌾", square: [14, 8], cb: { head: 0, body: 1, legs: 3, hat: 3, hc: 0, cape: 0, hr: 3, sk: 1 }, lines: ["밭은 섬유 2개면 만들 수 있어요. 열매를 씨앗처럼 심어 보세요!", "작물은 해가 몇 번 지나면 쑥쑥 자라요.", "비 오는 날엔 밭이 촉촉해서 기분이 좋아요."] },
+  { name: "도토리", job: "목수", e: "🪚", square: [-15, 3], cb: { head: 3, body: 0, legs: 0, hat: 0, cape: 0, hr: 1, sk: 2, prop: "axe_1handed" }, lines: ["나무는 여러 번 두드려야 쓰러져요. 그루터기는 금방 다시 자라요.", "나무 벽 하나에 목재 2개면 충분해요.", "튼튼한 집은 바닥부터 차근차근!"] },
+  { name: "무쇠", job: "대장장이", e: "🔨", square: [11, -1], cb: { head: 0, body: 4, legs: 0, hat: 0, cape: 0, hr: 1, sk: 3, prop: "sword_1handed" }, lines: ["반짝이는 철광석은 바위 지대에 숨어 있어요.", "좋은 도구가 있으면 일이 훨씬 빨라지죠.", "망치질 소리가 들리면 저예요!"] },
+  { name: "방울", job: "상인", e: "💰", square: [7, -6], cb: { head: 1, body: 4, legs: 2, hat: 5, cape: 3, cc: 3, hr: 2, sk: 0 }, lines: ["물고기와 화석은 다람쥐 상점에서 좋은 값을 받아요.", "분수 앞에 있으면 온 마을 소식이 다 들려요.", "벨은 모아 두면 언젠가 쓸 데가 있어요."] },
+  { name: "꿀비", job: "요리사", e: "🍳", square: [-10, 9], cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
+  { name: "솔", job: "탐험가", e: "🧭", square: [-7, -14], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "다리를 건너 숲길을 쭉 따라가면 오래된 유적이 나와요.", "지도(N)에 가 본 곳이 기록돼요."] },
 ];
 
 /* ---------- 유틸 ---------- */
@@ -679,26 +679,15 @@ const R = Math.random;
 const $ = id => document.getElementById(id);
 const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
-/* ---------- 맵 ---------- */
+/* ---------- 과수원 · 연못 구역(30×20칸) ----------
+   마을 안에서 과일나무·꽃·연못 낚시·땅 파기를 맡는 자리예요. 섬 지도(19-isle-map.js)에서는 광장 남쪽 [-15, 9]에 놓여요.
+   칸 정보(terrain)는 섬이 만들어질 때 그 지도로 다시 채워요. 여기 값은 그전까지 쓰는 같은 모양이에요. */
 const terrain = [];
-for (let y = 0; y < H; y++) { terrain[y] = []; for (let x = 0; x < W; x++) {
-  const ex = (x - 22) / 6, ey = (y - 13) / 3.6;
-  terrain[y][x] = ex * ex + ey * ey < 1 ? "w" : "g";
-} }
-for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terrain[y][x] === "g") {
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (terrain[y + j]?.[x + i] === "w") terrain[y][x] = "s";
-}
-for (let x = 3; x <= 15; x++) terrain[5][x] = "p";
-for (let y = 5; y <= 9; y++) terrain[y][8] = "p";
-
-const flowers = [];   // {x,y,e,back}
+for (let y = 0; y < H; y++) { terrain[y] = []; for (let x = 0; x < W; x++) terrain[y][x] = Math.hypot((x + .5 - 23.5) / 5.5, (y + .5 - 13.5) / 3.6) < 1 ? "w" : "g"; }
+const ORCHARD = [[1, 5, "apple"], [4, 5, "peach"], [7, 5, "apple"], [1, 9, "orange"], [4, 9, "apple"], [7, 9, "orange"], [1, 13, "peach"], [4, 13, "orange"], [7, 13, "peach"]];
+const seedTrees = ORCHARD.map(([x, y, kind]) => ({ x, y, age: 99, fruit: 3, kind, t: 0 }));
+const flowers = [[17, 4, "🌷"], [18, 5, "🌼"], [19, 4, "🌸"], [25, 3, "🌺"], [26, 4, "🌷"], [27, 3, "🌼"], [10, 3, "🌸"], [2, 1, "🌼"], [4, 2, "🌷"], [6, 1, "🌺"], [18, 17, "🌸"], [21, 18, "🌼"], [26, 18, "🌷"], [11, 17, "🌺"], [13, 18, "🌸"], [28, 9, "🌼"], [27, 11, "🌸"]].map(([x, y, e]) => ({ x, y, e, back: 0 }));   // {x,y,e,back}
 const rocks = [];
-const freeGrass = (x, y) => terrain[y]?.[x] === "g" && !inRect({x:HOUSE.x-1,y:HOUSE.y-1,w:HOUSE.w+2,h:HOUSE.h+3}, x, y) && !inRect({x:SHOP.x-1,y:SHOP.y-1,w:SHOP.w+2,h:SHOP.h+3}, x, y) && Math.hypot(x - 8, y - 8) > 2.5;
-function scatter(n, fn) { let tries = 0; while (n > 0 && tries++ < 2000) { const x = rnd() * W | 0, y = rnd() * H | 0; if (freeGrass(x, y) && fn(x, y)) n--; } }
-const seedTrees = [];
-scatter(10, (x, y) => { if (seedTrees.some(t => Math.hypot(t.x - x, t.y - y) < 3)) return false; seedTrees.push({ x, y, age: 99, fruit: 3, kind: FRUITS[rnd() * 3 | 0], t: 0 }); return true; });
-scatter(28, (x, y) => { if (seedTrees.some(t => t.x === x && t.y === y)) return false; flowers.push({ x, y, e: ["🌷", "🌼", "🌸", "🌺"][rnd() * 4 | 0], back: 0 }); return true; });
-scatter(6, (x, y) => { if (seedTrees.some(t => t.x === x && t.y === y) || flowers.some(f => f.x === x && f.y === y)) return false; rocks.push({ x, y }); return true; });
 
 /* ---------- 상태 / 저장 ---------- */
 /* 저장: 버전 + 마이그레이션 + 자동 백업(최근 3개) + 실패 알림 + 내보내기·가져오기 */
@@ -758,10 +747,6 @@ S.mat = S.mat || { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, hide: 0, bone
 S.mat.ore = S.mat.ore || 0; S.mat.plank = S.mat.plank || 0; S.arena = S.arena || { best: 0, kills: 0, runs: 0, style: "sword", own: ["sword"], up: { atk: 0, hp: 0, xp: 0 }, rank: [], start: 1 }; S.idleT = S.idleT || Date.now(); S.daily = S.daily || null; S.story = S.story || { stage: 0, p: {}, notified: false, demon: 0, known: false }; S.fame = S.fame || 0; S.wedits = S.wedits || {}; S.wreg = S.wreg || {}; S.wp = S.wp || {}; S.wopen = S.wopen || {}; S.wcl = S.wcl || {}; S.quests = S.quests || []; S.qoffer = S.qoffer || null; S.crops = S.crops || {};
 const trees = S.trees;
 let scene = "out", furnSel = null, dun = null, WORLD = null, buildSel = null;
-(() => { const z = (x, y) => (x >= 25 && x <= 28 && y >= 1 && y <= 5) || (x >= 20 && x <= 24 && y >= 0 && y <= 5) || (x <= 3 && y >= 6 && y <= 12);
-  for (let i = flowers.length - 1; i >= 0; i--) if (z(flowers[i].x, flowers[i].y)) flowers.splice(i, 1);
-  for (let i = rocks.length - 1; i >= 0; i--) if (z(rocks[i].x, rocks[i].y)) rocks.splice(i, 1);
-  for (let i = trees.length - 1; i >= 0; i--) if (z(trees[i].x, trees[i].y)) trees.splice(i, 1); })();
 const ground = [];       // 바닥에 떨어진 아이템 {x,y,k}
 const bugs = [];
 let fishing = null;      // {tx,ty,state,t}
@@ -770,7 +755,7 @@ let clock = new Date().getHours() + new Date().getMinutes() / 60;
 let vtime = 0, saveT = 0;
 
 const player = { x: 8.5 * T, y: 8.5 * T, dx: 0, dy: 1, tool: 0, hp: 100, atkCd: 0, qCd: 0, eCd: 0, fCd: 0, dash: 0, inv: 0, flash: 0, rCd: 0, mounted: false };
-const SPAWNS = [[11, 9], [13, 8], [5, 11], [12, 14], [9, 6], [4, 15]];
+const SPAWNS = [[11, 9], [13, 8], [3, 9], [12, 14], [9, 6], [4, 15]];
 // 마을을 돌아다니는 동물(말은 안 걸어요): Quaternius Ultimate Animated Animals(CC0)
 // 마을 동물(Kenney Cube Pets, CC0): 강아지·고양이 + 가축(소·돼지·병아리)
 const critters = [["p/dog", "강아지", 1, 2.5], ["p/cat", "고양이", 3, -2.5], ["p/chick", "병아리", 2, 2]].map(([k, n, si, dx], i) => ({ k, n, x: (SPAWNS[si][0] + dx) * T, y: (SPAWNS[si][1] + 1.5) * T, vx: 0, vy: 0, t: i }));
@@ -790,6 +775,7 @@ function solidTile(x, y) {
   if (scene === "dun" && dun.kind === "world") return wsolid(x, y);
   if (scene === "dun") { const c = dun.map[y]?.[x]; return c === undefined || c === "#" || c === "w" || c === "T" || c === "R"; }
   if (x < 0 || y < 0 || x >= W || y >= H) return WORLD && WORLD.vreg ? wsolid(x + WORLD.vreg.x, y + WORLD.vreg.y) : true;
+  if (WORLD && WORLD.vreg && SOLIDC[wc(x + WORLD.vreg.x, y + WORLD.vreg.y)]) return true;   // 섬 지도에 놓인 나무·울타리·의자
   return terrain[y][x] === "w" || inRect(HOUSE, x, y) || inRect(SHOP, x, y) || inRect(CAVE, x, y) || (FEAT.arena && inRect(ARENA, x, y)) || !!treeAt(x, y) || !!rockAt(x, y);
 }
 function blocked(cx, cy, hw, hh) {
@@ -1326,8 +1312,7 @@ let bagCat = "all", bagSel = null, bagQty = 1, bagArm = null;
 function nearShop() {
   const P = player; if (scene === "out") { const tx = Math.floor(P.x / T), ty = Math.floor((P.y + 8) / T); return Math.abs(tx - (SHOP.x + 1)) <= 4 && Math.abs(ty - (SHOP.y + 1)) <= 4; }
   if (!(scene === "dun" && dun && dun.kind === "world")) return false; const px = Math.floor(P.x / T), py = Math.floor((P.y + 8) / T);
-  if (WORLD.vreg && Math.abs(px - (WORLD.vreg.x + SHOP.x + 1)) <= 4 && Math.abs(py - (WORLD.vreg.y + SHOP.y + 1)) <= 4) return true;
-  return poisNear(px - 5, py - 5, px + 5, py + 5).some(p => p.type === "shop" && Math.abs(p.x + 1 - px) <= 4 && Math.abs(p.y + 1 - py) <= 4);
+  return poisNear(px - 5, py - 5, px + 5, py + 5).some(p => p.type === "shop" && Math.abs(p.x + p.w / 2 - px) <= 5 && Math.abs(p.y + p.h - 1 - py) <= 5);
 }
 const sellRate = () => nearShop() ? 1 : .7;
 const salvTxt = o => o ? Object.entries(o).map(([k, v]) => `${MAT[k][0]}${v}`).join(" ") : "";
@@ -1492,7 +1477,7 @@ function leaveDungeon(dead, village) {
     enterWorld(pos, dead ? "💀 쓰러졌어요… 벨의 10%를 잃고 리스폰 지점으로 돌아왔어요." : "🌍 오픈월드로 돌아왔어요."); save(); return;
   }
   scene = "out"; dun = null; P.mounted = false;
-  if (wild || world) { P.x = 1 * T; P.y = 10.5 * T; } else if (arena) { P.x = (ARENA.x + 1.5) * T; P.y = (ARENA.y + ARENA.h + 1.6) * T; } else { P.x = (CAVE.x + 1) * T; P.y = 4.5 * T; }
+  if (wild || world) { P.x = 15.5 * T; P.y = -4.5 * T; } else if (arena) { P.x = (ARENA.x + 1.5) * T; P.y = (ARENA.y + ARENA.h + 1.6) * T; } else { P.x = (CAVE_AT[0] - VIL_AT[0] + 1) * T; P.y = (CAVE_AT[1] - VIL_AT[1] + 3) * T; }   // 과수원 구역 좌표로 적은 광장 · 동굴 앞
   P.dx = 0; P.dy = 1; P.hp = pstats().maxhp;
   sfx(dead ? "die" : "portal");
   if (dead) { S.bells = Math.floor(S.bells * .9); say("💀 쓰러졌어요… 벨의 10%를 잃었어요."); } else say("마을로 돌아왔어요 🏡");
@@ -1856,6 +1841,7 @@ function villageTick(dt) {
   // 주민
   for (const c of critters) {   // 동물: 가끔 쉬고, 가끔 짧게 뛰어요
     c.t -= dt; if (c.t <= 0) { c.t = 1.5 + R() * 3; const a = R() < .45 ? null : R() * Math.PI * 2, sp = R() < .2 ? 70 : 24; c.vx = a === null ? 0 : Math.cos(a) * sp; c.vy = a === null ? 0 : Math.sin(a) * sp; }
+    c.hx ??= c.x; c.hy ??= c.y; if (Math.hypot(c.x - c.hx, c.y - c.hy) > 5 * T) { const b2 = Math.atan2(c.hy - c.y, c.hx - c.x); c.vx = Math.cos(b2) * 24; c.vy = Math.sin(b2) * 24; }   // 제자리에서 너무 멀리 가지 않게
     glide(c, c.vx, c.vy, dt, 5); const nx = c.x + c.sx * dt, ny = c.y + c.sy * dt; if (!blocked(nx, c.y + 8, 7, 5)) c.x = nx; else { c.vx *= -1; c.sx *= -1; } if (!blocked(c.x, ny + 8, 7, 5)) c.y = ny; else { c.vy *= -1; c.sy *= -1; }
   }
   for (const v of villagers) {
@@ -2045,12 +2031,22 @@ function addWind(m, amp, key) {
   return m;
 }
 const PPOS = { value: new THREE.Vector3(1e4, 0, 1e4) }, CPOS = { value: new THREE.Vector3(1e4, 0, 1e4) };
-function addFade(m) {
-  const prev = m.onBeforeCompile; m.userData.pk = (m.userData.pk || "") + "fade";
+/* 주인공을 가리는 것 비쳐 보이기: 물체(나무 한 그루·집 한 채)마다 똑같은 정도로 옅어져요.
+   예전에는 카메라 줄 가까운 부분만 도려내서 나무가 속 빈 껍데기처럼 보였어요.
+   밑동은 남겨서 어디에 부딪히는지 알 수 있고, 카메라 바로 앞에 오면 완전히 숨어요. near: 물체 가운데에서 이 거리 안을 시선이 지나가면 사라져요 */
+function addFade(m, near = 1.5) {
+  const prev = m.onBeforeCompile; m.userData.pk = (m.userData.pk || "") + "fade" + near;
   m.onBeforeCompile = sh => {
     if (prev) prev.call(m, sh); sh.uniforms.uPP = PPOS; sh.uniforms.uCP = CPOS;
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <fog_vertex>", "#include <fog_vertex>\n{ vec4 wpp = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wpp = instanceMatrix * wpp;\n#endif\n vWP = (modelMatrix * wpp).xyz; }");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP; uniform vec3 uPP, uCP;").replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\n{ vec2 a0 = uPP.xz, ab = uCP.xz - a0; float tt = clamp(dot(vWP.xz - a0, ab) / max(dot(ab, ab), 1e-4), 0.0, .92); vec2 d = vWP.xz - (a0 + ab * tt); float r = length(d) + (tt < .05 ? 0.0 : 0.0); if (vWP.y - uPP.y > .45 && r < 3.0) { float a = smoothstep(1.7, 3.0, r); if (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > a) discard; } }");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vFA, vFC, vFH; uniform vec3 uPP, uCP;").replace("#include <fog_vertex>", `#include <fog_vertex>
+{ vec4 o4 = vec4(0.0, 0.0, 0.0, 1.0);
+#ifdef USE_INSTANCING
+ o4 = instanceMatrix * o4;
+#endif
+ vec2 o = (modelMatrix * o4).xz, ab = uCP.xz - uPP.xz; float L = max(length(ab), .01), t = dot(o - uPP.xz, ab) / (L * L), r = length(o - uPP.xz - ab * clamp(t, 0.0, 1.0));
+ vFA = 1.0; vFC = 0.0; vFH = position.y; if (t > .04 && L > 1.0) { float side = smoothstep(${(near * .9).toFixed(2)}, ${(near * 1.15).toFixed(2)}, r), cl = smoothstep(.6, .92, t); vFC = cl; vFA = max(side, 1.0 - smoothstep(.04, .14, t)); } }`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFA, vFC, vFH;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+float fA = max(vFA, (1.0 - smoothstep(.2, .55, vFH)) * (1.0 - vFC)); if (fA < .995) { ivec2 q = ivec2(gl_FragCoord.xy) & 3; int k = q.x + q.y * 4; const float B[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0); if ((B[k] + .5) / 16.0 > fA) discard; }`);
   };
   return m;
 }
@@ -2174,11 +2170,11 @@ function czStone(r, d, q, at, lo = 0x8f8c96, hi = 0xb9c08a) {
 const CZGC = {}, czGeo = (nm, far = 0) => CZGC[nm + far] || (CZGC[nm + far] = CZN[nm](far)), CZTREE = new Set(["oak", "pine", "spine", "willow"]);
 let CZM = null;
 // 나무 잎은 바람에 살짝 흔들리고, 주인공을 가리면 비쳐 보여요(addFade)
-const czMat = nm => { CZM ||= { tree: addFade(windMat({ vertexColors: true }, .016)), soft: windMat({ vertexColors: true }, .03), rigid: toonPatch(TOON({ vertexColors: true })) }; return CZTREE.has(nm) ? CZM.tree : nm === "bush" || nm === "dead" ? CZM.soft : CZM.rigid; };
+const czMat = nm => { CZM ||= { tree: addFade(windMat({ vertexColors: true }, .016)), soft: windMat({ vertexColors: true, side: THREE.DoubleSide }, .03), rigid: toonPatch(TOON({ vertexColors: true })) }; return CZTREE.has(nm) ? CZM.tree : CZSOFT.has(nm) ? CZM.soft : CZM.rigid; };
 function czModel(nm, k = 1) { const g = new THREE.Group(), m = new THREE.Mesh(czGeo(nm), czMat(nm)); m.castShadow = m.receiveShadow = true; g.add(m); g.scale.setScalar(k); return g; }
 const czTintC = new THREE.Color();
 // 같은 모양이라도 조금씩 다른 색: 나무는 노란빛~푸른빛, 바위는 밝기(사막은 모래색)
-const czTint = (nm, x, y, b) => { const a = crn(x, y, 3), k = .92 + crn(x, y, 4) * .16; return CZTREE.has(nm) || nm === "bush" ? czTintC.setRGB(k * (.9 + a * .24), k, k * (1.06 - a * .2)) : b === 4 ? czTintC.setRGB(k * 1.18, k * 1.0, k * .8) : b === 5 ? czTintC.setRGB(k * 1.08, k * 1.1, k * 1.2) : czTintC.setRGB(k, k, k); };
+const czTint = (nm, x, y, b) => { const a = crn(x, y, 3), k = .92 + crn(x, y, 4) * .16; return CZTREE.has(nm) || nm === "bush" || nm === "fern" ? czTintC.setRGB(k * (.9 + a * .24), k, k * (1.06 - a * .2)) : b === 4 ? czTintC.setRGB(k * 1.18, k * 1.0, k * .8) : b === 5 ? czTintC.setRGB(k * 1.08, k * 1.1, k * 1.2) : czTintC.setRGB(k, k, k); };
 
 /* ----- 풀 · 꽃 ----- */
 let CZG = null;
@@ -2207,10 +2203,11 @@ function czGrassParts() {
 const CZFC = [0xfff4f0, 0xffb3c0, 0xffdc7a, 0xc9b4f5].map(c => new THREE.Color(c));
 const czDens = () => gfxLv === "low" ? 2 : TOUCHDEV || gfxLv === "mid" ? 3 : 5;   // 한 칸에 심는 풀 포기
 // 풀 한 칸: 뭉친 곳과 빈 곳이 자연스럽게 섞이게. (x, y)는 무늬용 좌표, (px, pz)는 놓을 자리
-function czCell(list, x, y, px, h, pz, col, k = 1) {
+function czCell(list, x, y, px, h, pz, col, k = 1, sz = 1, fp = 0) {   // k 빽빽한 정도, sz 풀 키, fp 꽃밭 색(1~4, 0은 꽃밭 아님)
   const n = Math.round(czDens() * k * clamp((cnoise(x * .23, y * .23) - .16) * 2.1, .12, 1.15));
   const at = typeof h === "function" ? h : () => h;   // 언덕에서는 포기마다 땅 높이가 달라요(null이면 심지 않음)
-  for (let i = 0; i < n; i++) { const X = px + crn(x, y, 20 + i), Z = pz + crn(x, y, 40 + i), Y = at(X, Z); if (Y !== null) list.g.push([X, Y, Z, .6 + crn(x, y, 60 + i) * .55, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]); }
+  for (let i = 0; i < n; i++) { const X = px + crn(x, y, 20 + i), Z = pz + crn(x, y, 40 + i), Y = at(X, Z); if (Y !== null) list.g.push([X, Y, Z, (.6 + crn(x, y, 60 + i) * .55) * sz, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]); }
+  if (fp) { for (let i = 0; i < (LITE() ? 2 : 3); i++) { const X = px + crn(x, y, 101 + i), Z = pz + crn(x, y, 111 + i), Y = at(X, Z); if (Y !== null) list.f.push([X, Y, Z, .85 + crn(x, y, 121 + i) * .5, crn(x, y, 131 + i) * 6.283, CZFC[crn(x, y, 141 + i) < .78 ? fp - 1 : Math.floor(crn(x, y, 151 + i) * 4)], 1]); } return; }
   if (crn(x, y, 7) < (cnoise(x * .17 + 60, y * .17) > .56 ? .2 : .02) * k) { const X = px + crn(x, y, 8), Z = pz + crn(x, y, 9), Y = at(X, Z); if (Y !== null) list.f.push([X, Y, Z, .8 + crn(x, y, 10) * .5, crn(x, y, 11) * 6.283, CZFC[Math.floor(crn(x, y, 12) * 4)], 1]); }
 }
 function czGrassMeshes(list) {
@@ -2243,6 +2240,71 @@ void main(){ vec2 p = vW.xz; float d = vD, a = n(p * 1.1 + vec2(t * .25, t * .1)
 }` }); for (const k in CZWU) CZWM.uniforms[k] = CZWU[k]; return CZWM;
 }
 function czWaterTick(dk) { const n = clamp(dk / .55, 0, 1), u = CZWU; u.t.value = vtime % 3600; u.day.value.setRGB(1 - n * .8, 1 - n * .72, 1 - n * .5); if (S3.background && S3.background.isColor) { u.hor.value.copy(S3.background); u.top.value.copy(S3.background).lerp(new THREE.Color(n > .5 ? 0x0c1a48 : 0x5aa6e0), .6); } u.sun.value.set(-9, 17, 7); u.spec.value = 1 - n * .6; }
+
+/* ===== 섬 꾸밈 모양: 나무 여섯 종류 · 풀꽃 · 울타리 · 마을 살림 (2026-12-23 섬 다시 만들기) =====
+   11-cozy-nature.js의 조각 도구(czPart · czMerge …)로 만들고 CZN에 더해요. 이름마다 InstancedMesh 하나로 그려요. */
+function czRBox(w, h, d, r = .05) {   // 모서리를 굴린 상자
+  const g = new THREE.BoxGeometry(2, 2, 2, 3, 3, 3), p = g.attributes.position, H = [w / 2, h / 2, d / 2], v = [0, 0, 0]; r = Math.min(r, ...H.map(x => x * .98));
+  for (let i = 0; i < p.count; i++) { let n = 0; const c = []; for (let k = 0; k < 3; k++) { const a = p.getComponent(i, k), out = Math.abs(a) > .9; if (out) n++; c[k] = Math.sign(a) * (H[k] - r); v[k] = out ? Math.sign(a) : 0; } const l = r / Math.sqrt(n); p.setXYZ(i, c[0] + v[0] * l, c[1] + v[1] * l, c[2] + v[2] * l); }
+  return g;
+}
+const czBox = (w, h, d, col, x = 0, y = 0, z = 0, o = {}) => czPart(czRBox(w, h, d, o.rr ?? .04), col, { at: [x, y, z], r: o.r });
+const czCyl = (r0, r1, h, col, x = 0, y = 0, z = 0, o = {}) => czPart(new THREE.CylinderGeometry(r0, r1, h, o.n || 10, 1), col, { at: [x, y, z], r: o.r });
+const czVar = (c, k, a = .07) => new THREE.Color(c).multiplyScalar(1 - a / 2 + crn(Math.floor(k * 97), 7, 3) * a);
+/* 휘어진 잎 한 장(앞뒤 모두 보이게): len 길이, w 너비, up 처음 서 있는 각도, bend 휘는 정도 */
+function czBlade(len, w, up, bend, a, lo, hi, o = {}) {
+  const n = o.n || 4, P = [], N = [], C3 = [], I = [], cl = new THREE.Color(lo), ch = new THREE.Color(hi), ca = Math.cos(a), sa = Math.sin(a); let x = o.r0 || 0, y = o.y0 || 0;
+  for (let i = 0; i <= n; i++) { const t = i / n, ww = w * (o.shape ? o.shape(t) : Math.sin(Math.PI * (.12 + t * .86))), e = up - bend * t, c = cl.clone().lerp(ch, t); for (const s of [-1, 1]) { P.push(ca * x - sa * ww * s, y - Math.abs(ww) * (o.fold || 0), sa * x + ca * ww * s); N.push(ca * -Math.sin(e) * .5, .85, sa * -Math.sin(e) * .5); C3.push(c.r, c.g, c.b); } x += Math.cos(e) * len / n; y += Math.sin(e) * len / n; }
+  for (let i = 0; i < n; i++) { const b = i * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 1, b, b + 2, b + 3, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C3, 3)); g.setIndex(I); if (o.at) g.translate(...o.at); return g;
+}
+const czCrown = (L, lo, hi, y0, y1, f, a = .085) => L.map(([x, y, z, r, sy = 1], i) => czPart(czBall(r, f ? 1 : (i ? 2 : 3) + (LITE() ? 0 : 1)), czLeaf(lo, hi, y0, y1), { at: [x, y, z], s: [1, sy, 1], bump: f ? null : czLump(r, i, a) }));
+const czBirchBark = (x, y, z) => { const b = Math.sin(y * 17 + Math.sin(x * 23 + z * 19) * 1.6); return new THREE.Color(b > .82 && y > .15 ? 0x57504a : 0xf3eee4).lerp(new THREE.Color(0xb8a992), czStep(.5, 0, y) * .6); };
+function czMushOne(L, x, z, h, r, lo, hi, dots, f, q) {
+  L.push(czPart(new THREE.CylinderGeometry(r * .3, r * .42, h, f ? 5 : 8, 1).translate(0, h / 2, 0), (a, y) => czMix(0xe6d6bc, 0xfff6e6, y / h), { at: [x, 0, z] })); const pts = [[r * .3, -.02], [r * .92, -.01], [r, r * .12], [r * .86, r * .44], [r * .5, r * .7], [0, r * .8]].map(p => new THREE.Vector2(...p));
+  L.push(czPart(new THREE.LatheGeometry(pts, f ? 7 : 14), (a, y) => czMix(lo, hi, (y - h) / (r * .8)), { at: [x, h, z] })); if (dots && !f) for (let i = 0; i < 6; i++) { const a = i * 1.05 + q, e = i === 5 ? .1 : .62; L.push(czPart(czBall(r * .13, 0), 0xfffaf0, { s: [1, .5, 1], at: [x + Math.cos(a) * r * e, h + r * (i === 5 ? .78 : .56), z + Math.sin(a) * r * e] })); }
+}
+function czBed(f, cols) {   // 돌을 두른 꽃밭 1.7 × .8
+  const L = [czPart(czBall(1, f ? 1 : 2), (x, y, z, ny) => czMix(0x6b4a32, 0x86603f, ny), { s: [.86, .13, .4] })];
+  const n = f ? 8 : 16; for (let i = 0; i < n; i++) { const a = i / n * 6.283; L.push(czPart(czBall(.105, f ? 0 : 1), czVar(0xc9bfae, i + cols[0] % 9, .16), { s: [1.15, .8, 1], at: [Math.cos(a) * .86, .05, Math.sin(a) * .4], r: [0, a, 0] })); }
+  const m = f ? 7 : 15; for (let i = 0; i < m; i++) { const x = -.68 + (i % 5) * .34 + (crn(i, 2, 3) - .5) * .12, z = -.2 + Math.floor(i / 5) * .2 + (crn(i, 5, 3) - .5) * .08, h = .3 + crn(i, 6, 3) * .1, c = cols[i % cols.length];
+    if (!f) { L.push(czStem(.012, .015, h, 0x5a9a48, 4, { at: [x, .08, z] })); for (const s of [0, 1]) L.push(czBlade(.22, .035, 1.2, .7, i + s * 3.1, 0x4f9444, 0x8fc65c, { at: [x, .1, z], n: 3 })); }
+    L.push(czPart(czBall(.078, f ? 0 : 1), (a, y, b, ny) => czMix(c, 0xffffff, czStep(-.2, 1, ny) * .3), { s: [1, 1.15, 1], at: [x, .1 + h, z] })); if (!f) for (let k = 0; k < 3; k++) L.push(czPart(new THREE.ConeGeometry(.045, .1, 4), c, { at: [x + Math.cos(k * 2.1) * .04, .17 + h, z + Math.sin(k * 2.1) * .04] })); }
+  return czMerge(L);
+}
+Object.assign(CZN, {
+  birch: f => czMerge([...czCrown([[0, 2.35, 0, .72, 1.15], [.42, 1.95, .14, .52], [-.42, 2.05, -.08, .54], [.02, 1.85, .42, .46], [-.04, 1.9, -.42, .48], [.08, 3.0, 0, .46, 1.1]], 0x7ba54a, 0xdfe67c, 1.4, 3.3, f), czPart(new THREE.CylinderGeometry(.085, .15, 1.9, f ? 5 : 9, f ? 1 : 12).translate(0, .95, 0), f ? 0xf0e9dc : czBirchBark, { r: [0, 0, .03] })], .78),
+  maple: f => czMerge([...czCrown([[0, 2.1, 0, .95], [.72, 1.78, .2, .64], [-.7, 1.82, .06, .68], [.1, 1.72, .7, .62], [-.1, 1.78, -.68, .64], [.2, 2.7, .05, .64]], 0xc8562e, 0xffc257, 1.15, 3.1, f), czStem(.13, .25, 1.6, (x, y) => czMix(0x63412e, 0x8c6248, y), f ? 5 : 9)], .76),
+  cherry: f => czMerge([...czCrown([[0, 2.0, 0, .9, .82], [.86, 1.78, .22, .66, .82], [-.84, 1.84, .1, .7, .82], [.14, 1.7, .82, .64, .82], [-.16, 1.76, -.8, .66, .82], [.3, 2.5, -.1, .62, .85], [-.4, 2.42, .2, .52, .85]], 0xe88fb0, 0xffe6ec, 1.2, 2.8, f), czStem(.12, .24, 1.2, 0x6a4a42, f ? 5 : 9), ...(f ? [] : [czStem(.06, .1, .95, 0x6a4a42, 6, { r: [0, 0, -.72], at: [.03, 1.0, 0] }), czStem(.06, .1, .9, 0x6a4a42, 6, { r: [.35, 0, .78], at: [-.03, .95, 0] })])], .84),
+  poplar: f => czMerge([czPart(czBall(.62, f ? 1 : 4), czLeaf(0x44803f, 0xb1d565, .7, 3.6), { at: [0, 2.35, 0], s: [1, 2.65, 1], bump: f ? null : (x, y, z) => 1 + .07 * Math.sin(y * 13 + Math.atan2(z, x) * 3) }), czStem(.1, .17, .9, 0x7a5236, f ? 5 : 8)], .92),
+  palm: f => { const L = [], n = f ? 5 : 9; let x = 0; for (let i = 0; i < n; i++) { const h = 2.7 / n, a = .1 + i / n * .22; L.push(czPart(new THREE.CylinderGeometry(.11 - i * .003, .145 - i * .004, h * 1.08, f ? 5 : 8, 1), i % 2 ? 0xb48a5c : 0xa67c50, { at: [x + Math.sin(a) * h / 2, h * (i + .5), 0], r: [0, 0, -a] })); x += Math.sin(a) * h; }
+    for (let i = 0; i < (f ? 6 : 9); i++) L.push(czBlade(1.55, .3, .62 - (i % 2) * .3, 1.75, i * .698 + (i % 2) * .2, 0x3f8a48, 0xa8d45e, { at: [x, 2.72, 0], n: f ? 3 : 7, fold: .35, shape: t => Math.sin(Math.PI * (.1 + t * .88)) * (1 - .22 * Math.abs(Math.sin(t * 20))) })); for (const [a, b] of [[.12, .08], [-.12, .06], [.02, -.13]]) L.push(czPart(czBall(.11, f ? 0 : 1), 0x7d5433, { at: [x + a, 2.6, b] })); return czMerge(L); },
+  fern: f => czMerge([...Array(f ? 5 : 9)].map((_, i) => czBlade(.5 + (i % 3) * .08, .11, 1.05 - (i % 2) * .25, 1.35, i * 6.283 / (f ? 5 : 9) + (i % 2) * .2, 0x3e7f3d, 0x9ccc58, { n: f ? 3 : 5, r0: .03, fold: .3, shape: t => Math.sin(Math.PI * (.14 + t * .84)) * (f ? 1 : 1 - .3 * Math.abs(Math.sin(t * 15))) }))),
+  mush: f => { const L = []; czMushOne(L, 0, 0, .26, .21, 0xd63f36, 0xff7a5e, 1, f, 0); if (!f) { czMushOne(L, .24, .1, .15, .13, 0xd63f36, 0xff7a5e, 1, f, 1); czMushOne(L, -.18, .16, .11, .1, 0xd63f36, 0xff8a6a, 0, f, 2); } return czMerge(L); },
+  mushb: f => { const L = []; czMushOne(L, 0, 0, .2, .18, 0xb57840, 0xf0c47e, 0, f, 0); if (!f) { czMushOne(L, .2, -.08, .13, .13, 0xb57840, 0xf0c47e, 0, f, 1); czMushOne(L, -.12, .18, .09, .09, 0xb57840, 0xf5d196, 0, f, 2); } return czMerge(L); },
+  bedA: f => czBed(f, [0xff8fb0, 0xfff2ee, 0xf2607e]), bedB: f => czBed(f, [0xffc53d, 0xff8a4a, 0xfff0b0]), bedC: f => czBed(f, [0x9f82ea, 0xe3d6ff, 0x6f9cf0]),
+  hedge: f => czMerge([czPart(czRBox(1.06, .62, .6, .14), (x, y, z, ny) => czMix(0x3f7f3e, 0x9ac854, czStep(.05, .6, y) * .55 + ny * .35), { at: [0, .33, 0], bump: f ? null : (x, y, z) => 1 + .05 * Math.sin(x * 15 + y * 9) * Math.sin(z * 13 + y * 11) })]),
+  fence: f => czMerge([czBox(.13, .74, .13, 0xb98a58, -.5, .37, 0), czPart(new THREE.ConeGeometry(.1, .1, 4), 0xcfa070, { at: [-.5, .78, 0], r: [0, .785, 0] }), czBox(.98, .11, .055, 0xd2a672, 0, .53, 0, { r: [0, 0, .015] }), czBox(.98, .11, .055, 0xc89a66, 0, .27, 0, { r: [0, 0, -.02] })]),
+  post: f => czMerge([czBox(.13, .74, .13, 0xb98a58, 0, .37, 0), czPart(new THREE.ConeGeometry(.1, .1, 4), 0xcfa070, { at: [0, .78, 0], r: [0, .785, 0] })]),
+  log: f => { const L = [czPart(new THREE.CylinderGeometry(.3, .33, 2.1, f ? 7 : 14, f ? 1 : 5, true).rotateZ(HALF), (x, y, z, ny) => czMix(0x6e4b33, 0x8d9f4e, czStep(.45, .95, ny) * (Math.sin(x * 5) > -.3 ? .85 : .15)), { at: [0, .28, 0], bump: f ? null : (x, y, z) => 1 + .02 * Math.sin(x * 9 + y * 20) })]; for (const s of [-1, 1]) for (const [r, c, o] of [[.31, 0x7a5236, 0], [.25, 0xe2bd8a, .012], [.15, 0xcfa26c, .02], [.06, 0xe8c896, .028]]) L.push(czPart(new THREE.CylinderGeometry(r, r, .02, f ? 7 : 14).rotateZ(HALF), c, { at: [s * (1.05 + o), .28, 0] })); if (!f) { L.push(czStem(.05, .09, .35, 0x6e4b33, 6, { at: [.4, .48, .05], r: [.3, 0, -.4] })); for (const [x, z] of [[-.5, .2], [-.3, .24], [.7, .2]]) czMushOne(L, x, z + .1, .1, .09, 0xb57840, 0xf0c47e, 0, f, 0); } return czMerge(L); },
+  stump: f => { const L = [czPart(new THREE.CylinderGeometry(.34, .46, .42, f ? 8 : 16, f ? 1 : 3, true).translate(0, .21, 0), (x, y) => czMix(0x6b4830, 0x8f6644, y * 2), { bump: f ? null : (x, y, z) => 1 + .06 * Math.sin(Math.atan2(z, x) * 6) * (1 - y) })]; for (const [r, c, o] of [[.35, 0x8a6040, 0], [.3, 0xe6c391, .012], [.2, 0xd2a772, .02], [.17, 0xe6c391, .024], [.08, 0xd2a772, .03]]) L.push(czPart(new THREE.CylinderGeometry(r, r, .02, f ? 8 : 18), c, { at: [0, .42 + o, 0] })); return czMerge(L); },
+  reed: f => { const L = []; for (let i = 0; i < (f ? 5 : 10); i++) L.push(czBlade(.7 + (i % 4) * .13, .036, 1.45, .55 + (i % 3) * .2, i * 2.4, 0x4e8a42, 0xb5cf66, { r0: .04 + (i % 3) * .05, n: f ? 2 : 4 })); for (const [x, z, h] of f ? [] : [[.05, .02, .95], [-.09, .05, .8], [.02, -.1, .7]]) { L.push(czStem(.01, .013, h, 0x7ba04a, 4, { at: [x, 0, z] })); L.push(czPart(new THREE.CapsuleGeometry(.035, .15, 2, 7), 0x7a4a2c, { at: [x, h, z] })); } return czMerge(L); },
+  lily: f => { const L = []; for (const [x, z, r, a] of [[0, 0, .34, .3], [.46, .2, .25, 2], [-.3, .42, .22, 4]]) L.push(czPart(new THREE.CylinderGeometry(r, r * .92, .03, f ? 7 : 16, 1, false, a, 5.7), (p, y, q, ny) => czMix(0x3f8a4c, 0x8fcf62, ny * .8), { at: [x, .02, z] })); if (!f) { for (let i = 0; i < 9; i++) L.push(czPart(czBall(.1, 1), czMix(0xf58ab0, 0xffeaf2, (i % 3) * .4), { s: [.5, .28, 1], r: [-.6 - (i % 3) * .3, i * .698, 0, "YXZ"], at: [Math.sin(i * .698) * .09, .09 + (i % 3) * .02, Math.cos(i * .698) * .09] })); L.push(czPart(czBall(.05, 1), 0xffd25a, { at: [0, .13, 0] })); } return czMerge(L); },
+  pebble: f => czMerge([[0, 0, .13, 1], [.2, .07, .09, 2.2], [-.13, .15, .07, 3.4]].slice(0, f ? 1 : 3).map(([x, z, r, q]) => czStone(r, f ? 0 : 1, q, [x, .02, z], 0xa39c94, 0xc6c4a2))),
+  ...Object.fromEntries([1, 2, 3].map(k => ["flag" + k, f => { const n = 9, pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = .34 + crn(i, k, 9) * .11; pts.push(new THREE.Vector2(Math.cos(a) * q * 1.12, Math.sin(a) * q * .9)); } const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .03, bevelEnabled: !f, bevelThickness: .025, bevelSize: .035, bevelSegments: 2 }).rotateX(-HALF); return czMerge([czPart(g, (x, y, z, ny) => czMix(0xb9ab94, [0xe2d8c4, 0xd6cdbd, 0xe9dcc6][k - 1], ny), { at: [0, -.005, 0] })]); }])),
+  barrel: f => czMerge([czPart(new THREE.LatheGeometry([[.27, 0], [.33, .2], [.35, .36], [.33, .52], [.27, .72]].map(p => new THREE.Vector2(...p)), f ? 8 : 14), (x, y, z) => czVar(0xb07a48, Math.floor(Math.atan2(z, x) * 2.2) + 20, .16)), ...[.12, .6].map(y => czPart(new THREE.CylinderGeometry(.325, .325, .06, f ? 8 : 14, 1, true), 0x6d747e, { at: [0, y, 0] })), czCyl(.27, .27, .03, 0xc99b64, 0, .7, 0, { n: f ? 8 : 14 })]),
+  crate: f => czMerge([czBox(.62, .5, .62, 0xc79a62, 0, .26, 0), ...(f ? [] : [...[-1, 1].flatMap(s => [czBox(.68, .09, .06, 0xa87645, 0, .06, s * .31), czBox(.68, .09, .06, 0xa87645, 0, .47, s * .31), czBox(.06, .09, .68, 0xa87645, s * .31, .06, 0), czBox(.06, .09, .68, 0xa87645, s * .31, .47, 0)]), ...[[-.14, -.1, 0xff9a4a], [.12, -.12, 0xf0605a], [0, .12, 0xffc53d], [.17, .13, 0xf0605a], [-.18, .14, 0xff9a4a]].map(([x, z, c]) => czPart(czBall(.12, 1), c, { at: [x, .54, z] }))])]),
+  pot: f => czMerge([czPart(new THREE.LatheGeometry([[.16, 0], [.24, .3], [.28, .31], [.28, .38], [.2, .38]].map(p => new THREE.Vector2(...p)), f ? 8 : 14), 0xd57b52), ...[[0, .52, 0, .2], [.13, .46, .08, .14], [-.13, .47, -.06, .15]].map(([x, y, z, r]) => czPart(czBall(r, f ? 1 : 2), czLeaf(0x4d8a3f, 0xa3ca58, .35, .7), { at: [x, y, z] })), ...(f ? [] : [...Array(9)].map((_, i) => czPart(czBall(.052, 1), [0xff8fb0, 0xfff2ee, 0xffc53d][i % 3], { at: [Math.cos(i * 2.4) * (.08 + i * .016), .7 - i * .024, Math.sin(i * 2.4) * (.08 + i * .016)] })))]),
+  hay: f => czMerge([czPart(new THREE.CylinderGeometry(.48, .48, .72, f ? 9 : 18, 1).rotateZ(HALF), (x, y, z) => czVar(0xe9c566, Math.floor(Math.atan2(z, y) * 5) + 30, .14), { at: [0, .46, 0] }), ...[-.2, .2].map(x => czPart(new THREE.CylinderGeometry(.49, .49, .05, f ? 9 : 18, 1, true).rotateZ(HALF), 0xb5793f, { at: [x, .46, 0] }))]),
+  woodpile: f => czMerge([[-.3, .14], [0, .14], [.3, .14], [-.15, .39], [.15, .39], [0, .63]].flatMap(([x, y], i) => [czPart(new THREE.CylinderGeometry(.14, .14, .9, f ? 6 : 10, 1).rotateX(HALF), czVar(0x8a5f3f, i, .2), { at: [x, y, 0] }), ...(f ? [] : [czPart(new THREE.CylinderGeometry(.11, .11, .01, 10).rotateX(HALF), 0xe6c391, { at: [x, y, .455] }), czPart(new THREE.CylinderGeometry(.11, .11, .01, 10).rotateX(HALF), 0xe6c391, { at: [x, y, -.455] })])])),
+  mailbox: f => czMerge([czBox(.09, .8, .09, 0x8a5f3f, 0, .4, 0), czPart(new THREE.CylinderGeometry(.16, .16, .42, f ? 8 : 14, 1, false, 0, Math.PI).rotateZ(HALF).rotateY(HALF), 0xe0604f, { at: [0, .9, 0] }), czBox(.31, .16, .41, 0xe0604f, 0, .85, 0), czBox(.03, .2, .05, 0xffd25a, .18, 1.02, .05), czBox(.2, .03, .02, 0xfff2e0, 0, .92, .21)]),
+  cabbage: f => czMerge([czPart(czBall(.42, f ? 1 : 2), (x, y, z, ny) => czMix(0x6b4a32, 0x8a6442, ny), { s: [1.1, .24, 1] }), ...[...Array(f ? 4 : 9)].map((_, i) => czPart(czBall(.17, f ? 0 : 1), czMix(0x5fa04a, 0xc3e07c, i / 9), { s: [1, .75, .4], at: [Math.cos(i * 2.4) * (.17 - i * .014), .2 + i * .008, Math.sin(i * 2.4) * (.17 - i * .014)], r: [-.5, HALF - i * 2.4, 0, "YXZ"] })), czPart(czBall(.13, f ? 0 : 2), 0xd3ea92, { at: [0, .23, 0] })]),
+  pumpkin: f => czMerge([czPart(czBall(.42, f ? 1 : 2), (x, y, z, ny) => czMix(0x6b4a32, 0x8a6442, ny), { s: [1.1, .24, 1] }), czPart(czBall(.27, f ? 1 : 3), (x, y, z) => czMix(0xf08a2c, 0xffb650, y * 2.2), { s: [1, .76, 1], at: [0, .28, 0], bump: f ? null : (x, y, z) => 1 - .09 * Math.pow(Math.abs(Math.sin(Math.atan2(z, x) * 4)), .4) + .05 }), czStem(.025, .045, .14, 0x5f8a3f, 5, { at: [0, .46, 0], r: [0, 0, .3] }), ...(f ? [] : [czBlade(.34, .13, .5, .9, .6, 0x4a8a40, 0x8fc65c, { at: [.1, .1, .2] }), czBlade(.34, .13, .5, .9, 3.6, 0x4a8a40, 0x8fc65c, { at: [-.1, .1, -.1] })])]),
+  wheat: f => { const L = []; for (let i = 0; i < (f ? 4 : 8); i++) { const a = i * 2.4, r = .05 + (i % 3) * .06, h = .62 + (i % 4) * .07; L.push(czBlade(h, .018, 1.5, .28, a, 0xb9a04a, 0xe8c25a, { r0: r, n: 2 })); L.push(czPart(new THREE.CapsuleGeometry(.036, .13, 1, 5), 0xf0cd6a, { at: [Math.cos(a) * (r + .08), h + .03, Math.sin(a) * (r + .08)], r: [Math.sin(a) * .25, 0, -Math.cos(a) * .25] })); } return czMerge(L); },
+});
+for (const n of ["birch", "maple", "cherry", "poplar", "palm"]) CZTREE.add(n);
+const CZSOFT = new Set(["bush", "dead", "fern", "reed", "wheat", "bedA", "bedB", "bedC"]), CZFLAT = new Set(["flag1", "flag2", "flag3", "lily", "pebble"]);   // 바람에 흔들리는 것 · 그림자를 만들지 않는 납작한 것
+const CZSMALL = new Set(["fern", "mush", "mushb", "reed", "lily", "pebble", "flag1", "flag2", "flag3", "cabbage", "pumpkin", "wheat", "pot", "mailbox", "post"]);   // 작아서 멀리서는 그리지 않는 것
 
 /* ----- 지형 ----- */
 class GB {
@@ -2958,6 +3020,7 @@ function loadMonsters() {
 }
 const MONFIX = {};   // 원본에서 거의 검게 저장된 피부색 바로잡기
 function mkMonG(k) {
+  if (COZY && CRIT[k]) return mkCritter(k);
   const root = THREE.SkeletonUtils.clone(MONM.src[k]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(MONM.sc[k]);
   const fix = MONFIX[k] || {}; root.traverse(o => { if (o.isMesh) { const src = o.material, col = src.map ? 0xffffff : fix[src.name] ?? (src.color ? src.color.getHex() : 0xffffff), m = toonPatch(TOON({ color: col, map: src.map || null, gradientMap: gradTex, ...(PBRL ? { roughness: .78 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });   // 텍스처 없는 모델은 원래 재질 색 유지
   const mixer = new THREE.AnimationMixer(root), acts = {}, act = n => acts[n] || (acts[n] = mixer.clipAction(MONM.map[k][n]));
@@ -3234,7 +3297,7 @@ function setEnv(kind) {
   } else {
     S3.background = new THREE.Color(0x07050f); S3.fog = FOGD; amb.color.setHex(dun && dun.demon ? 0xb07aa8 : 0x8a9ad0); amb.intensity = dun && dun.arena ? .85 : .52; hemi.intensity = .15; sun.intensity = .3; sun.color.setHex(0xaab0ff); if (COZY) { if (!(dun && dun.demon)) amb.color.setHex(0xc9c4dc); amb.intensity += .1; sun.color.setHex(0xe6dcf0); fill.intensity = .35; }
   }
-  WIN.emissiveIntensity = kind === "home" ? clamp(dk * 1.2, 0, 1) : clamp(dk * 1.6, 0, 1);
+  WIN.emissiveIntensity = kind === "home" ? clamp(dk * 1.2, 0, 1) : clamp(dk * 1.6, 0, 1); if (CZHM) { CZHM.bigGlass.emissiveIntensity = CZHM.glass.emissiveIntensity = WIN.emissiveIntensity * 1.25; CZHM.lamp.emissiveIntensity = .2 + WIN.emissiveIntensity * 1.6; }
   GKIND = kind; if (kind === "village" || kind === "wild") { GR.vig = .2 + dk * .12; GR.sat = 1.14 - dk * (COZY ? .4 : .14); GR.con = 1.06; } else if (kind === "home") { GR.vig = .28; GR.sat = 1.08; GR.con = 1.04; } else { GR.vig = .4; GR.sat = 1.02; GR.con = 1.1; }
 }
 function follow(tx, tz, mw, mh, D) {
@@ -3244,6 +3307,154 @@ function follow(tx, tz, mw, mh, D) {
   const cx = clamp(tx, hx, Math.max(hx, mw - hx)), cz = clamp(tz, hz, Math.max(hz, mh - hz));
   camT.x += (cx - camT.x) * k; camT.z += (cz - camT.z) * k;
 }
+/* ===== 마을 건물 모양 (2026-12-23 섬 다시 만들기) =====
+   기와를 줄줄이 얹은 휜 지붕, 나무 기둥, 돌 기단, 꽃 창틀. 조각을 한 덩어리로 합쳐서 집 하나가 그리기 두 번(몸통 · 창유리)이에요.
+   앞면은 +z(남쪽). 카메라와 주인공 사이에 끼면 비쳐 보여요. */
+let CZHM = null;
+const czHouseMats = () => CZHM ||= (() => { const w = () => toonPatch(TOON({ color: 0xa8dcf5, emissive: 0xffd070, emissiveIntensity: 0 })), V = () => toonPatch(TOON({ vertexColors: true, side: THREE.DoubleSide })); return { body: addFade(V(), 2.3), glass: addFade(w(), 2.3), big: addFade(V(), 5.6), bigGlass: addFade(w(), 5.6), lamp: toonPatch(TOON({ color: 0xfff0c4, emissive: 0xffd070, emissiveIntensity: .25 })) }; })();
+const czMeshOf = (L, m, k = 1) => { const o = new THREE.Mesh(czMerge(L, k), m); o.geometry.userData.shared = 0; o.castShadow = o.receiveShadow = true; return o; };
+const czPB = (w, h, d, c, x, y, z, o = {}) => czPart(new THREE.BoxGeometry(w, h, d), c, { at: [x, y, z], r: o.r });   // 모서리를 굴리지 않은 작은 조각
+function czRaw(P, C3, I) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(C3, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
+/* 지붕: 마루가 x 방향. 처마 끝이 살짝 들리고, 줄마다 물결 모양 기와. y = 0이 벽 위 */
+function czRoof({ w, d, h, over = .36, side = .3, col, wall, trim = 0x8a5f3f, rows = 6, gable = true, tw = .3 }) {
+  const L = [], D = d / 2 + over, Wd = w + side * 2, f = s => h * (.48 * s + .52 * s * s), y0 = f(over / D), N = Math.round(Wd / tw), pr = s => [D * (1 - s), f(s) - y0], base = new THREE.Color(col[0]), hi = new THREE.Color(col[1]);
+  for (const sg of [-1, 1]) for (let r = 0; r < rows; r++) {
+    const P = [], C3 = [], I = [], s0 = r / rows, s1 = Math.min(1, (r + 1.25) / rows), [za, ya] = pr(s0), [zb, yb] = pr(s1), l = Math.hypot(zb - za, yb - ya), nz = (yb - ya) / l, ny = (za - zb) / l, uz = (zb - za) / l, uy = (yb - ya) / l, M4 = 4;
+    for (let i = 0; i <= N * M4; i++) { const t = Math.min(N - 1, Math.floor(i / M4)), u = i / M4, b = Math.abs(Math.sin(Math.PI * (u + (r % 2) * .5))), x = -Wd / 2 + u * (Wd / N), k = crn(t + (r % 2 && i % M4 >= 2 ? 1 : 0), r + 3, sg + 5), c = base.clone().lerp(hi, .25 + k * .5 + b * .18), lift = .075 + b * .035, drop = b * .075;
+      for (const [q, e, m] of [[0, .0, .62], [0, 1, .9], [.5, 1, 1.06], [1, 1, 1]]) { const z = za + (zb - za) * q - (q === 0 ? uz * drop : 0), y = ya + (yb - ya) * q - (q === 0 ? uy * drop : 0), hh = q === 1 ? .02 : e * lift * (q === 0 ? 1 : .8); P.push(x, y + ny * hh, sg * (z + nz * hh)); C3.push(c.r * m, c.g * m, c.b * m); } }
+    for (let i = 0; i < N * M4; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j, b = a + 4; if (sg > 0) I.push(a, b, a + 1, b, b + 1, a + 1); else I.push(a, a + 1, b, b, a + 1, b + 1); }
+    L.push(czRaw(P, C3, I));
+  }
+  const n = 6; for (const sg of [-1, 1]) for (let i = 0; i < n; i++) { const [za, ya] = pr(i / n), [zb, yb] = pr((i + 1) / n), l = Math.hypot(zb - za, yb - ya), a = Math.atan2(yb - ya, za - zb); L.push(czPB(Wd - .06, .07, l + .03, 0x9a7450, 0, (ya + yb) / 2 - .045, sg * (za + zb) / 2, { r: [sg * a, 0, 0] })); for (const e of [-1, 1]) L.push(czPB(.1, .17, l + .05, trim, e * (Wd / 2 - .02), (ya + yb) / 2 + .015, sg * (za + zb) / 2, { r: [sg * a, 0, 0] })); }   // 서까래 판 · 박공 널
+  const top = f(1) - y0; for (let i = 0, m = Math.round(Wd / .34); i < m; i++) L.push(czPart(new THREE.CylinderGeometry(.1, .115, .36, 8, 1).rotateZ(HALF), czVar(col[0], i, .14), { at: [-Wd / 2 + (i + .5) * Wd / m, top + .06, 0] }));
+  if (gable) for (const e of [-1, 1]) { const P = [e * w / 2, 0, 0], C3 = [], I = [], m = 12, c = new THREE.Color(wall); C3.push(c.r, c.g, c.b); for (let i = 0; i <= m; i++) { const z = -d / 2 + d * i / m, s = 1 - Math.abs(z) / D; P.push(e * w / 2, Math.max(0, f(s) - y0 - .04), z); C3.push(c.r, c.g, c.b); } for (let i = 1; i <= m; i++) e > 0 ? I.push(0, i + 1, i) : I.push(0, i, i + 1); const g = czRaw(P, C3, I), N_ = g.attributes.normal; for (let i = 0; i < N_.count; i++) N_.setXYZ(i, e, 0, 0); L.push(g); }
+  return { L, top };
+}
+const czTurn = (L, a) => { for (const g of L) g.rotateY(a); return L; }, czMove = (L, x, y, z) => { for (const g of L) g.translate(x, y, z); return L; };
+const czArch = (w, h, d, c, x, y, z) => { const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, h - r * .8); s.absellipse(0, h - r * .8, r, r * .8, 0, Math.PI); s.lineTo(-r, 0); return czPart(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 8 }), c, { at: [x, y, z] }); };
+function czDoor(L, x, z, c, w = .86, h = 1.42) { L.push(czArch(w + .2, h + .12, .09, 0x6e4a32, x, 0, z - .02), czArch(w, h, .1, c, x, .02, z + .02)); for (const s of [-.17, .17]) L.push(czPB(.025, h * .82, .02, 0x5f4030, x + s * w / .86 * .86, h * .44, z + .125)); L.push(czPart(czBall(.045, 1), 0xf5d070, { at: [x + w * .3, h * .46, z + .16] }), czBox(w + .34, .1, .42, 0xc9bfae, x, .04, z + .24)); }
+function czWin(L, Gz, x, y, z, o = {}) {   // 창: 유리 + 창살 + 덧창 + 꽃 상자
+  const w = o.w || .56, h = o.h || .58, sh = o.sh; Gz.push(czPB(w, h, .06, 0xffffff, x, y, z + .02)); const fr = o.fr || 0xfaf1e0; for (const s of [-1, 1]) L.push(czPB(.08, h + .14, .1, fr, x + s * (w / 2 + .02), y, z + .03), czPB(w + .2, .08, .12, fr, x, y + s * (h / 2 + .03), z + .035)); L.push(czPB(.04, h, .08, fr, x, y, z + .03), czPB(w, .04, .08, fr, x, y + .04, z + .03));
+  if (sh) for (const s of [-1, 1]) { L.push(czBox(.2, h + .1, .05, sh, x + s * (w / 2 + .17), y, z + .03, { rr: .02 })); for (const k of [-.18, 0, .18]) L.push(czPB(.13, .025, .02, new THREE.Color(sh).multiplyScalar(.78), x + s * (w / 2 + .17), y + k, z + .062)); }
+  if (o.fl) { L.push(czBox(w + .26, .15, .2, 0xb07a48, x, y - h / 2 - .14, z + .12)); for (let i = 0; i < 7; i++) { const q = x - (w + .1) / 2 + i * (w + .1) / 6; L.push(czPart(czBall(.085, 1), czMix(0x4d8a3f, 0x8fc65c, crn(i, 4, 4)), { at: [q, y - h / 2 - .05, z + .13] }), czPart(czBall(.06, 1), o.fl[i % o.fl.length], { at: [q + .03, y - h / 2 + .02 + (i % 2) * .03, z + .17] })); } }
+}
+function czStones(L, w, d, x = 0, z = 0) { const put = (n, f) => { for (let i = 0; i < n; i++) L.push(czPart(czRBox(...f(i).s, .05), czVar(0xb5aa9b, i * 3 + n, .2), { at: f(i).a })); }, nx = Math.round(w / .42), nz = Math.round(d / .46); put(nx, i => ({ s: [w / nx * .97, .22 + crn(i, 3, 2) * .08, .16], a: [x - w / 2 + (i + .5) * w / nx, .11, z + d / 2] })); for (const e of [-1, 1]) put(nz, i => ({ s: [.16, .22 + crn(i, 5, 2) * .08, d / nz * .97], a: [x + e * w / 2, .11, z - d / 2 + (i + .5) * d / nz] })); }
+const czPlaster = c => (x, y) => czMix(new THREE.Color(c).multiplyScalar(.86).getHex(), c, czStep(.1, .9, y));
+function czFrame(L, w, d, h, c, y0 = 0) { for (const a of [-1, 1]) { for (const b of [-1, 1]) L.push(czBox(.17, h, .17, c, a * w / 2, y0 + h / 2, b * d / 2)); L.push(czBox(w + .1, .15, .15, c, 0, y0 + h - .04, a * d / 2), czBox(.15, .15, d + .1, c, a * w / 2, y0 + h - .04, 0)); } }
+function czChimney(L, x, z, y0, y1) { L.push(czBox(.44, y1 - y0, .44, 0xb0a498, x, (y0 + y1) / 2, z)); for (let i = 0; i < 6; i++) L.push(czBox(.16, .11, .05, czVar(0xc7bcae, i, .2), x + (i % 2 ? .1 : -.1), y1 - .2 - (i >> 1) * .2, z + .21, { rr: .02 })); L.push(czBox(.56, .1, .56, 0x8f8578, x, y1 + .02, z), czCyl(.12, .14, .22, 0xc97a55, x, y1 + .17, z)); }
+function czAwning(L, w, x, y, z, a, b, dep = .8) { const n = Math.round(w / .3), sw = w / n; for (let i = 0; i < n; i++) { const c = i % 2 ? a : b, X = x - w / 2 + (i + .5) * sw; for (let k = 0; k < 3; k++) L.push(czPB(sw * 1.01, .05, dep / 3 * 1.12, c, X, y - .1 * k - .07 * k * k, z + dep / 3 * (k + .5), { r: [.32 + k * .24, 0, 0] })); L.push(czPart(new THREE.CylinderGeometry(sw / 2, sw / 2, .05, 10, 1, false, 0, Math.PI).rotateZ(-HALF).rotateY(HALF), c, { at: [X, y - .55, z + dep * .98] })); } }
+const czDone = (L, Gz) => { const g = new THREE.Group(), m = czHouseMats(); g.add(czMeshOf(L, m.body)); if (Gz && Gz.length) g.add(czMeshOf(Gz, m.glass)); return g; };
+const COTT = { green: { wall: 0xfbf0d8, roof: [0x5b8f5a, 0x9cc67a], door: 0xc98a4e, sh: 0x6fa56a, fl: [0xffb53d, 0xfff2ee] }, yellow: { wall: 0xfdf3df, roof: [0xd58a35, 0xf6c25c], door: 0x5f8fb0, sh: 0x6f9cc0, fl: [0xf2607e, 0xfff2ee] } };
+function mkCottage(k) {
+  const o = COTT[k], L = [], Gz = [], w = 3.3, d = 2.3, h = 1.75; czStones(L, w + .1, d + .1); L.push(czPart(czRBox(w, h, d, .08), czPlaster(o.wall), { at: [0, h / 2, 0] })); czFrame(L, w, d, h, 0x9a6d47);
+  const R_ = czRoof({ w, d, h: 1.55, col: o.roof, wall: o.wall }); L.push(...czMove(R_.L, 0, h, 0)); czDoor(L, -.62, d / 2, o.door); czWin(L, Gz, .72, 1.02, d / 2, { sh: o.sh, fl: o.fl }); czWin(L, Gz, 0, h + .55, 0, { w: .01, h: .01 });
+  for (const e of [-1, 1]) { const W2 = [], G2 = []; czWin(W2, G2, 0, 1.0, w / 2, { sh: o.sh }); czTurn(W2, e * HALF); czTurn(G2, e * HALF); L.push(...W2); Gz.push(...G2); } czChimney(L, .95, -.35, h + .5, h + R_.top + .35);
+  L.push(czBox(.9, .08, .5, o.roof[0], -.62, 1.72, d / 2 + .28, { r: [.35, 0, 0] })); return czDone(L, Gz);
+}
+function mkShop2() {   // 다람쥐 상점: 앞박공에 도토리 간판, 줄무늬 차양
+  const L = [], Gz = [], w = 3.7, d = 2.6, h = 1.95, wall = 0xfff3dc; czStones(L, w + .1, d + .1); L.push(czPart(czRBox(w, h, d, .08), czPlaster(wall), { at: [0, h / 2, 0] })); czFrame(L, w, d, h, 0x9a6440);
+  const R_ = czRoof({ w: d, d: w, h: 1.9, col: [0xd9643e, 0xffa05c], wall, rows: 7 }); L.push(...czMove(czTurn(R_.L, HALF), 0, h, 0)); czDoor(L, 1.12, d / 2, 0x3f8f86);
+  czWin(L, Gz, -.52, 1.0, d / 2, { w: 1.5, h: .82 }); L.push(czPB(.05, .82, .09, 0xfaf1e0, -.9, 1.0, d / 2 + .03), czPB(.05, .82, .09, 0xfaf1e0, -.14, 1.0, d / 2 + .03), czBox(1.9, .12, .46, 0xb07a48, -.52, .5, d / 2 + .24)); for (let i = 0; i < 9; i++) L.push(czPart(czBall(.105, 1), [0xf0605a, 0xffb53d, 0x9ccf58][Math.floor(i / 3)], { at: [-1.28 + i * .19, .63 + (i % 3 === 1 ? .05 : 0), d / 2 + .26 + (i % 2) * .08] }));
+  czAwning(L, 2.5, -.5, 1.86, d / 2 + .02, 0xf2604e, 0xfff8ea); const z = d / 2 + .1, y = h + .72; L.push(czPart(new THREE.CylinderGeometry(.52, .52, .1, 22).rotateX(HALF), 0x8a5a34, { at: [0, y, z] }), czPart(new THREE.CylinderGeometry(.45, .45, .12, 22).rotateX(HALF), 0xfff3d6, { at: [0, y, z + .01] }), czPart(czBall(.2, 2), 0xd9994f, { s: [1, 1.2, .5], at: [0, y - .07, z + .08] }), czPart(new THREE.SphereGeometry(.225, 12, 6, 0, 6.284, 0, 1.5), 0x7d4f2e, { s: [1, .8, .6], at: [0, y + .05, z + .08] }), czStem(.025, .03, .1, 0x7d4f2e, 5, { at: [0, y + .2, z + .08] }));
+  czChimney(L, -1.15, -.5, h + .3, h + 1.75); L.push(czBox(1.0, .08, .5, 0xd9643e, 1.12, 1.74, d / 2 + .26, { r: [.35, 0, 0] })); return czDone(L, Gz);
+}
+function mkInn2() {   // 여관: 2층, 초승달 간판
+  const L = [], Gz = [], w = 3.7, d = 2.6, h1 = 1.75, h = 3.2, wall = 0xfdf0dc; czStones(L, w + .1, d + .1); L.push(czPart(czRBox(w, h1, d, .06), czPlaster(0xe9d2ae), { at: [0, h1 / 2, 0] }), czPart(czRBox(w + .24, h - h1 + .06, d + .24, .08), wall, { at: [0, (h + h1) / 2, 0] })); czFrame(L, w, d, h1, 0x7d5638); czFrame(L, w + .24, d + .24, h - h1, 0x7d5638, h1); for (const e of [-1, 1]) L.push(czPB(.11, 1.5, .08, 0x7d5638, e * 1.55, (h + h1) / 2, d / 2 + .13, { r: [0, 0, e * .32] })); L.push(czBox(w + .4, .16, d + .4, 0x7d5638, 0, h1, 0));
+  const R_ = czRoof({ w: w + .24, d: d + .24, h: 1.75, col: [0x3f7f9c, 0x7fc4d6], wall, rows: 7 }); L.push(...czMove(R_.L, 0, h, 0)); czDoor(L, 0, d / 2, 0x9a5f3a, .96, 1.46); for (const x of [-1.22, 1.22]) czWin(L, Gz, x, 1.0, d / 2, { w: .5, fr: 0x7d5638, fl: [0xf2607e, 0xfff2ee, 0xffc53d] }); for (const x of [-1.0, 0, 1.0]) czWin(L, Gz, x, 2.5, d / 2 + .12, { w: .46, h: .56, sh: 0x4f90a8 });
+  for (const e of [-1, 1]) { const W2 = [], G2 = []; czWin(W2, G2, .5, 2.5, w / 2 + .12, { sh: 0x4f90a8 }); czWin(W2, G2, -.5, 2.5, w / 2 + .12, { sh: 0x4f90a8 }); czWin(W2, G2, 0, 1.0, w / 2, {}); czTurn(W2, e * HALF); czTurn(G2, e * HALF); L.push(...W2); Gz.push(...G2); }
+  czChimney(L, 1.2, -.5, h + .4, h + R_.top + .4); L.push(czBox(1.3, .09, .62, 0x3f7f9c, 0, 1.78, d / 2 + .34, { r: [.3, 0, 0] }));
+  L.push(czPB(.08, .08, .8, 0x5a4636, 1.75, 1.95, d / 2 + .4), czPart(new THREE.CylinderGeometry(.34, .34, .08, 20).rotateZ(HALF), 0x35607a, { at: [1.75, 1.52, d / 2 + .55] })); for (const e of [-1, 1]) L.push(czPart(new THREE.TorusGeometry(.17, .055, 6, 14, 4.1).rotateZ(.9).rotateY(HALF), 0xffe08a, { at: [1.75 + e * .05, 1.52, d / 2 + .55] })); return czDone(L, Gz);
+}
+function mkForge2() {   // 대장간: 돌벽 화덕과 앞이 트인 작업장
+  const L = [], w = 3.7, d = 2.6, h = 1.95, wall = 0xc2b7a8; L.push(czPart(czRBox(1.9, h, d, .08), (x, y) => czMix(0x978d82, 0xc2b7a8, czStep(.1, 1.2, y)), { at: [-w / 2 + .95, h / 2, 0] }), czBox(w, h, .2, 0xa9886a, 0, h / 2, -d / 2 + .1)); czStones(L, 1.95, d + .06, -w / 2 + .95); for (let i = 0; i < 12; i++) L.push(czBox(.34, .2, .06, czVar(0xaaa094, i, .24), -w / 2 + .3 + (i % 4) * .42 + (i >> 2 & 1) * .14, .55 + (i >> 2) * .42, d / 2 + .01, { rr: .03 }));
+  for (const z of [d / 2 - .1, -d / 2 + .1]) L.push(czBox(.18, h, .18, 0x7d5638, w / 2 - .1, h / 2, z)); L.push(czBox(1.9, .17, .17, 0x7d5638, .9, h - .08, d / 2 - .1), czPB(.1, .8, .1, 0x7d5638, w / 2 - .4, h - .4, d / 2 - .1, { r: [0, 0, -.8] }));
+  const R_ = czRoof({ w, d, h: 1.5, col: [0x5f6680, 0x99a3bd], wall }); L.push(...czMove(R_.L, 0, h, 0)); L.push(czBox(.8, 2.1, .8, 0x958b80, -1.05, h + .85, -.2), czBox(.96, .14, .96, 0x7d746a, -1.05, h + 1.92, -.2));
+  L.push(czArch(1.0, 1.0, .12, 0x7d746a, -.95, .2, d / 2 - .02), czArch(.76, .8, .14, 0x2a1d1a, -.95, .26, d / 2)); L.push(czCyl(.26, .32, .42, 0x8a5f3f, .95, .21, d / 2 - .2, { n: 12 }), czBox(.68, .18, .28, 0x565d6a, .95, .54, d / 2 - .2), czPart(new THREE.ConeGeometry(.12, .3, 8).rotateZ(-HALF), 0x565d6a, { at: [1.42, .56, d / 2 - .2] }), czBox(.24, .12, .2, 0x565d6a, .95, .44, d / 2 - .2));
+  for (let i = 0; i < 4; i++) L.push(czPB(.04, .6, .04, 0x9a6d47, .3 + i * .32, 1.2, -d / 2 + .24), czPB(.2, .13, .05, 0x7a828f, .3 + i * .32, 1.5, -d / 2 + .26)); L.push(czBox(1.4, .09, .5, 0xb07a48, .85, .8, -d / 2 + .5), czPB(.08, .8, .08, 0x7d5638, .3, .4, -d / 2 + .62), czPB(.08, .8, .08, 0x7d5638, 1.4, .4, -d / 2 + .62));
+  const g = czDone(L), f = flame(g, -.95, .52, d / 2 + .1, 1.25); g.userData.flame = f; return g;
+}
+function mkFountain() {   // 광장 분수: 가운데 이동석 수정
+  const g = new THREE.Group(), L = [], pts = a => a.map(p => new THREE.Vector2(...p)); L.push(czPart(new THREE.LatheGeometry(pts([[1.62, 0], [1.66, .16], [1.52, .2], [1.5, .46], [1.62, .5], [1.62, .62], [1.3, .62], [1.3, .3], [0, .3]]), 28), (x, y, z) => czVar(y > .47 ? 0xf0e7d6 : 0xd3c8b6, Math.floor(Math.atan2(z, x) * 2.9 + (y > .47 ? .5 : 0)) + 20, .1)));
+  L.push(czPart(new THREE.LatheGeometry(pts([[.5, .28], [.44, .5], [.24, .62], [.2, 1.0], [.3, 1.1], [.74, 1.2], [.78, 1.3], [.66, 1.3], [.2, 1.18], [.16, 1.5], [.24, 1.56], [0, 1.58]]), 20), (x, y) => czMix(0xcfc4b2, 0xf3ebdc, y / 1.5)));
+  g.add(czMeshOf(L, czMat("rock"))); const disc = (r, y, d) => { const c = new THREE.CircleGeometry(r, 28).rotateX(-HALF), C3 = new Float32Array(c.attributes.position.count * 3).fill(0); for (let i = 0; i < c.attributes.position.count; i++) C3[i * 3] = i === 0 ? d : .13; c.setAttribute("color", new THREE.BufferAttribute(C3, 3)); const m = new THREE.Mesh(c, czWaterMat()); m.position.y = y; m.renderOrder = 2; g.add(m); }; disc(1.31, .5, .3); disc(.67, 1.27, .22);
+  const jm = new THREE.MeshBasicMaterial({ color: 0xe6f8ff, transparent: true, opacity: .62, depthWrite: false }); for (let i = 0; i < 6; i++) { const a = i * 1.047, c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(.72, 1.27, 0), new THREE.Vector3(.98, 1.3, 0), new THREE.Vector3(1.06, .5, 0)), m = new THREE.Mesh(new THREE.TubeGeometry(c, 8, .035, 5), jm); m.rotation.y = a; g.add(m); }
+  const cr = new THREE.Mesh(geo("fcry", () => new THREE.OctahedronGeometry(.27)), HDR(0x7fe8ff, 1.35)); cr.scale.y = 1.4; cr.position.y = 2.06; g.add(cr); g.userData.spin = cr; return g;
+}
+function mkPlaza() {   // 광장 바닥: 둥글게 깐 돌. 가운데로 갈수록 촘촘해요
+  const P = [], C3 = [], I = [], cols = [0xe6dcc8, 0xd8ccb5, 0xeee5d3, 0xcfc3ad], acc = [0xe9b48c, 0xe3a67c], c = new THREE.Color(); let r = 1.72, k = 0;
+  const slab = (r0, r1, a0, a1, col) => { const g = .028, y = .035 + crn(k, 1, 7) * .02, n = Math.max(2, Math.ceil((a1 - a0) * r1 / .4)), b = P.length / 3; for (let i = 0; i <= n; i++) { for (const [q, h, m] of [[r0 + g, -.05, .7], [r0 + g + .035, y, 1], [r1 - g - .035, y, 1], [r1 - g, -.05, .7]]) { const gg = (g + (h > 0 ? .035 : 0)) / q, t = a0 + gg + (a1 - a0 - gg * 2) * i / n; P.push(Math.cos(t) * q, h, Math.sin(t) * q); C3.push(col.r * m, col.g * m, col.b * m); } } for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = b + i * 4 + j, d = a + 4; I.push(a, d, a + 1, d, d + 1, a + 1); } for (const e of [0, n]) { const a = b + e * 4; const s = P.length / 3; for (const [o, h] of [[1, 0], [2, 0]]) { const px = P[(a + o) * 3], pz = P[(a + o) * 3 + 2], l = Math.hypot(px, pz), an = Math.atan2(pz, px) + (e ? .035 : -.035) / l; P.push(Math.cos(an) * l, -.05, Math.sin(an) * l); C3.push(col.r * .7, col.g * .7, col.b * .7); } if (e) I.push(a + 1, s, a + 2, a + 2, s, s + 1); else I.push(a + 1, a + 2, s, a + 2, s + 1, s); } k++; };
+  const W_ = [.62, .66, .3, .72, .74, .76, .3, .8]; W_.forEach((w, j) => { const thin = w < .4, L = thin ? .5 : .62 + r * .055, n = Math.round(6.283 * r / L), off = crn(j, 3, 3); for (let i = 0; i < n; i++) { const a = (i + off) / n * 6.283; c.setHex(thin ? acc[i % 2] : cols[Math.floor(crn(i, j, 2) * 4)]).multiplyScalar(.95 + crn(i, j, 5) * .08); slab(r, r + w, a, a + 6.283 / n, c); } r += w; });
+  const m = new THREE.Mesh(czRaw(P, C3, I), czMat("rock")); m.receiveShadow = true; const g = new THREE.Group(); g.add(m); return g;
+}
+function mkBridge() {   // 개울을 건너는 아치 다리: 길이 5.6(남북), 너비 3
+  const L = [], n = 15, len = 5.6, at = t => .06 + Math.sin(t * Math.PI) * .34; for (let i = 0; i < n; i++) { const t = (i + .5) / n, a = Math.cos(t * Math.PI) * Math.PI * .34 / len; L.push(czPart(czRBox(2.9 + (crn(i, 2, 2) - .5) * .14, .1, len / n * .9, .03), czVar(i % 3 ? 0xc3905c : 0xb68452, i, .14), { at: [0, at(t) - .05, -len / 2 + t * len], r: [-a, 0, 0] })); }
+  for (const e of [-1, 1]) { for (let i = 0; i <= 4; i++) { const t = i / 4, z = -len / 2 + t * len; L.push(czBox(.17, .86, .17, 0x8f6440, e * 1.42, at(t) + .3, z), czPart(czBall(.12, 1), 0xb9834f, { at: [e * 1.42, at(t) + .78, z] })); if (i < 4) { const y0 = at(t), y1 = at(t + .25), a = Math.atan2(y1 - y0, len / 4); for (const k of [.28, .56]) L.push(czBox(.08, .1, len / 4, 0xb07d4e, e * 1.42, (y0 + y1) / 2 + k, z + len / 8, { r: [-a, 0, 0] })); } } L.push(czBox(.2, .22, len, 0x7a5236, e * 1.15, -.02, 0)); }
+  return czDone(L);
+}
+function mkDock() { const L = []; for (let i = 0; i < 9; i++) L.push(czPart(czRBox(.38, .09, 2 + (crn(i, 3, 2) - .5) * .14, .03), czVar(0xc3905c, i, .16), { at: [-1.6 + i * .42, .0, 0] })); for (const [x, z] of [[-.2, -1], [-.2, 1], [1.7, -1], [1.7, 1]]) L.push(czCyl(.1, .11, 1.5, 0x8f6440, x, -.4, z, { n: 8 }), czCyl(.12, .12, .05, 0xd9b98a, x, .36, z, { n: 8 })); return czDone(L); }
+function mkBench2() { const L = []; for (const x of [-.62, .62]) L.push(czBox(.13, .42, .46, 0x7d5638, x, .21, 0), czBox(.1, .6, .1, 0x7d5638, x, .68, -.22, { r: [-.14, 0, 0] })); for (const z of [-.13, .02, .17]) L.push(czBox(1.62, .07, .13, 0xc3905c, 0, .45, z)); for (const y of [.68, .86]) L.push(czBox(1.62, .12, .06, 0xc3905c, 0, y, -.24 - (y - .68) * .14)); return czDone(L); }
+function mkGiant(flip) {   // 숲의 문지기 나무: 굵은 뿌리, 이끼, 옹이 얼굴 같은 구멍
+  const L = [], s = flip ? -1 : 1, bark = (x, y, z, ny) => czMix(0x5f422e, 0x91694a, .5 + .5 * Math.sin(Math.atan2(z, x) * 9 + y * 1.5)).lerp(new THREE.Color(0x86a04c), czStep(.35, .9, ny) * .8 + czStep(.9, .2, y) * .25); L.push(czPart(new THREE.LatheGeometry([[1.0, 0], [.72, .35], [.58, .9], [.52, 1.7], [.5, 2.5], [.62, 3.3], [.3, 3.9]].map(p => new THREE.Vector2(...p)), 18), bark, { bump: (x, y, z) => 1 + .06 * Math.sin(Math.atan2(z, x) * 5 + y) }));
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + .3; L.push(czPart(new THREE.ConeGeometry(.26, 1.3, 7), bark, { at: [Math.cos(a) * .92, .16, Math.sin(a) * .92], r: [HALF - .22, HALF - a, 0, "YXZ"] })); } for (const [r, x, y, z, h] of [[.9, .5, 2.4, .1, 1.5], [-.95, -.45, 2.6, -.1, 1.4]]) L.push(czStem(.12, .26, h, 0x7a563c, 8, { at: [x * .3, y, z], r: [0, 0, -r] }));
+  L.push(...czCrown([[0, 4.7, 0, 1.5, .85], [1.35, 4.1, .3, 1.05, .85], [-1.3, 4.2, .1, 1.1, .85], [.15, 3.95, 1.25, 1.0, .85], [-.1, 4.1, -1.2, 1.05, .85], [.9, 5.3, -.3, .95, .85], [-.8, 5.35, .4, 1.0, .85], [1.0, 3.6, 1.1, .62, .8], [-1.1, 3.6, .95, .6, .8]].map(p => [p[0] * s, ...p.slice(1)]), 0x3f7f42, 0xb5d862, 3.2, 6.1, 0, .07));
+  L.push(czPart(czBall(.22, 2), 0x2f2018, { s: [.8, 1.15, .3], at: [0, 1.35, .54] })); for (let i = 0; i < 6; i++) L.push(czPart(new THREE.CylinderGeometry(.17 - i * .012, .13, .06, 10, 1), czMix(0xd98a4a, 0xf7d9a4, i / 6), { at: [Math.cos(1.0 + i * .2) * .56, .7 + i * .22, Math.sin(1.0 + i * .2) * .56] })); return czDone(L);
+}
+function mkArch() {   // 숲 어귀의 넝쿨 아치와 나무 간판
+  const L = []; for (const e of [-1, 1]) L.push(czCyl(.15, .2, 3.0, 0x7d5638, e * 2.35, 1.5, 0, { n: 9, r: [0, 0, e * -.03] }), czPart(czBall(.34, 2), (x, y, z, ny) => czMix(0x7f766c, 0xaab07e, ny), { s: [1.2, .6, 1.1], at: [e * 2.35, .1, 0] })); const n = 11; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = Math.PI * t, x = Math.cos(a) * 2.35, y = 2.9 + Math.sin(a) * .85; if (i < n - 1) { const b = Math.PI * (t + 1 / (n - 1)), x2 = Math.cos(b) * 2.35, y2 = 2.9 + Math.sin(b) * .85, l = Math.hypot(x2 - x, y2 - y); L.push(czPart(new THREE.CylinderGeometry(.12, .12, l * 1.1, 8, 1), 0x7d5638, { at: [(x + x2) / 2, (y + y2) / 2, 0], r: [0, 0, Math.atan2(y2 - y, x2 - x) - HALF] })); } for (let k = 0; k < 3; k++) L.push(czPart(czBall(.2 + crn(i, k, 3) * .1, 1), czMix(0x4d8a3f, 0xa3ca58, crn(i, k, 4)), { at: [x + (crn(i, k, 5) - .5) * .4, y + .1 + (crn(i, k, 6) - .5) * .25, (crn(i, k, 7) - .5) * .4] })); if (i % 2) L.push(czPart(czBall(.085, 1), [0xffffff, 0xffb3c6][i % 4 === 1 ? 0 : 1], { at: [x, y + .12, .28] })); }
+  L.push(czBox(2.3, .56, .13, 0xb98654, 0, 2.86, .06), czBox(2.44, .09, .17, 0x7d5638, 0, 3.15, .06), czBox(2.44, .09, .17, 0x7d5638, 0, 2.57, .06)); for (const x of [-.95, .95]) L.push(czCyl(.02, .02, .5, 0xd9c49a, x, 3.38, .06, { n: 5 })); for (const [x, c] of [[-.7, 0x4f8a45], [-.32, 0x6da84f], [.06, 0x4f8a45]]) L.push(czPart(new THREE.ConeGeometry(.17, .34, 5), c, { at: [x, 2.88, .15] })); L.push(czPart(new THREE.ConeGeometry(.14, .3, 3).rotateZ(HALF), 0xfff3d6, { at: [.62, 2.86, .15] })); return czDone(L);
+}
+function mkSign(dir) {   // 갈림길 이정표
+  const L = [czCyl(.075, .095, 1.55, 0x7d5638, 0, .77, 0, { n: 8 }), czPart(czBall(.24, 2), (x, y, z, ny) => czMix(0x8f867a, 0xb4ba84, ny), { s: [1.2, .5, 1.1], at: [0, .06, 0] })], s = new THREE.Shape([[-.52, -.17], [.36, -.17], [.62, 0], [.36, .17], [-.52, .17]].map(p => new THREE.Vector2(...p))), b = czPart(new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .02, bevelThickness: .02, bevelSegments: 1 }), 0xd2a36c, { at: [0, 0, -.035] }), k = czPart(new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).scale(.8, .55, 1), 0xf3dcae, { at: [-.02, 0, .06] });
+  const P = [b, k], back = czPart(new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }).scale(.8, .55, 1), 0xf3dcae, { at: [-.02, 0, -.08] }); P.push(back); if (dir === 3) for (const g of P) g.rotateZ(Math.PI); else for (const g of P) g.rotateZ(dir === 1 ? 0 : .1); const yaw = dir === 0 ? .62 : dir === 2 ? -.62 : 0;   // 북쪽·남쪽 길은 판을 비스듬히 돌려서 가리켜요
+  czMove(P, .06, 1.28, .07); return czDone([...L, ...czTurn(P, yaw)]);
+}
+function mkLamp2() {   // 가로등: 휜 가지 끝에 매단 등
+  const g = new THREE.Group(), L = [czCyl(.17, .23, .2, 0xb5aa9b, 0, .1, 0, { n: 8 }), czCyl(.055, .08, 2.1, 0x5f4a3c, 0, 1.15, 0, { n: 8 }), czPart(czBall(.075, 1), 0x5f4a3c, { at: [0, 2.22, 0] })], c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 2.0, 0), new THREE.Vector3(.1, 2.34, 0), new THREE.Vector3(.4, 2.2, 0));
+  L.push(czPart(new THREE.TubeGeometry(c, 7, .032, 6), 0x5f4a3c), czCyl(.012, .012, .1, 0x5f4a3c, .4, 2.15, 0, { n: 4 }), czPart(new THREE.ConeGeometry(.2, .15, 6), 0x5f4a3c, { at: [.4, 2.05, 0] }), czCyl(.13, .11, .035, 0x5f4a3c, .4, 1.72, 0, { n: 6 })); for (let i = 0; i < 6; i++) { const a = i * 1.047; L.push(czPB(.018, .26, .018, 0x5f4a3c, .4 + Math.cos(a) * .125, 1.86, Math.sin(a) * .125)); }
+  g.add(czMeshOf(L, czHouseMats().body)); g.add(czMeshOf([czCyl(.105, .09, .25, 0xffffff, .4, 1.86, 0, { n: 6 })], czHouseMats().lamp)); return g;
+}
+function mkHomeShell() {   // 내 집 바깥: 안쪽 방(12×6칸)에 맞춘 큰 집. sh = 늘 보이는 벽, roof = 안에 들어가면 걷히는 지붕과 앞벽
+  const w = RW + .5, d = RH - 2 + .5, h = 2.42, wall = 0xfff1dc, wood = 0x94643f, B_ = [], F = [], Gz = [], G2 = [], zf = d / 2;
+  B_.push(czPart(czRBox(w, h, .22, .04), czPlaster(wall), { at: [0, h / 2, -zf] })); for (const e of [-1, 1]) B_.push(czPart(czRBox(.22, h, d, .04), czPlaster(wall), { at: [e * w / 2, h / 2, 0] }));
+  for (const e of [-1, 1]) { for (const z of [-1.5, 1.4]) { const L = [], g = []; czWin(L, g, z, 1.35, w / 2 + .1, { w: .7, h: .72, sh: 0x6fa8a0 }); czTurn(L, e * HALF); czTurn(g, e * HALF); B_.push(...L); Gz.push(...g); } B_.push(czBox(.2, h, .2, wood, e * w / 2, h / 2, -zf)); }
+  { const L = []; czStones(L, w + .1, d + .1); B_.push(...L.filter(g => { g.computeBoundingBox(); const b = g.boundingBox; return !(b.max.z > zf - .1 && b.min.x < 1.1 && b.max.x > -1.1); })); }
+  for (const e of [-1, 1]) { F.push(czPart(czRBox(w / 2 - 1, h, .22, .04), czPlaster(wall), { at: [e * (w / 4 + .5), h / 2, zf] }), czBox(.2, h, .2, wood, e * w / 2, h / 2, zf), czBox(.2, h, .26, wood, e * 1.08, h / 2, zf), czBox(.15, h, .1, wood, e * 3.7, h / 2, zf + .12)); for (const x of [2.35, 5.0]) czWin(F, G2, e * x, 1.32, zf + .12, { w: .74, h: .76, sh: 0x6fa8a0, fl: [0xf2607e, 0xfff2ee, 0xffc53d] }); }
+  F.push(czBox(2.2, h - 1.85, .22, wall, 0, 1.85 + (h - 1.85) / 2, zf), czBox(2.4, .18, .3, wood, 0, 1.88, zf + .02), czBox(w + .1, .17, .28, wood, 0, h - .06, zf));
+  const col = [0xc7564a, 0xf39a78], R_ = czRoof({ w, d, h: 2.35, over: .5, side: .4, col, wall, rows: 9, tw: .34 }); F.push(...czMove(R_.L, 0, h, 0));
+  const P_ = czRoof({ w: 2.6, d: 2.9, h: 1.7, over: .3, side: .3, col, wall, rows: 6 }); F.push(...czMove(czTurn(P_.L, HALF), 0, h - .02, zf + .1)); for (const e of [-1, 1]) F.push(czBox(.17, h, .17, wood, e * 1.35, h / 2, zf + 1.3), czBox(.3, .16, .3, 0xb5aa9b, e * 1.35, .08, zf + 1.3)); F.push(czBox(2.9, .15, .16, wood, 0, h - .05, zf + 1.3));
+  { const z = zf + 1.44, y = h + .56, s = new THREE.Shape(); s.moveTo(0, -.24); s.bezierCurveTo(-.5, .06, -.28, .36, 0, .12); s.bezierCurveTo(.28, .36, .5, .06, 0, -.24); F.push(czPart(new THREE.CylinderGeometry(.42, .42, .08, 22).rotateX(HALF), 0xfff3d6, { at: [0, y, z] }), czPart(new THREE.ExtrudeGeometry(s, { depth: .06, bevelEnabled: false }), 0xf2607e, { at: [0, y - .04, z + .04] })); }
+  czChimney(F, 3.7, -1.1, h + .6, h + R_.top + .3); const mk = (L, m) => { const o = czMeshOf(L, m); o.position.set(RW / 2, 0, 2 + (RH - 2) / 2); return o; }, m = czHouseMats(), sh = new THREE.Group(), roof = new THREE.Group();
+  sh.add(mk(B_, m.big), mk(Gz, m.bigGlass)); roof.add(mk(F, m.big), mk(G2, m.bigGlass)); return { sh, roof };
+}
+function mkCave2() {   // 바위 언덕에 난 동굴: 나무 버팀목과 등
+  const L = [], g = new THREE.Group(), st = (r, q, x, y, z, k = [1, 1, 1]) => { const p = czStone(r, 3, q, [0, 0, 0], 0x8b8480, 0xa9b27c); p.scale(...k); p.translate(x, y, z); L.push(p); };
+  st(1.5, 1.2, 0, .95, -.75, [1.1, 1.15, .85]); st(.95, 3.1, -1.45, .5, -.2, [1, 1.15, 1]); st(.95, 5.3, 1.45, .5, -.25, [1, 1.05, 1]); st(.62, 2.2, -.7, 2.05, -.2); st(.6, 6.1, .75, 1.95, -.25); st(.42, 4.4, -1.7, .2, .75); st(.36, 7.7, 1.75, .18, .7);
+  L.push(czArch(1.3, 1.62, .1, 0x1b1420, 0, 0, .62)); for (const e of [-1, 1]) L.push(czBox(.2, 1.65, .22, 0x8f6440, e * .74, .82, .74, { r: [0, 0, e * -.04] })); L.push(czBox(1.95, .22, .26, 0xa9764a, 0, 1.68, .76), czBox(.6, .3, .06, 0xd2a36c, 0, 1.98, .82)); L.push(czCyl(.05, .05, .1, 0x5f4a3c, .74, 1.45, .9), czBox(.16, .22, .16, 0xffd98a, .74, 1.28, .92));
+  g.add(czMeshOf(L, czHouseMats().body)); return g;
+}
+function mkRuin2() {   // 잊혀진 유적: 깨진 돌바닥, 이끼 낀 기둥 고리, 멀리서도 보이는 큰 아치 셋
+  const L = [], g = new THREE.Group(), stone = q => (x, y, z, ny) => czMix(0xb3aa9c, 0xdcd3c0, .5 + .4 * Math.sin(y * 3 + q)).lerp(new THREE.Color(0x8fa65a), czStep(.55, .95, ny) * .7 + czStep(.7, 0, y) * .35);
+  for (const [r, n] of [[1.7, 9], [3.0, 14], [4.3, 19]]) for (let i = 0; i < n; i++) { if (crn(i, n, 3) < .2) continue; const a = (i + crn(n, i, 4) * .3) / n * 6.283, s = 1.02 - crn(i, n, 5) * .3; L.push(czPart(czRBox(s, .12, s * .85, .05), czVar(crn(i, n, 6) < .3 ? 0xb9c08f : 0xd6cdb9, i, .14), { at: [Math.cos(a) * r, .0 + crn(i, n, 7) * .03, Math.sin(a) * r], r: [0, -a + crn(i, n, 8) * .2, 0] })); }
+  const col = (x, z, h, q) => { L.push(czPart(czRBox(1.0, .3, 1.0, .07), stone(q), { at: [x, .13, z] })); let y = .28; for (let k = 0; y < h; k++) { const k0 = Math.min(.62, h - y + .1); L.push(czPart(new THREE.CylinderGeometry(.34, .36, k0 * .97, 12, 1), stone(q + k), { at: [x + (crn(k, q, 2) - .5) * .05, y + k0 / 2, z + (crn(k, q, 3) - .5) * .05], r: [0, k, 0] })); y += k0; } return y; };
+  for (let i = 0; i < 12; i++) { const a = i * .5236 + .26, x = Math.cos(a) * 7.8, z = Math.sin(a) * 7.8; if (i === 1 || i === 2) continue; const h = [2.6, 0, 0, 1.1, 2.4, .7, 3.4, 3.4, 1.6, 3.4, 3.4, 1.0][i], y = col(x, z, h, i); if (h > 2) L.push(czPart(czRBox(.95, .22, .95, .06), stone(i), { at: [x, y + .1, z] })); }
+  for (const [i, j] of [[6, 7], [9, 10]]) { const p = k => [Math.cos(k * .5236 + .26) * 7.8, Math.sin(k * .5236 + .26) * 7.8], [ax, az] = p(i), [bx, bz] = p(j), l = Math.hypot(bx - ax, bz - az), ro = Math.atan2(-(bz - az), bx - ax), n = 11; for (let k = 0; k < n; k++) { const t = Math.PI * (k + .5) / n; L.push(czPart(czRBox(.62, .5, .74, .07), stone(k), { r: [0, ro, Math.PI - t + HALF, "YXZ"], at: [(ax + bx) / 2 - Math.cos(ro) * Math.cos(t) * l / 2, 3.68 + Math.sin(t) * 1.75, (az + bz) / 2 + Math.sin(ro) * Math.cos(t) * l / 2] })); } }
+  for (const [x, z, r] of [[-3.6, 5.6, .5], [5.3, 4.6, 1.7], [-6.2, 2.2, 2.6]]) L.push(czPart(new THREE.CylinderGeometry(.34, .36, 1.5, 12, 1).rotateZ(HALF), stone(r), { at: [x, .28, z], r: [0, r, 0] })); g.add(czMeshOf(L, czMat("rock"))); return g;
+}
+/* 마을 동물: 다른 주민과 같은 둥근 화풍 */
+const CRIT = { "p/dog": { c: 0xd79a5c, b: 0xfff0dc, ear: "flop" }, "p/cat": { c: 0x8f8a9c, b: 0xf6f1f4, ear: "point" }, "p/chick": { c: 0xffd75a, b: 0xffe88f, ear: "" } };
+function mkCritter(k) {
+  const o = CRIT[k], g = new THREE.Group(), body = new THREE.Group(), L = [], bird = k === "p/chick", m = czMat("rock"), fur = (x, y, z, ny) => czMix(o.b, o.c, czStep(-.75, .1, ny)); g.add(body); const mk = (P, p) => { const q = czMeshOf(P, m); p.add(q); return q; };
+  if (bird) { L.push(czPart(czBall(.24, 3), fur, { s: [1, .95, 1.05], at: [0, .32, 0] }), czPart(czBall(.17, 3), o.c, { at: [0, .6, .06] }), czPart(new THREE.ConeGeometry(.05, .1, 6).rotateX(HALF), 0xf28a3c, { at: [0, .58, .25] })); for (const s of [-1, 1]) L.push(czPart(czBall(.11, 2), 0xf5c23e, { s: [.4, .8, 1.1], at: [s * .23, .34, -.02] })); }
+  else {
+    L.push(czPart(czBall(.24, 3), fur, { s: [.92, .88, 1.35], at: [0, .38, -.06] }), czPart(czBall(.235, 3), fur, { s: [1.08, .95, .95], at: [0, .66, .26] }), czPart(czBall(.1, 2), o.b, { s: [1.15, .75, .8], at: [0, .59, .46] }), czPart(czBall(.034, 1), 0x4a3438, { s: [1.3, .9, .8], at: [0, .635, .535] }));
+    for (const s of [-1, 1]) L.push(o.ear === "flop" ? czPart(czBall(.1, 2), new THREE.Color(o.c).multiplyScalar(.72), { s: [.55, 1.35, .8], at: [s * .25, .68, .22], r: [0, 0, s * .3] }) : czPart(new THREE.ConeGeometry(.085, .17, 5), o.c, { at: [s * .14, .92, .24], r: [0, 0, s * -.22] }));
+    L.push(o.ear === "flop" ? czPart(new THREE.CapsuleGeometry(.05, .16, 3, 8), o.c, { at: [0, .56, -.42], r: [-.6, 0, 0] }) : czPart(new THREE.CapsuleGeometry(.036, .36, 3, 8), o.c, { at: [0, .62, -.42], r: [-.25, 0, 0] })); if (o.ear === "flop") L.push(czPart(new THREE.TorusGeometry(.17, .03, 6, 18).rotateX(HALF), 0xe8584a, { at: [0, .5, .16], r: [.5, 0, 0] }));
+  }
+  for (const s of [-1, 1]) L.push(czPart(czBall(.034, 2), 0x2e2228, { s: [.9, 1.2, .5], at: bird ? [s * .08, .63, .21] : [s * .1, .69, .465] }), czPart(czBall(.03, 1), 0xf7a59a, { s: [1.2, .7, .4], at: bird ? [s * .12, .57, .185] : [s * .165, .62, .43] })); mk(L, body);
+  const legs = (bird ? [[-.08, 0], [.08, 0]] : [[-.12, .14], [.12, .14], [.12, -.24], [-.12, -.24]]).map(([x, z]) => { const p = new THREE.Group(); p.position.set(x, bird ? .13 : .22, z); mk([bird ? czCyl(.02, .02, .13, 0xf28a3c, 0, -.06, 0, { n: 5 }) : czPart(new THREE.CapsuleGeometry(.062, .1, 3, 8), (a, y) => czMix(o.b, o.c, (y + .15) * 7), { at: [0, -.1, 0] })], p); body.add(p); return p; });
+  return { g, body, legs, la: new THREE.Group(), ra: new THREE.Group(), h: bird ? .8 : 1, seed: Math.random() * 10 };
+}
+
 /* ----- 날씨: 맑음 / 비 / 폭풍(번개·천둥) / 안개 / 눈 ----- */
 const WX = { type: "clear", eff: "clear", t: 25, rain: 0, snow: 0, fog: 0, storm: 0, cloud: 0, flash: 0, bolt: 6, thunder: [] };
 const WXFOG = new THREE.Fog(0xaab4bc, 40, 90), WXI = { clear: "", rain: "🌧️", storm: "⛈️", fog: "🌫️", snow: "❄️" };
@@ -3433,17 +3644,9 @@ function czSkyTick(dk) {   // wxApply 다음에: S3.background는 이미 날씨�
 
 /* ----- 마을 ----- */
 let VBUILT = false;
-function buildVillage() {
-  VBUILT = true; const g = G.village;
-  g.add(G.vterr = terrainGroup(W, H, (x, y) => terrain[y] && terrain[y][x], "village"));
-  const put = (m, r, ox = 0) => { m.position.set(r.x + r.w / 2 + ox, 0, r.y + r.h / 2 + .1); g.add(m); return m; };
-  put(mkHouse(), HOUSE); put(mkShop(), SHOP); put(mkCave(), CAVE); put(mkGate(), WILDG, .0); if (FEAT.arena) put(mkArena(), ARENA);
-  G.gateX = WILDG.x + WILDG.w / 2; G.gateZ = WILDG.y + WILDG.h / 2 + .1;
-}
+function buildVillage() { VBUILT = true; }   // 땅과 건물은 섬 지도(20-world-chunks.js)가 그려요. 여기는 과일나무·꽃·동물·곤충만
 function drawVillageEnts(act) {
   const g = G, P = player, night = darkness() > .25;
-  g.vterr.userData.water.position.y = Math.sin(vtime * 1.6) * .02;
-  flames.forEach((f, i) => { f.scale.setScalar(1.2 + Math.sin(vtime * 12 + i * 2) * .15); });
   for (const t of trees) {
     const e = ent(t, mkTreeBody, g.vdyn), st = t.age < 20 ? 0 : t.age < 60 ? 1 : 2, key = st + t.kind;
     if (e.key !== key) { g.vdyn.remove(e.g); LIVE.delete(e); ENT.delete(t); const n = ent(t, mkTreeBody, g.vdyn); n.key = key; n.g.position.set(t.x + .5, 0, t.y + .5); continue; }
@@ -3479,9 +3682,7 @@ function drawVillage() {
     const be = ent(fishing, () => ({ g: mkBobber() }), g.vdyn); be.g.position.set(fishing.tx + .5, -.05 + (fishing.state === "bite" ? Math.abs(Math.sin(vtime * 20)) * .2 : Math.sin(vtime * 3) * .03), fishing.ty + .7);
     labelT(fishing.state === "bite" ? "❗" : "…", P.x / T, pz, 2.4, fishing.state === "bite" ? "#ff6a6a" : "#ffffff");
   }
-  if (night) { for (const wx of [-.9, .9]) light(HOUSE.x + HOUSE.w / 2 + wx, HOUSE.y + HOUSE.h / 2 + 1.1, 4.5, 0xffd870, .8, 1.3); light(SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h / 2 + 1.2, 5, 0xffd870, 1, 1.4); light(G.gateX - .75, G.gateZ, 4, 0xffa534, 2, 1.3); light(G.gateX + .75, G.gateZ, 4, 0xffa534, 2, 1.3); }
   PL0.x = P.x / T; PL0.z = pz; PL0.r = night ? 6 : 3; PL0.i = night ? 1.5 : .0; PL0.h = 1.8; PL0.c = 0xffd9a0;
-  labelT("내 집", HOUSE.x + HOUSE.w / 2, HOUSE.y + HOUSE.h + .3, .3); labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); if (FEAT.arena) labelT("서바이벌 아레나", ARENA.x + 1.5, ARENA.y + ARENA.h + .3, .3);
   if (started && !modal) { const { tx, ty } = target(); cursorAt(tx, ty, terrain[ty] && terrain[ty][tx] === "w" ? -.1 : .03); } else G.cursor.visible = false;
   follow(P.x / T, pz, W, H, D); finish(D); overlay(WORLD && WORLD.vreg && MOBUI() ? drawMiniWorld : null);
 }
@@ -3499,6 +3700,7 @@ function buildHome() {
   for (const x of [0, RW]) { wl.quad([x, 0, 2], [x, H2, 2], [x, H2, RH], [x, 0, RH], wc, [x ? -1 : 1, 0, 0]); wl.quad([x, 0, 2], [x, .9, 2], [x, .9, RH], [x, 0, RH], wd, [x ? -1 : 1, 0, 0]); }
   g.add(wl.build(VMAT())); B(g, RW + .4, .15, .15, dark, RW / 2, H2 + .07, 2); B(g, .15, .15, RH - 2, dark, 0, H2 + .07, 2 + (RH - 2) / 2); B(g, .15, .15, RH - 2, dark, RW, H2 + .07, 2 + (RH - 2) / 2);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), TOON({ color: 0x2a1c14, gradientMap: gradTex })); out.rotation.x = -HALF; out.position.set(RW / 2, -.01, RH / 2); g.add(out); G.homeOut = out;
+  if (COZY) { const q = mkHomeShell(); q.sh.add(q.roof); g.add(q.sh); G.homeRoof = q.roof; G.homeShell = q.sh; return; }
   const sh = new THREE.Group(), roof = new THREE.Group(), wcol = 0xf3e3c0, tcol = 0x8a5a34;   // 바깥에서 보이는 집 외벽 · 지붕 (안에 들어가면 지붕과 앞벽이 사라짐)
   B(sh, RW + .44, H2, .2, wcol, RW / 2, H2 / 2, 1.88); for (const x of [-.12, RW + .12]) B(sh, .2, H2, RH - 2 + .24, wcol, x, H2 / 2, 2 + (RH - 2) / 2);
   B(sh, RW + .5, .22, RH - 2 + .5, 0x9a8a78, RW / 2, .11 - .2, 2 + (RH - 2) / 2, { rs: true });
@@ -3650,20 +3852,208 @@ function drawDun() {
 /* 3D 그리기 진입점 (2D 화면은 2026-12-23 정리) */
 function draw() { if (!R3) return; frameNo++; groups(); if (started && !WORLD) getWorld(); if (cv.style.visibility === "hidden") cv.style.visibility = ""; G.cursor.visible = false; if (scene === "home") drawHome(); else if (scene === "dun") drawDun(); else drawVillage(); }
 
+/* ===== 포근 섬: 손으로 설계한 지도 (2026-12-23 사용자: "조잡하고 자유맵이라 다듬을 게 많다" → "마을과 숲 입구부터") =====
+   끝없는 무작위 땅 대신 섬 하나예요. 좌표는 모두 광장 분수(0, 0) 기준 칸이고 x는 동쪽, y는 남쪽으로 커져요.
+   - 해안선·물길·길·언덕·숲 범위를 여기서 정하고, 시작할 때 한 번 격자에 칠해 둬요(ISL).
+   - 다섯 구역: 마을(가운데) · 속삭임 숲과 유적(서북) · 달호수(서) · 바람산(동북) · 남쪽 해변
+   - 마을과 숲 입구는 끝까지 꾸몄고, 나머지 구역은 땅·길·나무 무리만 잡아 둔 상태예요.
+   다른 파일은 rawH(높이) · bioBase(구역 색) · cellBase(나무·바위) · ISL.items(꾸밈)만 써요. */
+const ISN = 256, ISH = 128, HB = 1.6, WLV = -.45;   // 섬 격자 크기 · 마을 땅의 해발 · 안쪽 물(개울·연못·호수) 높이
+const TREES = ["oak", "pine", "birch", "maple", "cherry", "poplar", "willow", "palm"], TR_ = n => TREES.indexOf(n);
+const ISL = { ready: false, bio: new Uint8Array(ISN * ISN), cell: new Uint8Array(ISN * ISN), ub: new Uint8Array(ISN * ISN), sp: new Uint8Array(ISN * ISN), fp: new Uint8Array(ISN * ISN), SD: new Float32Array((ISN + 1) ** 2), WD: new Float32Array((ISN * 2 + 1) ** 2), PD: new Float32Array((ISN * 2 + 1) ** 2), items: new Map(), decks: [] };
+
+/* ----- 설계도 ----- */
+const IC = [8, -8], COAST = [96, 91, 85, 80, 84, 83, 88, 95, 100, 98, 97, 90, 87, 91, 100, 101];   // 섬 가운데에서 본 해안까지 거리(동쪽부터 22.5도씩 시계 방향)
+const STREAM = [[25, -29], [19, -26], [11, -21.5], [2, -20.4], [-8.5, -19.5], [-20, -18.6], [-31, -14.5], [-39, -6], [-46, 3], [-52, 9]];
+const WATERS = [{ x: -62, y: 14, rx: 17, ry: 12 }, { x: -51, y: 19, rx: 8, ry: 6 }, { x: 8.5, y: 22.5, rx: 5.5, ry: 3.6 }];   // 달호수(둥근 두 덩이) · 마을 연못
+const ROADS = [   // p: 지나는 점, w: 반 너비, s: 돌이 깔린 길
+  { p: [[-3, -4], [-6, -8], [-8.3, -13], [-8.5, -17], [-8.5, -22.5], [-10, -26], [-14.5, -29.5], [-20.5, -31], [-27, -29.8], [-33, -30.4], [-39.5, -33.4], [-46, -35.5]], w: 1.45 },   // 광장 → 다리 → 숲 → 유적
+  { p: [[-6, .8], [-11, 2.4], [-17, 2.8], [-24.5, 2.6], [-31, 4.2], [-38, 8.6], [-44, 12.5]], w: 1.3 },   // 내 집 앞을 지나 달호수로
+  { p: [[-24, -2], [-24, 0], [-24.2, 2.6]], w: .9 },
+  { p: [[.5, 6], [.2, 11], [-1, 17], [-.6, 24], [2.4, 32], [3.6, 42], [1, 52], [1.6, 62], [2, 68]], w: 1.4 },   // 남쪽 해변으로
+  { p: [[6, .4], [13, .2], [20, -3], [27, -9.5], [34, -17], [41.5, -24], [47, -33], [54, -38.5], [59, -44], [62, -49]], w: 1.4 },   // 바람산으로
+  { p: [[32, -15], [34.6, -19], [35, -21.4]], w: 1 },   // 동굴
+  { p: [[16, -1.4], [17.4, -5], [17.8, -9.6]], w: .9 },   // 풍차
+  { p: [[2.4, -5], [2, -8.6]], w: 1.1 }, { p: [[5.4, 5], [8.6, 7.8], [12, 8.2], [14.6, 8]], w: .85 }, { p: [[-11, 8.8], [-6, 9.3], [0, 11.4]], w: .85 }, { p: [[-1, 17], [-5.5, 17]], w: .8 },   // 상점 앞 · 텃밭 · 꿀비네 · 과수원
+];
+const HILLS = [[62, -50, 41, 14.6, 0], [37, -35, 17, 3.4, .1], [18, -14, 10.5, 1.7, .5], [-46, -36, 19, 2.9, .5], [-29, -52, 15, 2.2, .1], [-67, -57, 19, 3.4, .1], [-70, -13, 15, 2.6, .2], [-24, 45, 19, 2.6, .2], [35, 37, 21, 3.1, .2], [64, 6, 21, 2.7, .2], [-2, -56, 15, 2, .2], [-50, 44, 15, 2.2, .3]];   // x, y, 반지름, 높이, 평평한 가운데 비율
+const FORESTS = [[-12, -36, 15, 14.5], [-27, -40, 21, 20], [-50, -45, 25, 25], [-32, -66, 27, 17], [-70, -44, 16, 17]];
+const GLADES = [[-20.5, -32.5, 5.6], [-46, -36, 11.5], [-10, -26.5, 3.4], [-34, -46, 5]];   // 숲속 빈터
+// 숲 밖의 나무 무리: x, y, 종류, 그루, 퍼진 정도
+const GROVES = [[-40, 26, "birch", 5, 5], [-30, 18, "oak", 4, 4], [-28, 34, "oak", 6, 6], [-12, 38, "birch", 4, 4], [-44, 44, "maple", 6, 6], [-18, 56, "palm", 4, 5], [18, 58, "palm", 5, 6], [38, 55, "palm", 4, 5], [16, 40, "oak", 4, 4], [30, 28, "maple", 6, 6], [46, 42, "oak", 6, 6], [30, 12, "poplar", 3, 3], [44, 4, "birch", 6, 6], [58, 18, "oak", 5, 5], [74, 0, "pine", 7, 7], [88, -20, "pine", 7, 6], [52, -14, "pine", 5, 5], [30, -40, "pine", 6, 6], [18, -46, "birch", 6, 6], [10, -60, "oak", 6, 6], [26, -64, "pine", 6, 6], [44, -74, "pine", 7, 6], [70, -82, "pine", 6, 6], [90, -60, "pine", 6, 6], [-82, -2, "willow", 3, 4], [-76, 32, "willow", 4, 5], [-60, 34, "birch", 5, 5], [-70, 52, "oak", 5, 5], [74, 34, "oak", 5, 5]];
+const FLOWERS_ = [[19, -14, 7, 3], [12, -15, 4, 1], [-15, 27, 6, 4], [25, 4, 5, 2], [-34, 12, 6, 1], [30, -4, 5, 4], [-20.5, -32.5, 5, 1], [-3, -26, 4, 2], [4, 34, 5, 3], [40, 30, 7, 2], [-46, 34, 6, 4], [-16, -11, 4, 1]];   // 꽃밭: x, y, 반지름, 색(1 하양 2 분홍 3 노랑 4 보라)
+
+/* ----- 격자에 칠하기 ----- */
+const isIx = (x, y) => (Math.floor(y) + ISH) * ISN + Math.floor(x) + ISH, isIn = (x, y) => x >= -ISH && y >= -ISH && x < ISH && y < ISH;
+function isBil(G, x, y, k) {   // 격자 값 부드럽게 읽기(k: 한 칸을 몇으로 쪼갰는지)
+  const n = ISN * k + 1, u = clamp((x + ISH) * k, 0, n - 1.001), v = clamp((y + ISH) * k, 0, n - 1.001), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, o = j * n + i;
+  return (G[o] * (1 - f) + G[o + 1] * f) * (1 - g) + (G[o + n] * (1 - f) + G[o + n + 1] * f) * g;
+}
+function isCurve(P, step = .35) {   // 점을 지나는 부드러운 곡선
+  const out = [], at = i => P[clamp(i, 0, P.length - 1)];
+  for (let i = 0; i < P.length - 1; i++) { const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), n = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } }
+  out.push(P[P.length - 1]); return out;
+}
+function isStamp(G, L, w, reach) { const n = ISN * 2 + 1; for (const [x, y] of L) { const u = (x + ISH) * 2, v = (y + ISH) * 2, r = reach * 2; for (let j = Math.max(0, Math.ceil(v - r)); j <= Math.min(n - 1, v + r); j++) for (let i = Math.max(0, Math.ceil(u - r)); i <= Math.min(n - 1, u + r); i++) { const d = Math.hypot(i - u, j - v) / 2 - w, o = j * n + i; if (d < G[o]) G[o] = d; } } }
+const isCoast = (x, y) => {   // 해안까지 거리(+ 육지, - 바다)
+  const dx = x - IC[0], dy = y - IC[1], a = (Math.atan2(dy, dx) / 6.28318 * 16 + 16) % 16, i = Math.floor(a), f = a - i, u = f * f * (3 - 2 * f); return COAST[i % 16] * (1 - u) + COAST[(i + 1) % 16] * u - Math.hypot(dx, dy) + (fbm(x / 17, y / 17, 71, 3) - .5) * 15;
+};
+const beachW = (x, y) => { const a = Math.atan2(y - IC[1], x - IC[0]); return 4 + 8 * smooth01(.62, .95, Math.sin(a)); };   // 남쪽은 넓은 모래밭
+const isForest = (x, y) => { let m = 9; for (const [fx, fy, rx, ry] of FORESTS) m = Math.min(m, Math.hypot((x - fx) / rx, (y - fy) / ry)); return m + (fbm(x / 9, y / 9, 91, 2) - .5) * .28; };   // 1보다 작으면 숲
+function isPaint() {
+  if (ISL.ready) return; ISL.ready = true; const { bio, cell, SD, WD, PD } = ISL, N2 = ISN * 2 + 1; WD.fill(40); PD.fill(40);
+  for (let j = 0; j <= ISN; j++) for (let i = 0; i <= ISN; i++) SD[j * (ISN + 1) + i] = isCoast(i - ISH, j - ISH);
+  for (const w of WATERS) for (let j = 0; j < N2; j++) { const y = j / 2 - ISH; if (Math.abs(y - w.y) > w.ry + 9) continue; for (let i = 0; i < N2; i++) { const x = i / 2 - ISH; if (Math.abs(x - w.x) > w.rx + 9) continue; const d = (Math.hypot((x - w.x) / w.rx, (y - w.y) / w.ry) - 1) * Math.min(w.rx, w.ry) + (w.rx > 6 ? (fbm(x / 6, y / 6, 33, 2) - .5) * 3 : 0), o = j * N2 + i; if (d < WD[o]) WD[o] = d; } }
+  isStamp(WD, isCurve(STREAM), 1.3, 7); for (const r of ROADS) isStamp(PD, r.c = isCurve(r.p), r.w, r.w + 4);
+  for (let y = -ISH; y < ISH; y++) for (let x = -ISH; x < ISH; x++) {   // 구역
+    const cx = x + .5, cy = y + .5, s = isBil(SD, cx, cy, 1), i = isIx(x, y), wd = isBil(WD, cx, cy, 2), pd = isBil(PD, cx, cy, 2);
+    ISL.ub[i] = s < 0 || wd < 0 ? 0 : s < beachW(cx, cy) ? 1 : Math.hypot((cx + 5) / 31, (cy - 5) / 25) < 1 && cy > -19 ? 8 : isForest(cx, cy) < 1 ? 3 : Math.hypot(cx - 62, cy + 50) < 34 + (fbm(cx / 9, cy / 9, 44, 2) - .5) * 14 ? 7 : wd < 5 && cx < -48 ? 6 : 2;
+    bio[i] = ISL.ub[i] && (pd < 0 || Math.hypot(cx - .5, cy - .5) < 7.6) ? 9 : ISL.ub[i];   // 길 밑의 원래 땅은 ub에 남겨서 길 가장자리 색을 부드럽게 섞어요
+  }
+  isleDress();
+}
+/* 높이(해수면 0 기준). 마을은 해발 HB로 평평해요 */
+function rawH(X, Y) {
+  isPaint(); const x = X - WC0, y = Y - WC0; if (!isIn(x, y)) return -2.4; const s = isBil(ISL.SD, x, y, 1); if (s < 0) return Math.max(-2.4, s * .28);
+  const bw = beachW(x, y), out = smooth01(.85, 1.4, Math.hypot((x + 5) / 33, (y - 4) / 27)); let h = Math.min(.35, s * .1) + smooth01(bw - 1.5, bw + 6, s) * (HB - .35), g = (fbm(x / 21, y / 21, 41, 2) - .5) * 2.2 * out;
+  for (const [hx, hy, r, t, fl] of HILLS) { let d = Math.hypot(x - hx, y - hy); if (d > r * 1.3) continue; if (t > 9) { d += (fbm(x / 12, y / 12, 61, 3) - .5) * 15 * smooth01(3, 14, d); const k = clamp(1 - d / r, 0, 1); g += t * (k * .35 + k * k * .65) * (1 + .12 * Math.sin(k * 14)); } else g += t * (1 - smooth01(r * fl, r, d + (fbm(x / 7, y / 7, 62, 2) - .5) * 3 * (1 - fl))); }
+  h += Math.max(g, -.3) * smooth01(bw + 1, bw + 13, s);
+  const wd = isBil(ISL.WD, x, y, 2); if (wd < 3.2 && s > 5) { const W = HB + WLV; h = wd < 0 ? W - .14 + Math.max(-1.5, wd * .62) : W + .1 + (Math.max(h, W + .3) - W - .1) * smooth01(0, 3.2, wd); }
+  return h;
+}
+const wdAt = (X, Y) => { const x = X - WC0, y = Y - WC0; return isIn(x, y) ? isBil(ISL.WD, x, y, 2) : 40; }, pdAt = (X, Y) => { const x = X - WC0, y = Y - WC0; return isIn(x, y) ? isBil(ISL.PD, x, y, 2) : 40; };
+const inland = (X, Y) => wdAt(X, Y) < 3.2 && isBil(ISL.SD, X - WC0, Y - WC0, 1) > 5, waterY = (X, Y) => inland(X, Y) ? WLV : SEA;   // 그 자리의 물 높이(개울·호수는 바다보다 높아요)
+function bioBase(X, Y) { const x = X - WC0, y = Y - WC0; isPaint(); return isIn(x, y) ? ISL.bio[isIx(x, y)] : 0; }
+function cellBase(X, Y) { const x = X - WC0, y = Y - WC0; return isIn(x, y) ? ISL.cell[isIx(x, y)] : 0; }
+/* 다리: 물 위에 놓인 길. 칸은 길이라 걸을 수 있고, 서 있는 높이만 상판에 맞춰요 */
+function deckY(X, Y) { const x = X - WC0, y = Y - WC0; for (const d of ISL.decks) if (x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1) { const t = d.ns ? (y - d.y0) / (d.y1 - d.y0) : (x - d.x0) / (d.x1 - d.x0); return d.h + Math.sin(t * Math.PI) * d.arch; } return -99; }
+
+/* ----- 꾸미기 ----- */
+// 꾸밈 하나 놓기: n 모양 이름(11-d-garden.js의 CZN), 자리는 칸 소수까지, r 방향, s 크기
+function isItem(n, x, y, r, s = 1) { const k = Math.floor((y + WC0) / CHK) * 100000 + Math.floor((x + WC0) / CHK); let L = ISL.items.get(k); if (!L) ISL.items.set(k, L = []); L.push({ n, x: x + WC0, y: y + WC0, r: r ?? crn(x * 7 + 900, y * 7 + 900, 8) * 6.283, s }); }
+const isFree = (x, y) => { const i = isIx(x, y), b = ISL.bio[i]; return isIn(x, y) && b !== 0 && b !== 9 && !ISL.cell[i]; };
+function isTree(n, x, y) { x = Math.floor(x); y = Math.floor(y); if (!isFree(x, y)) return false; const i = isIx(x, y); ISL.cell[i] = CELL.TREE; ISL.sp[i] = 1 + TR_(n); return true; }
+const isCell = (c, x, y) => { if (isIn(x, y)) ISL.cell[isIx(x, y)] = c; };
+function isFence(x0, y0, x1, y1, n = "fence", code = CELL.FENCE) {   // 칸 가운데를 잇는 울타리. 끝 칸도 포함
+  const h = y0 === y1, a = h ? Math.min(x0, x1) : Math.min(y0, y1), b = h ? Math.max(x0, x1) : Math.max(y0, y1);
+  for (let k = a; k <= b; k++) { const x = h ? k : x0, y = h ? y0 : k; isCell(code, x, y); isItem(n, x + .5, y + .5, h ? 0 : HALF); } if (n === "fence") isItem("post", h ? b + 1 : x0 + .5, h ? y0 + .5 : b + 1, 0);
+}
+function isleDress() {
+  const r = mulberry32(20261223), { bio, cell, fp } = ISL, pd = (x, y) => isBil(ISL.PD, x, y, 2), wd = (x, y) => isBil(ISL.WD, x, y, 2), sd = (x, y) => isBil(ISL.SD, x, y, 1);
+  for (const [fx, fy, fr, c] of FLOWERS_) for (let y = Math.floor(fy - fr); y <= fy + fr; y++) for (let x = Math.floor(fx - fr); x <= fx + fr; x++) if (Math.hypot(x + .5 - fx, y + .5 - fy) < fr * (.7 + cnoise(x * .5 + 40, y * .5 + 40) * .5) && isIn(x, y)) fp[isIx(x, y)] = c;
+  isleVillage(); isleForest(r, pd, wd, sd);
+  // 숲 밖의 나무 무리: 한가운데 큰 나무부터 둘레로, 서로 2칸 넘게 떨어뜨려요
+  for (const [gx, gy_, sp, n, w] of GROVES) { const L = []; for (let t = 0; t < 90 && L.length < n; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * w * (t < 30 ? .7 : 1), x = gx + Math.cos(a) * d, y = gy_ + Math.sin(a) * d; if (L.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.3) || pd(x, y) < 1.4 || wd(x, y) < 1.2 || sd(x, y) < 5 || !isTree(r() < .85 ? sp : sp === "palm" ? "palm" : "oak", x, y)) continue; L.push([x, y]); }
+    for (let k = 0; k < 4; k++) { const a = r() * 6.283, x = gx + Math.cos(a) * (w + 1), y = gy_ + Math.sin(a) * (w + 1); if (!isFree(x, y) || pd(x, y) < 1) continue; if (k === 0) isCell(CELL.ROCK, Math.floor(x), Math.floor(y)); else if (k === 1) isCell(CELL.BUSH, Math.floor(x), Math.floor(y)); else if (sp !== "palm") isItem("fern", x, y, undefined, .8 + r() * .4); } }
+  // 바람산 자락의 바위와 광석
+  for (let k = 0; k < 420; k++) { const a = r() * 6.283, d = 10 + r() * 26, x = Math.floor(62 + Math.cos(a) * d), y = Math.floor(-50 + Math.sin(a) * d); if (isFree(x, y) && pd(x + .5, y + .5) > 1.2 && k % 3 === 0 && hash2(x >> 2, y >> 2, 3) < .5) isCell(k % 9 === 0 ? CELL.ORE : CELL.ROCK, x, y); }
+  // 길가: 작은 돌과 고사리, 길을 따라 읽히는 가장자리
+  for (const R_ of ROADS) for (let i = 3; i < R_.c.length - 3; i += 5) { const [x, y] = R_.c[i], [x2, y2] = R_.c[i + 1], l = Math.hypot(x2 - x, y2 - y) || 1, sgn = r() < .5 ? 1 : -1, o = R_.w + .25 + r() * .5, X = x - (y2 - y) / l * o * sgn, Y = y + (x2 - x) / l * o * sgn; if (isFree(X, Y) && Math.hypot(X, Y) > 9 && r() < .6) isItem("pebble", X, Y, undefined, .7 + r() * .6); }
+}
+
+/* ===== 포근 섬의 마을과 숲 입구: 무엇을 어디에 놓을지 (좌표: 광장 분수 기준 칸) =====
+   isleVillage · isleForest: 격자에 바로 칠하는 것(나무·울타리·꾸밈)
+   islePois: 말을 걸거나 쓸 수 있는 것(상점·여관·게시판·건물). 건물 front는 앞면이 보는 쪽(0 남 · 1 동 · 2 북 · 3 서) */
+const VIL_AT = [-15, 9], HOME_AT = [-30, -9], CAVE_AT = [34, -24];   // 과수원·연못 구역(30×20) · 내 집(12×8) · 동굴
+const PLOTS = []; for (const y of [4, 6]) for (let x = 16; x <= 19; x++) PLOTS.push([x, y]);   // 누구나 쓰는 텃밭
+function isleVillage() {
+  const low = (n, x, y, r, s) => { isCell(CELL.LOW, Math.floor(x), Math.floor(y)); isItem(n, x, y, r, s); }, items = (n, L, s = 1) => { for (const [x, y, r] of L) isItem(n, x, y, r, s); };
+  // 연못에 놓은 나무 선착장
+  for (const x of [2, 3, 4, 5]) for (const y of [21, 22]) ISL.bio[isIx(x, y)] = BIO.ROAD; ISL.decks.push({ x0: 2.4, x1: 6.1, y0: 21, y1: 23, h: .02, arch: 0 });
+  // 개울을 건너는 다리(광장 → 숲)
+  for (const x of [-10, -9, -8]) for (let y = -22; y <= -18; y++) { ISL.bio[isIx(x, y)] = BIO.ROAD; ISL.cell[isIx(x, y)] = 0; } ISL.decks.push({ x0: -10, x1: -7, y0: -22.4, y1: -16.8, h: .06, arch: .34, ns: true }); isCell(CELL.LOW, -11, -22); isCell(CELL.LOW, -7, -22); isCell(CELL.LOW, -11, -18); isCell(CELL.LOW, -7, -18);
+  // 광장 둘레의 벚나무, 연못가 버드나무, 집 뒤의 나무
+  for (const [n, x, y] of [["cherry", -9, -8], ["cherry", 10, -10], ["cherry", 6, 9], ["cherry", -8, 5], ["willow", 13, 18], ["willow", 1, 27], ["oak", -33, -9], ["birch", -17, -11], ["birch", -15, -13], ["oak", 16, 13], ["cherry", -20, 6], ["cherry", -29, 7], ["maple", 24, 1], ["maple", 21, 14], ["birch", -23, 11], ["oak", -25, 14], ["birch", -20, 14], ["oak", 5, -17], ["birch", 8, -18], ["birch", 1, -17], ["poplar", 14, -20], ["pine", 27, -18]]) isTree(n, x, y);
+  // 울타리: 내 집 마당 · 과수원 · 텃밭
+  isFence(-31, 0, -26, 0); isFence(-23, 0, -18, 0); isFence(-32, -8, -32, -1); isFence(-17, -8, -17, -1); isFence(-31, -9, -18, -9, "hedge", CELL.HEDGE);
+  isFence(-17, 12, -17, 24); isFence(-16, 25, -5, 25); isFence(15, 2, 20, 2); isFence(21, 3, 21, 11); isFence(14, 12, 20, 12);
+  for (const [x, y] of PLOTS) isCell(CELL.FARM, x, y);
+  for (let x = 16; x <= 19; x++) { low("cabbage", x + .5, 8.5, 0); low(x % 2 ? "pumpkin" : "cabbage", x + .5, 10.5, 1.2); }
+  for (let y = -17; y < -10; y++) for (let x = 22; x < 28; x++) if (isFree(x, y) && isBil(ISL.PD, x + .5, y + .5, 2) > 1) for (let k = 0; k < 3; k++) isItem("wheat", x + crn(x, y, 60 + k), y + crn(x, y, 70 + k), undefined, .85 + crn(x, y, 80 + k) * .4);   // 풍차 옆 밀밭
+  // 꽃밭과 화분
+  items("bedA", [[-28.5, -.6, 0], [-20.6, -.6, 0], [-4.6, 7.6, 0], [4.4, -8.6, 0], [-9.2, -5.3, HALF]]); items("bedB", [[-26.8, -.6, 0], [-22.2, -.6, 0], [4.6, 7.6, 0], [-.6, -8.6, 0], [9.4, 7.6, 0], [-14.4, 8.7, 0]]); items("bedC", [[-8.7, 1.4, HALF], [8.7, -1.9, HALF], [14.6, 7.6, 0], [-8.6, 8.4, 0]]);
+  for (const [n, x, y, r] of [["barrel", -.7, -10.4], ["barrel", 4.6, -11.2], ["crate", 4.7, -9.9, .3], ["crate", 9.6, -7.6, -.2], ["pot", -9.4, -4.5], ["pot", -9.4, .4], ["barrel", 14.6, -3.4], ["crate", 14.5, -4.5, .2], ["woodpile", -33.4, -5.5, HALF], ["woodpile", 14.7, -5.6, 0], ["hay", 15.6, -14.6, .4], ["hay", 15.4, -13.4, 1.2], ["hay", 21.3, -12.4, .1], ["pot", 9.6, 6.6], ["pot", -13.7, 8.4], ["mailbox", -22.4, .6, 0], ["barrel", -5.5, 13.3], ["crate", -4.6, 14.4, .5], ["stump", 1.4, 19.4]]) low(n, x, y, r ?? 0);
+  // 연못가 갈대와 수련
+  for (let k = 0; k < 26; k++) { const a = k * .2417 + .2, q = 1.08 + crn(k, 3, 5) * .14, x = 8.5 + Math.cos(a) * 5.5 * q, y = 22.5 + Math.sin(a) * 3.6 * q; if (x < 4.4 || crn(k, 9, 2) < .34) continue; isItem(k % 3 ? "reed" : "pebble", x, y, undefined, .8 + crn(k, 4, 6) * .5); }
+  items("lily", [[9.4, 21.4, .3], [10.6, 23.2, 2], [7.6, 24.2, 4], [11.9, 22, 1]]);
+  // 길에 깔린 납작돌: 마을 안 길만
+  for (const R_ of ROADS) for (let i = 2; i < R_.c.length; i += 3) { const [x, y] = R_.c[i]; if (Math.hypot(x - .5, y - .5) < 7.9 || y < -16.5 || y > 26 || x < -32 || x > 17) continue; for (const q of [-1, 1]) { if (R_.w < 1.05 && q > 0) continue; const o = R_.w < 1.05 ? 0 : q * R_.w * .42, j = i + 1 < R_.c.length ? i + 1 : i - 1, dx = R_.c[j][0] - x, dy = R_.c[j][1] - y, l = Math.hypot(dx, dy) || 1; isItem("flag" + (1 + Math.floor(crn(i, q * 7 + 9, 4) * 3)), x - dy / l * o + (crn(i, q, 5) - .5) * .34, y + dx / l * o + (crn(i, q, 6) - .5) * .34, undefined, .82 + crn(i, q, 7) * .3); } }
+  // 남쪽 길 가로수(포플러)와 호숫길 자작나무: 길 양옆에 일정한 간격으로
+  for (const [ri_, a, b, sp, st] of [[3, 30, 60, "poplar", 6.4], [1, -48, -33, "birch", 5]]) { const C_ = ROADS[ri_].c; let acc = 0; for (let i = 1; i < C_.length - 1; i++) { const [x, y] = C_[i], [px, py] = C_[i - 1]; acc += Math.hypot(x - px, y - py); const v = sp === "poplar" ? y : x; if (v < a || v > b || acc < st) continue; acc = 0; const dx = C_[i + 1][0] - px, dy = C_[i + 1][1] - py, l = Math.hypot(dx, dy); for (const s of [-1, 1]) isTree(sp, x - dy / l * 3 * s, y + dx / l * 3 * s); } }
+  // 해변: 야자수·조개
+  for (const [x, y] of [[-6, 60], [8, 61], [12, 64], [-11, 62], [-26, 58], [28, 60]]) { isTree("palm", x, y); isItem("pebble", x + 1.4, y + 1, undefined, 1); }
+}
+function isleForest(r, pd, wd, sd) {
+  const glade = (x, y) => GLADES.some(([gx, gy_, gr]) => Math.hypot(x - gx, y - gy_) < gr);
+  // 문지기 나무 곁의 단풍과 자작나무: 다리를 건너자마자 보이는 첫 줄
+  for (const [n, x, y] of [["maple", -16, -25], ["birch", -4, -23], ["birch", -2, -26], ["maple", -3, -29], ["birch", -17, -22], ["pine", -14, -33], ["oak", -7, -31], ["birch", -26, -34], ["maple", -26.5, -26.4], ["birch", -14.5, -36.5], ["oak", -21, -39.5], ["maple", -27, -37]]) isTree(n, x, y);
+  // 숲: 2.7칸 간격으로 흩되 길·빈터·물가는 비워요. 가장자리는 자작·단풍, 깊은 곳은 침엽수
+  for (let gy_ = -92; gy_ < -18; gy_ += 2.7) for (let gx = -98; gx < 6; gx += 2.7) {
+    const x = gx + (r() - .5) * 1.7, y = gy_ + (r() - .5) * 1.7, m = isForest(x, y), p = pd(x, y), q = r(), v = r(); if (m > 1 || p < 1.7 || wd(x, y) < 1.7 || sd(x, y) < 5.5 || glade(x, y) || (p > 13 && q > .72)) continue;
+    const deep = clamp((1 - m) * 1.6 + (y < -48 ? .3 : 0), 0, 1), w = cnoise(x * .11 + 70, y * .11 + 70); isTree(v < .06 ? "maple" : v < .06 + .34 * (1 - deep) + (w > .62 ? .3 : 0) ? "birch" : v < .5 + (1 - deep) * .25 ? "oak" : "pine", x, y);
+  }
+  // 덤불·고사리·버섯: 길 가장자리에 모이고 깊은 곳은 드물게
+  for (let y = -92; y < -18; y++) for (let x = -98; x < 8; x++) {
+    if (!isFree(x, y) || isForest(x + .5, y + .5) > 1.04) continue; const p = pd(x + .5, y + .5), n = cnoise(x * .3 + 9, y * .3 + 9), q = r(), g = glade(x + .5, y + .5); if (p > 16) continue;
+    const near = p < 3 ? 1 : p < 7 ? .5 : .22; if (g) { if (q < .05) isItem("fern", x + r(), y + r(), undefined, .7 + r() * .4); continue; }
+    if (q < .012) isCell(CELL.ROCK, x, y); else if (q < .035) isCell(CELL.BUSH, x, y); else if (q < .035 + .34 * near * smooth01(.35, .75, n)) isItem("fern", x + r(), y + r(), undefined, .75 + r() * .6); else if (q > 1 - .055 * near) isItem(r() < .6 ? "mush" : "mushb", x + r(), y + r(), undefined, .75 + r() * .5); else if (q > 1 - .075 * near) isItem("pebble", x + r(), y + r(), undefined, .8 + r() * .6);
+  }
+  const low = (n, x, y, ro, s) => { isCell(CELL.LOW, Math.floor(x), Math.floor(y)); isItem(n, x, y, ro, s); };
+  // 버섯 빈터: 그루터기 탁자를 두른 버섯 고리와 통나무 의자
+  low("stump", -20.5, -34.2, 0, 1.7); for (let k = 0; k < 13; k++) { const a = k * .4833, q = 2.7 + crn(k, 1, 3) * .3; isItem(k % 4 === 1 ? "mushb" : "mush", -20.5 + Math.cos(a) * q, -34.2 + Math.sin(a) * q * .9, undefined, .9 + crn(k, 2, 3) * .6); }
+  low("log", -23.6, -31.6, 1.0, 1); isCell(CELL.LOW, -24, -33); low("log", -17.2, -33.6, -.5, .9); isCell(CELL.LOW, -18, -34);
+  low("log", -5.6, -27.6, .3, 1.15); low("log", -31.6, -27.2, -.2, 1.2); isCell(CELL.LOW, -33, -28);
+  // 개울가: 갈대와 돌, 징검돌처럼 보이는 바위
+  const C_ = isCurve(STREAM, .8); C_.forEach(([x, y], i) => { if (i < 2 || Math.abs(x + 8.5) < 3.4) return; const s = i % 2 ? 1 : -1, q = crn(i, 5, 9), [x2, y2] = C_[Math.min(i + 1, C_.length - 1)], l = Math.hypot(x2 - x, y2 - y) || 1, X = x - (y2 - y) / l * s * 1.75, Y = y + (x2 - x) / l * s * 1.75; if (q < .42) isItem("reed", X, Y, undefined, .75 + crn(i, 6, 9) * .5); else if (q < .72) isItem("pebble", X, Y, undefined, .9 + crn(i, 7, 9) * .8); else if (q < .8 && isFree(X, Y)) isCell(CELL.ROCK, Math.floor(X), Math.floor(Y)); });
+}
+/* 말을 걸거나 쓰는 곳 */
+function islePois(W, add, struct) {
+  const { x: sx, y: sy } = W.spawn, cap = add({ id: "t0", type: "town", name: "포근 마을", x: sx, y: sy, r: 26, tier: 0, w: 1, h: 1, capital: true }); W.towns.push(cap);
+  const poi = (id, type, name, ox, oy, w, h, o = {}, code) => { const p = add({ id, type, name, x: sx + ox, y: sy + oy, w, h, town: cap, tier: 0, ...o }); if (w) struct(p.x, p.y, w, h, p, code); return p; };
+  const deco = (kind, ox, oy, w, h, o, code) => poi("wd" + kind + ox + "_" + oy, "deco", "", ox, oy, w, h, { kind, ...o }, code);
+  poi("t0w", "shrine", "포근 마을 이동석", 0, 0, 0, 0, { wp: true, fountain: 1, w: 1, h: 1 }); struct(sx - 1, sy - 1, 3, 3, W.byId.get("t0w"), CELL.PILLAR);   // 광장 가운데 분수 = 이동석
+  poi("t0s", "shop", "다람쥐 상점", 0, -12, 4, 3); poi("t0i", "inn", "여관", -12, -4, 3, 4, { front: 1 }); poi("t0b", "board", "의뢰 게시판", 6, -5, 1, 1, {}, CELL.BOARD);
+  deco("plaza", 0, 0, 0, 0); deco("bridge", -9, -20, 0, 0); deco("dock", 4, 22, 0, 0); deco("stall", 6, -9, 3, 2); deco("forge", 10, -5, 4, 3); deco("cottage", 10, 4, 4, 3, { look: "green", msg: "보리네 집이에요. 갓 구운 빵 냄새가 나요." }); deco("cottage", -13, 5, 4, 3, { look: "yellow", msg: "꿀비네 집이에요. 굴뚝에서 수프 냄새가 나요." });
+  deco("windmill", 17, -16, 3, 3); deco("well", -6, 11, 2, 2); deco("bench", -5, 6, 2, 1, { front: 2 }, CELL.LOW); deco("bench", 4, 6, 2, 1, { front: 2 }, CELL.LOW); deco("bench", 3, 18, 2, 1, {}, CELL.LOW); deco("bench", -29, 2, 2, 1, {}, CELL.LOW);
+  for (const [x, y] of [[-3, -9], [5, -8], [8, 3], [-8, 3], [3, 9], [-11, -16], [-7, -23], [-22, 4], [-15, 1], [15, -2], [-13, -31], [-26, -32], [-37, -31]]) deco("lamp", x, y, 1, 1, {}, CELL.PILLAR);
+  deco("giant", -14, -26, 2, 2, { msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("giant", -6, -26, 2, 2, { flip: 1, msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("arch", -10, -25, 0, 0);
+  for (const [id, x, y, dir, t] of [["n", -11, -12, 0, "↑ 속삭임 숲 · 잊혀진 유적"], ["w", -18, 5, 3, "← 달호수"], ["e", 15, 2, 1, "바람산 →"], ["s", -4, 11, 2, "↓ 남쪽 해변"], ["f", -29, -33, 3, "← 잊혀진 유적"]]) poi("sign" + id, "sign", t, x, y, 1, 1, { dir }, CELL.PILLAR);
+  const c = add({ id: "cave0", type: "cave", name: "바람산 동굴", x: sx + CAVE_AT[0], y: sy + CAVE_AT[1], w: 2, h: 2, tier: 0 }); struct(c.x, c.y, 2, 2, c); c.dist = Math.hypot(...CAVE_AT);
+}
+
+/* ===== 예전 저장을 새 섬으로 옮기기 (2026-12-23, S.wver 2 → 3) =====
+   땅 모양이 완전히 바뀌어서 밖에 지은 것은 그대로 둘 수 없어요. 그래서
+   - 옮기기 전 저장을 통째로 SAVE_KEY + ".before-isle"에 남겨 두고
+   - 지은 벽·바닥·작업대 등은 든 재료 그대로, 밖에 놓은 가구는 가구로, 심은 씨앗은 열매로, 따로 심은 나무는 묘목으로 돌려드려요
+   - 레벨·가방·장비·집 안·이야기 진행·애완동물은 건드리지 않아요 */
+function isleMove() {
+  const E = S.wedits || {}, keys = Object.keys(E), got = {}, fin = {}; let n = 0; const mat = (k, v) => { got[k] = (got[k] || 0) + v; };
+  if (S.wver === 2) { try { const raw = lsGet(SAVE_KEY); if (raw && !lsGet(SAVE_KEY + ".before-isle")) localStorage.setItem(SAVE_KEY + ".before-isle", raw); } catch (e) {} }
+  for (const k of keys) { const c = E[k], b = BUILD.find(b => b.code === c), f = CODE_FURN(c); if (b) { n++; for (const m in b.cost) mat(m, b.cost[m]); } else if (f) { n++; fin[f] = (fin[f] || 0) + 1; if (S.wfloor && S.wfloor[k]) mat("plank", 1); } }
+  const crops = Object.keys(S.crops || {}).length; if (crops) mat("berry", crops);
+  const extra = S.wver === 2 ? Math.max(0, trees.length - 10) : 0; if (extra) S.inv.sapling = (S.inv.sapling || 0) + extra;
+  for (const m in got) S.mat[m] = (S.mat[m] || 0) + got[m]; for (const f in fin) S.fin[f] = (S.fin[f] || 0) + fin[f];
+  if (S.wver === 2) trees.splice(0, trees.length, ...seedTrees.map(t => ({ ...t })));
+  const keep = (o, k) => o && o[k] ? { [k]: o[k] } : {};
+  Object.assign(S, { wver: 3, wedits: {}, wfloor: {}, crops: {}, wpos: null, wspawn: null, disc: "", disc2: "", wp: {}, wcl: keep(S.wcl, "wsummit"), wopen: keep(S.wopen, "wsummitc"), wreg: {} }); delete S.land;
+  if (!n && !extra && !crops) return;
+  const L = Object.entries(got).map(([k, v]) => `${MAT[k][0]}${v}`); if (Object.keys(fin).length) L.push(`🛋️${Object.values(fin).reduce((a, b) => a + b, 0)}`); if (extra) L.push(`🌱${extra}`);
+  setTimeout(() => say(`🏝️ 포근 마을이 새 섬으로 이사했어요! 밖에 지었던 것은 재료로 돌려드렸어요. (${L.join(" ")})`, 9000), 2600);
+}
+
 /* ---------- 오픈월드 ---------- */
-const WN = 1048576, CHK = 16;   // 사실상 무한 (가운데에서 시작)
+const WN = 1048576, CHK = 16;   // 좌표 칸 수(섬은 한가운데 256칸. 예전 저장·서버와 좌표를 맞추려고 그대로 둬요)
 const BIO = { OCEAN: 0, BEACH: 1, PLAINS: 2, FOREST: 3, DESERT: 4, SNOW: 5, SWAMP: 6, HIGH: 7, TOWN: 8, ROAD: 9, DEMON: 10 };
 const BIO_N = ["바다", "해변", "초원", "숲", "사막", "설원", "늪", "고원", "마을", "길", "마왕령"];
 const BIO_E = ["🌊", "🏖️", "🌾", "🌲", "🏜️", "❄️", "🪷", "⛰️", "🏘️", "🛤️", "😈"];
 const BIO_C = [0xb9a56c, 0xead9a0, 0x78c455, 0x4f9a3e, 0xe6cf8a, 0xeaf2f8, 0x5f7f4a, 0x8f939f, 0x9ad070, 0xcfa870, 0x3d3248];
 const BIO_CS = BIO_C.map(c => "#" + c.toString(16).padStart(6, "0"));
-const CELL = { TREE: 1, ROCK: 2, BUSH: 3, ORE: 4, CACT: 5, STRUCT: 10, PILLAR: 11, WALL: 12, FLOOR: 13, FIRE: 14, BED: 15, CHEST: 16, BOARD: 17, FARM: 18, CLIFF: 20, SWALL: 21, BENCH: 22 };
-const SOLIDC = new Uint8Array(256); [1, 2, 4, 5, 10, 11, 12, 14, 15, 16, 17, 20, 21, 22].forEach(c => SOLIDC[c] = 1);
-const TOWN_NAMES = ["포근 마을", "이끼 언덕", "바람 항구", "솔잎 마을", "붉은 모래촌", "눈꽃 마을", "달무리 나루", "구름 정거장", "노을 마을", "은행나무 촌", "금빛 들판", "고래 포구"];
+const CELL = { TREE: 1, ROCK: 2, BUSH: 3, ORE: 4, CACT: 5, STRUCT: 10, PILLAR: 11, WALL: 12, FLOOR: 13, FIRE: 14, BED: 15, CHEST: 16, BOARD: 17, FARM: 18, CLIFF: 20, SWALL: 21, BENCH: 22, FENCE: 23, HEDGE: 24, LOW: 25 };   // 23~25: 울타리 · 산울타리 · 통나무나 나무통처럼 낮은 꾸밈(뛰어넘을 수 있어요)
+const SOLIDC = new Uint8Array(256); [1, 2, 4, 5, 10, 11, 12, 14, 15, 16, 17, 20, 21, 22, 23, 24, 25].forEach(c => SOLIDC[c] = 1);
 const BIOSPAWN = {
   1: { d: [["d", 0]], n: [["m", 0], ["m", 2]] },
   2: { d: [["d", 0], ["d", 1], ["m", 0]], n: [["m", 4], ["m", 2], ["m", 1]] },
-  3: { d: [["d", 1], ["d", 4], ["m", 2]], n: [["m", 4], ["m", 3], ["m", 2]] },
+  3: { d: [["d", 0], ["m", 2], ["d", 1]], n: [["m", 4], ["m", 3], ["m", 2]] },
   4: { d: [["d", 0], ["m", 2], ["d", 4]], n: [["m", 3], ["m", 2], ["m", 5]] },
   5: { d: [["d", 2], ["d", 1], ["m", 3]], n: [["m", 3], ["m", 5], ["m", 1]] },
   6: { d: [["d", 3], ["m", 4], ["m", 2]], n: [["m", 4], ["m", 1], ["m", 3]] },
@@ -3687,115 +4077,21 @@ function vnoise(x, y, s) {
 }
 function fbm(x, y, s, o = 4) { let a = .5, f = 1, t = 0, n = 0; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f, s + i * 31); n += a; a *= .5; f *= 2; } return t / n; }
 
-/* ----- 월드 생성 (시드 고정: 항상 같은 대륙) ----- */
-/* ===== 무한(사실상) 월드: 1,048,576칸 정사각형, 64칸 구역을 다가갈 때 좌표로 생성 ===== */
+/* ----- 월드: 손으로 설계한 섬 하나(19-isle-map.js · 19-isle-place.js), 둘레는 바다 -----
+   2026-12-23 사용자: "조잡하고 자유맵이라 다듬을 게 많다" → 좌표로 만들어 내던 끝없는 땅·마을·미궁·야영지를 걷어냈어요 */
 const WSEED = 4242, REG = 64, WC0 = WN / 2;
-const PEAKS = [];   // 시작 마을 둘레에 손으로 놓은 산·언덕 { x, y, r, e }. genWorld가 채워요
-function landE(x, y) { const s = WSEED; let e = fbm(x / 70, y / 70, s) * .58 + fbm(x / 460, y / 460, s + 3) * .8 - .2; for (const p of PEAKS) { let d = Math.hypot(x - p.x, y - p.y) / p.r; if (d > 1.4) continue; d = Math.max(0, d + (fbm(x / 17, y / 17, s + 61, 3) - .5) * .8 * Math.min(1, d * 2)); if (d < 1) { const k = 1 - d * d * (3 - 2 * d); e += ((p.e > .3 ? Math.max(e, p.e + (fbm(x / 13, y / 13, s + 67, 2) - .5) * .16) : Math.min(e, p.e)) - e) * k; } } return e; }
-function bioBase(x, y) {
-  const s = WSEED, e = landE(x, y), m = fbm(x / 55 + 100, y / 55 + 100, s + 7);
-  const t = clamp(fbm(x / 340, y / 340, s + 13) * 1.5 - .25 + (fbm(x / 80, y / 80, s + 17) - .5) * .35, 0, 1);
-  if (e < .3) return 0; if (e < .335) return 1; if (e > .74) return e > .85 && !COZY ? 17 : 7;   // 17 = 고원 절벽
-  const nearS = SPAWN0 && Math.hypot(x - SPAWN0.x, y - SPAWN0.y) < 75;   // 시작 마을 둘레는 눈밭·사막이 바로 붙지 않게(2026-11-29: 마을 남쪽이 하얗게 보이던 문제)
-  if (t < .27 && !nearS) return 5; if (t > .68 && m < .5 && !nearS) return 4; if (m > .66 && e < .52) return 6; if (m > .5) return 3; return 2;
-}
-let SPAWN0 = null;   // 시작 지점(나무를 듬성듬성하게 할 범위). genWorld가 정해요
-function cellBase(x, y, b) {
-  if (b === 17) return CELL.CLIFF; if (b < 1 || b > 7) return 0;
-  // 나무 밀도(2026-11-29 사용자: 나무가 너무 많아 움직이기 불편): 숲도 빈터가 생기게, 시작 지점 근처는 더 듬성듬성
-  const r = hash2(x, y, WSEED + 5), n = vnoise(x / 9, y / 9, WSEED + 21), cl = n < .38 ? 0 : (n - .38) * 1.9, sp = SPAWN0 && Math.hypot(x - SPAWN0.x, y - SPAWN0.y) < 70 ? .5 : 1;
-  switch (b) {
-    case 3: { const t = .3 * cl * sp; return r < t ? 1 : r < t + .015 ? 2 : r < t + .05 ? 3 : 0; }   // 숲: 평균 약 10%, 빽빽한 곳도 35% 안팎 + 빈터
-    case 2: { const t = .03 * cl * sp; return r < t ? 1 : r < t + .008 ? 2 : r < t + .035 ? 3 : 0; }
-    case 4: return r < .03 * cl ? 5 : r < .04 ? 2 : r < .046 ? 1 : 0;
-    case 5: { const t = .14 * cl * sp; return r < t ? 1 : r < t + .015 ? 2 : r < t + .025 ? 3 : 0; }
-    case 6: { const t = .16 * cl * sp; return r < t ? 1 : r < t + .05 ? 3 : r < t + .06 ? 2 : 0; }
-    case 7: return COZY ? (r < .034 ? 2 : r < .05 ? 4 : r < .064 ? 1 : 0) : r < .07 ? 2 : r < .095 ? 4 : r < .105 ? 1 : 0;
-    case 1: return r < .004 ? 2 : r < .02 ? 3 : 0;
-  }
-  return 0;
-}
-const isLandB = (x, y) => { const b = bioBase(x, y); return b >= 2 && b !== 7 && b !== 17; };
-const okAreaB = (cx, cy, r) => { for (let a = 0; a < 8; a++) if (!isLandB(Math.round(cx + Math.cos(a * .785) * r), Math.round(cy + Math.sin(a * .785) * r))) return false; return isLandB(cx, cy); };
-/* 한 구역(64칸)의 장소 후보: 좌표 해시로만 정해져서 어느 구역에서 계산해도 같은 결과 */
-function regionPlan(W, rx, ry) {
-  const key = ry * 100000 + rx; if (W.plans.has(key)) return W.plans.get(key);
-  const pl = { pois: [], ops: [] }; W.plans.set(key, pl);
-  const s = WSEED, h = hash2(rx, ry, s + 99), cx = rx * REG + 10 + Math.floor(hash2(rx, ry, s + 1) * (REG - 20)), cy = ry * REG + 10 + Math.floor(hash2(rx, ry, s + 2) * (REG - 20));
-  const dist = Math.hypot(cx - W.spawn.x, cy - W.spawn.y); if (dist < 46 || W.noPlan(cx, cy)) return pl;
-  const tier = Math.min(4, Math.floor(dist / 55)), id = "p" + rx + "_" + ry, P = p => { pl.pois.push(p); return p; };
-  const disc = (r, b) => pl.ops.push({ k: "disc", x: cx, y: cy, r, b }), struct = (x, y, w, hh, poi, code = CELL.STRUCT) => pl.ops.push({ k: "struct", x, y, w, h: hh, poi, code });
-  if (h < .2 && (rx + ry) % 2 === 0 && okAreaB(cx, cy, 11)) {
-    const nm = TOWN_NAMES[1 + Math.floor(hash2(rx, ry, s + 4) * (TOWN_NAMES.length - 1))], t = P({ id: "t" + rx + "_" + ry, type: "town", name: nm, x: cx, y: cy, r: 12, tier: 0, w: 1, h: 1 }); t.isTown = true;
-    disc(11, BIO.TOWN); const sub = (k, type, n2, ox, oy, w, hh, code) => { const p = P({ id: t.id + k, type, name: n2, x: cx + ox, y: cy + oy, w, h: hh, town: t, tier: 0 }); struct(p.x, p.y, w, hh, p, code); return p; };
-    sub("s", "shop", "상점", -5, -4, 3, 2); sub("i", "inn", "여관", 2, -4, 3, 2); sub("b", "board", "의뢰 게시판", -1, 3, 1, 1, CELL.BOARD); const sh = sub("w", "shrine", nm + " 이동석", 0, -1, 1, 1, CELL.PILLAR); sh.wp = true; return pl;
-  }
-  if (h < .26 && okAreaB(cx, cy, 17) && okAreaB(cx - 14, cy - 14, 3) && okAreaB(cx + 14, cy + 14, 3)) {   // 걸어 들어가는 고대 미궁
-    const p = P({ id, type: "maze", name: "고대 미궁", x: cx, y: cy, w: 1, h: 1, tier, guard: true, r: 16 }); const c = P({ id: id + "c", type: "chest", name: "미궁의 보물", x: cx, y: cy, w: 1, h: 1, tier, par: p });
-    pl.ops.push({ k: "maze", x: cx - 16, y: cy - 16, g: genMaze(hash2(rx, ry, s + 55)) }); struct(cx, cy, 1, 1, c, CELL.CHEST); return pl;
-  }
-  if (!okAreaB(cx, cy, 5)) return pl;
-  if (h < .44) { disc(3); const p = P({ id, type: "cave", name: "동굴", x: cx, y: cy, w: 2, h: 2, tier }); struct(cx, cy, 2, 2, p); }
-  else if (h < .64) { disc(5); const p = P({ id, type: "camp", name: "몬스터 야영지", x: cx, y: cy, w: 1, h: 1, tier, guard: true }); const c = P({ id: id + "c", type: "chest", name: "보물상자", x: cx, y: cy, w: 1, h: 1, tier, par: p }); struct(cx, cy, 1, 1, c, CELL.CHEST); }
-  else if (h < .76) { disc(5); const p = P({ id, type: "ruin", name: "고대 유적", x: cx, y: cy, w: 1, h: 1, tier, guard: true }); const c = P({ id: id + "c", type: "chest", name: "유적 상자", x: cx, y: cy, w: 1, h: 1, tier, par: p }); struct(cx, cy, 1, 1, c, CELL.CHEST); }
-  else if (h < .9) { disc(2); const p = P({ id, type: "shrine", name: `이동석 (${cx - WC0}, ${cy - WC0})`, x: cx, y: cy, w: 1, h: 1, tier, wp: true }); struct(cx, cy, 1, 1, p, CELL.PILLAR); }
-  else if (h < .97 && dist > 80) { disc(7); const p = P({ id, type: "lair", name: "용의 소굴", x: cx, y: cy, w: 1, h: 1, tier: 4, guard: true }); const c = P({ id: id + "c", type: "chest", name: "용의 보물", x: cx, y: cy, w: 1, h: 1, tier: 4, par: p }); struct(cx, cy, 1, 1, c, CELL.CHEST); }
-  return pl;
-}
-/* 마을 사이 길: 각 마을은 반경 2구역 안의 가장 가까운 마을(또는 왕도)과 ㄱ자 길로 연결 (바다는 둑길) */
-function planRoads(W, rx, ry) {
-  const pl = regionPlan(W, rx, ry); if (pl.roads) return pl.roads; pl.roads = [];
-  const t = pl.pois.find(p => p.isTown); if (!t) return pl.roads; let best = null, bd = 1e9;
-  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { if (!dx && !dy) continue; const o = regionPlan(W, rx + dx, ry + dy).pois.find(p => p.isTown); if (o) { const d = Math.hypot(o.x - t.x, o.y - t.y); if (d < bd) { bd = d; best = o; } } }
-  const cap = W.fixed[0], dc = Math.hypot(cap.x - t.x, cap.y - t.y); if (dc < bd && dc < 3.6 * REG) best = { x: cap.x, y: cap.y + 12 };
-  if (best) pl.roads.push({ a: t, b: best }); return pl.roads;
-}
-function capRoads(W) { if (W.capR) return W.capR; W.capR = []; const c = W.fixed[0], crx = Math.floor(c.x / REG), cry = Math.floor(c.y / REG); let best = null, bd = 1e9;
-  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const o = regionPlan(W, crx + dx, cry + dy).pois.find(p => p.isTown); if (o) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; best = o; } } }
-  if (best) W.capR.push({ a: { x: c.x, y: c.y - 12 }, b: best }); return W.capR; }
-function applyRoad(R, rd, x0, y0) {
-  const { a, b } = rd, ry = a.y + 2, put = (x, y) => { if (x < x0 || y < y0 || x >= x0 + REG || y >= y0 + REG) return; const i = (y - y0) * REG + (x - x0); if (R.bio[i] === BIO.TOWN || R.inter.has(i) || R.cell[i] === CELL.SWALL) return; R.bio[i] = BIO.ROAD; R.cell[i] = 0; };
-  for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x); x++) { put(x, ry); put(x, ry + 1); }
-  for (let y = Math.min(ry, b.y + 2); y <= Math.max(ry, b.y + 2); y++) { put(b.x, y); put(b.x + 1, y); }
-}
-function genMaze(seed) {   // 33x33: 8x8 방 미로 + 가운데 큰 방 + 남쪽 입구 (1 = 벽)
-  const n = 8, S = 33, g = new Uint8Array(S * S).fill(1), r = mulberry32(Math.floor(seed * 1e9)), seen = new Uint8Array(n * n), open = (x, y) => { if (x > 0 && y > 0 && x < S - 1 && y < S - 1) g[y * S + x] = 0; };
-  const carveCell = (i, j) => { for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) open(1 + i * 4 + x, 1 + j * 4 + y); };
-  const st = [[3, 7]]; seen[7 * n + 3] = 1; carveCell(3, 7);
-  while (st.length) { const [i, j] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n && !seen[b * n + a]);
-    if (!nb.length) { st.pop(); continue; } const [a, b] = nb[Math.floor(r() * nb.length)]; seen[b * n + a] = 1; carveCell(a, b);
-    if (a !== i) { const wx = 1 + Math.max(a, i) * 4 - 1; for (let y = 0; y < 3; y++) open(wx, 1 + j * 4 + y); } else { const wy = 1 + Math.max(b, j) * 4 - 1; for (let x = 0; x < 3; x++) open(1 + i * 4 + x, wy); }
-    st.push([a, b]); }
-  for (let k = 0; k < 6; k++) { const i = Math.floor(r() * (n - 1)), j = Math.floor(r() * n), wx = 1 + (i + 1) * 4 - 1; for (let y = 0; y < 3; y++) open(wx, 1 + j * 4 + y); }   // 고리 길 몇 개
-  for (let y = 12; y <= 20; y++) for (let x = 12; x <= 20; x++) open(x, y);   // 가운데 보스 방
-  for (let x = 13; x <= 15; x++) g[(S - 1) * S + x] = 0;   // 남쪽 입구
-  return g;
-}
-function registerPlan(W, pl) { if (pl.reg) return; pl.reg = true; for (const p of pl.pois) { W.pois.push(p); W.byId.set(p.id, p); if (p.isTown) { W.towns.push(p); if (typeof dun !== "undefined" && dun && dun.kind === "world" && dun.vil) townVil(p, W.towns.length - 1); } if (p.guard) W.guard.push(p); if (p.type !== "town" && p.type !== "chest" && !p.town) p.dist = Math.hypot(p.x - W.spawn.x, p.y - W.spawn.y); } }
 function applyOps(R, ops, x0, y0) {
   const inR = (x, y) => x >= x0 && y >= y0 && x < x0 + REG && y < y0 + REG, ix = (x, y) => (y - y0) * REG + (x - x0);
   for (const o of ops) {
     if (o.k === "disc") { for (let y = Math.max(y0, o.y - o.r); y <= Math.min(y0 + REG - 1, o.y + o.r); y++) for (let x = Math.max(x0, o.x - o.r); x <= Math.min(x0 + REG - 1, o.x + o.r); x++) { if ((x - o.x) ** 2 + (y - o.y) ** 2 > o.r * o.r) continue; const i = ix(x, y); if (o.force) { R.bio[i] = o.b; R.cell[i] = 0; continue; } if (R.bio[i] === 0) continue; if (o.b != null) R.bio[i] = o.b; if (R.cell[i] !== CELL.CLIFF) R.cell[i] = 0; } }
     else if (o.k === "rect") { for (let y = Math.max(y0, o.y); y < Math.min(y0 + REG, o.y + o.h); y++) for (let x = Math.max(x0, o.x); x < Math.min(x0 + REG, o.x + o.w); x++) { const i = ix(x, y); if (o.b != null) R.bio[i] = o.b; R.cell[i] = 0; R.inter.delete(i); } }
     else if (o.k === "struct") { for (let j = 0; j < o.h; j++) for (let i = 0; i < o.w; i++) { const x = o.x + i, y = o.y + j; if (!inR(x, y)) continue; R.cell[ix(x, y)] = o.code; R.inter.set(ix(x, y), o.poi); } }
-    else if (o.k === "maze") { for (let y = Math.max(y0, o.y); y < Math.min(y0 + REG, o.y + 33); y++) for (let x = Math.max(x0, o.x); x < Math.min(x0 + REG, o.x + 33); x++) { const i = ix(x, y); R.bio[i] = 7; R.cell[i] = o.g[(y - o.y) * 33 + (x - o.x)] ? CELL.SWALL : 0; R.inter.delete(i); } }
-    else if (o.k === "trees") { for (let y = Math.max(y0, o.y - o.r); y <= Math.min(y0 + REG - 1, o.y + o.r); y++) for (let x = Math.max(x0, o.x - o.r); x <= Math.min(x0 + REG - 1, o.x + o.r); x++) { const i = ix(x, y); if (R.bio[i] === BIO.DEMON && !R.cell[i] && hash2(x, y, WSEED + 77) < .045) R.cell[i] = CELL.TREE; } }
   }
 }
 function genRegion(W, rx, ry) {
   const x0 = rx * REG, y0 = ry * REG, R = { bio: new Uint8Array(REG * REG), cell: new Uint8Array(REG * REG), inter: new Map() };
-  for (let j = 0; j < REG; j++) for (let i = 0; i < REG; i++) { let b = bioBase(x0 + i, y0 + j); const c = cellBase(x0 + i, y0 + j, b); if (b === 17) b = 7; R.bio[j * REG + i] = b; R.cell[j * REG + i] = c; }
-  const near = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const pl = regionPlan(W, rx + dx, ry + dy); registerPlan(W, pl); near.push(pl); }
-  for (const pl of near) applyOps(R, pl.ops.filter(o => o.k === "disc"), x0, y0);
-  for (const pl of near) applyOps(R, pl.ops.filter(o => o.k === "maze"), x0, y0);
-  applyOps(R, W.spec.filter(o => o.k !== "struct" && o.k !== "trees" && o.x - (o.r || 0) < x0 + REG && (o.x + (o.w || 0) + (o.r || 0)) >= x0 && o.y - (o.r || 0) < y0 + REG && (o.y + (o.h || 0) + (o.r || 0)) >= y0), x0, y0);
-  applyOps(R, W.spec.filter(o => o.k === "trees"), x0, y0);
-  const bbox = rd => Math.min(rd.a.x, rd.b.x) - 2 < x0 + REG && Math.max(rd.a.x, rd.b.x) + 2 >= x0 && Math.min(rd.a.y, rd.b.y) - 2 < y0 + REG && Math.max(rd.a.y, rd.b.y) + 4 >= y0;
-  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) for (const rd of planRoads(W, rx + dx, ry + dy)) if (bbox(rd)) applyRoad(R, rd, x0, y0);
-  for (const rd of capRoads(W)) if (bbox(rd)) applyRoad(R, rd, x0, y0);
-  for (const pl of near) applyOps(R, pl.ops.filter(o => o.k === "struct"), x0, y0);
-  applyOps(R, W.spec.filter(o => o.k === "struct"), x0, y0);
-  return R;
+  for (let j = 0; j < REG; j++) for (let i = 0; i < REG; i++) { R.bio[j * REG + i] = bioBase(x0 + i, y0 + j); R.cell[j * REG + i] = cellBase(x0 + i, y0 + j); }
+  applyOps(R, W.spec.filter(o => o.k !== "struct"), x0, y0); applyOps(R, W.spec.filter(o => o.k === "struct"), x0, y0); return R;
 }
 let lastReg = null, lastRegK = -1;
 function regAt(x, y) {
@@ -3807,39 +4103,12 @@ function regAt(x, y) {
 const baseCell = (x, y) => { const R = regAt(x, y); return R.cell[(y - Math.floor(y / REG) * REG) * REG + (x - Math.floor(x / REG) * REG)]; };
 const interAt = (x, y) => { const R = regAt(x, y); return R.inter.get((y - Math.floor(y / REG) * REG) * REG + (x - Math.floor(x / REG) * REG)); };
 function genWorld() {
-  if (S.wver !== 2) { S.wver = 2; S.wedits = {}; S.crops = {}; S.wpos = null; S.wspawn = null; S.disc = ""; S.disc2 = ""; S.wp = {}; S.wcl = {}; S.wopen = {}; S.wreg = {}; }
-  S.wedits = S.wedits || {};
-  let sx = WC0, sy = WC0; PEAKS.length = 0;
-  for (let r = 0, found = false; r < 3000 && !found; r += 6) for (let a = 0; a < 16 && !found; a++) { const px = Math.round(WC0 + Math.cos(a * .3927) * r), py = Math.round(WC0 + Math.sin(a * .3927) * r); if ([2, 3].includes(bioBase(px, py)) && [2, 3].includes(bioBase(px, py + 25)) && [2, 3].includes(bioBase(px - 40, py + 20)) && [2, 3].includes(bioBase(px + 40, py)) && okAreaB(px, py, 14) && okAreaB(px, py - 12, 8) && okAreaB(px, py + 25, 14)) { sx = px; sy = py; found = true; } }
-  SPAWN0 = { x: sx, y: sy };
-  if (COZY) {   // 북동쪽 바람산, 서쪽 달호수, 남동쪽 언덕. 이미 뭔가 지어 둔 자리에는 만들지 않아요(처음 한 번 정해서 S.land에 저장)
-    const L = [{ x: sx + 62, y: sy - 50, r: 45, e: 1.13 }, { x: sx + 38, y: sy - 34, r: 20, e: .8 }, { x: sx - 64, y: sy + 2, r: 35, e: .1 }, { x: sx - 58, y: sy + 30, r: 20, e: .2 }, { x: sx + 56, y: sy + 44, r: 26, e: .9 }];
-    S.land ??= L.map(p => Object.entries(S.wedits || {}).some(([k, c]) => c >= CELL.WALL && c !== CELL.CLIFF && Math.hypot(k % WN - p.x, Math.floor(k / WN) - p.y) < p.r + 3) ? 0 : 1);
-    PEAKS.push(...L.filter((p, i) => S.land[i] !== 0));
-  }
-  const W = { N: WN, pois: [], towns: [], guard: [], byId: new Map(), plans: new Map(), regs: new Map(), spec: [], spawn: { x: sx, y: sy }, ed: NET.on ? NET.ed : S.wedits, chunks: new Map(), disc: new Set(), regrow: [], first: true };
+  if (S.wver !== 3) isleMove(); S.wedits = S.wedits || {}; isPaint();
+  const W = { N: WN, pois: [], towns: [], guard: [], byId: new Map(), regs: new Map(), spec: [], spawn: { x: WC0, y: WC0 }, ed: NET.on ? NET.ed : S.wedits, chunks: new Map(), disc: new Set(), regrow: [], first: true };
   const spec = W.spec, add = p => { W.pois.push(p); W.byId.set(p.id, p); return p; }, struct = (x, y, w, h, poi, code = CELL.STRUCT) => spec.push({ k: "struct", x, y, w, h, poi, code });
-  const VOX = sx - 15, VOY = sy + 15, HOX = VOX - 15, HOY = VOY + 1; W.vreg = { x: VOX, y: VOY }; W.hreg = { x: HOX, y: HOY };
-  W.noPlan = (x, y) => (x > HOX - 30 && x < VOX + 50 && y > sy - 40 && y < VOY + 40) || (x > sx - 40 && x < sx + 50 && y > sy - 130 && y < sy - 40);   // 마을과 포근성 둘레는 다른 장소를 두지 않아요
-  spec.push({ k: "disc", x: sx, y: sy, r: 11, b: BIO.TOWN, force: true }, { k: "disc", x: sx, y: sy - 10, r: 9, b: BIO.TOWN, force: true });
-  const cap = add({ id: "t0", type: "town", name: TOWN_NAMES[0], x: sx, y: sy, r: 17, tier: 0, w: 1, h: 1, capital: true }); W.towns.push(cap);
-  const sub = (k, type, nm, ox, oy, w, h, code) => { const p = add({ id: "t0" + k, type, name: nm, x: sx + ox, y: sy + oy, w, h, town: cap, tier: 0 }); struct(p.x, p.y, w, h, p, code); return p; };
-  sub("s", "shop", "상점", -5, -4, 3, 2); sub("i", "inn", "여관", 2, -4, 3, 2); sub("b", "board", "의뢰 게시판", -1, 3, 1, 1, CELL.BOARD); sub("w", "shrine", TOWN_NAMES[0] + " 이동석", 0, -1, 1, 1, CELL.PILLAR).wp = true;
-  // 포근성: 마을과 떨어진 북쪽(2026-11-29 사용자: 성과 마을을 구분). 마을 광장에서 길을 따라 약 95칸
-  { const kx = sx + 4, ky = sy - 95; spec.push({ k: "disc", x: kx, y: ky, r: 13, b: BIO.TOWN, force: true }, { k: "disc", x: kx, y: ky + 9, r: 6, b: BIO.TOWN, force: true });
-    const ct = add({ id: "tc", type: "town", name: "포근성", x: kx, y: ky + 6, r: 15, tier: 0, w: 1, h: 1, castleTown: true }); W.towns.push(ct); W.castle = ct;
-    const keep = add({ id: "castle", type: "castle", name: "포근성", x: kx - 5, y: ky - 4, w: 10, h: 5, town: ct, tier: 0 }); struct(keep.x, keep.y, 10, 5, keep);
-    for (const ox of [-10, 8]) { const tw = add({ id: "tower" + ox, type: "castle", name: "포근성", x: kx + ox, y: ky - 3, w: 3, h: 3, town: ct, tier: 0, deco: true }); struct(tw.x, tw.y, 3, 3, tw); }
-    const wp = add({ id: "tcw", type: "shrine", name: "포근성 이동석", x: kx, y: ky + 10, w: 1, h: 1, town: ct, tier: 0, wp: true, keepName: true }); struct(wp.x, wp.y, 1, 1, wp, CELL.PILLAR);
-    for (let k = 1; k < 16; k++) { const t = k / 16; spec.push({ k: "rect", x: Math.round(sx - 1 + (kx - sx) * t), y: Math.round(sy - 12 - (95 - 24) * t), w: 3, h: 6, b: BIO.ROAD }); } }
-  { const p = add({ id: "portal", type: "portal", name: "포근 마을 포털", x: sx + 6, y: sy + 3, w: 1, h: 1, town: cap, tier: 0 }); struct(p.x, p.y, 1, 1, p, CELL.PILLAR); }
-  spec.push({ k: "rect", x: HOX - 3, y: VOY - 3, w: VOX + 33 - (HOX - 3), h: 26, b: BIO.PLAINS }, { k: "rect", x: sx - 1, y: sy + 10, w: 2, h: VOY - sy - 10, b: BIO.ROAD });
-  // 마왕성: 왕도에서 북쪽으로 멀리
-  if (FEAT.demon) { const dx = sx + 30, dy = sy - 175; spec.push({ k: "disc", x: dx, y: dy, r: 26, b: BIO.DEMON, force: true }, { k: "trees", x: dx, y: dy, r: 24 });
-    const d = add({ id: "demon", type: "demon", name: "마왕성", x: dx - 4, y: dy - 6, w: 9, h: 4, tier: 4 }); struct(d.x, d.y, 9, 4, d); W.guard.push(d); W.demon = d; d.dist = Math.hypot(d.x - sx, d.y - sy);
-    const wp = add({ id: "demonwp", type: "shrine", name: "마왕성 입구 이동석", x: dx, y: dy + 5, w: 1, h: 1, tier: 4, wp: true, keepName: true }); struct(wp.x, wp.y, 1, 1, wp, CELL.PILLAR);
-    for (let k = 0; k < 14; k++) { const y = sy - 12 - k * 12; spec.push({ k: "disc", x: sx + Math.round(k * 30 / 14), y, r: 3, b: null }); } }   // 마왕성으로 가는 길목은 막히지 않게
-  isleSites(W, add, struct, spec);
+  W.vreg = { x: WC0 + VIL_AT[0], y: WC0 + VIL_AT[1] }; W.hreg = { x: WC0 + HOME_AT[0], y: WC0 + HOME_AT[1] };
+  for (let y = 0; y < H; y++) for (let x = 0; x < VW / T; x++) { const b = bioBase(W.vreg.x + x, W.vreg.y + y); terrain[y][x] = b === 0 ? "w" : b === 9 ? "p" : "g"; }   // 과수원·연못 구역의 칸 정보는 섬 지도와 똑같이
+  islePois(W, add, struct); isleSites(W, add, struct, spec);
   W.fixed = W.pois.slice(); landInit(W);
   for (const k of (S.disc2 || "").split(",")) if (k) W.disc.add(+k);
   for (const k in S.wreg) W.regrow.push({ k: +k, t: S.wreg[k] });
@@ -3849,12 +4118,8 @@ function wc(x, y) { if (x < 0 || y < 0 || x >= WN || y >= WN) return 255; const 
 function wb(x, y) { if (x < 0 || y < 0 || x >= WN || y >= WN) return 0; const R = regAt(x, y); return R.bio[(y - Math.floor(y / REG) * REG) * REG + (x - Math.floor(x / REG) * REG)]; }
 const DKEY = (bx, by) => by * (WN / 4) + bx;
 function getWorld() { return WORLD || (WORLD = genWorld()); }
-function poisNear(x0, y0, x1, y1) {   // 주변 구역의 장소만 (월드 전체를 훑지 않게)
-  const W = WORLD, m = 12, out = W.fixed.filter(p => p.x >= x0 - m && p.x < x1 + m && p.y >= y0 - m && p.y < y1 + m);
-  for (let ry = Math.floor((y0 - m) / REG); ry <= Math.floor((y1 + m) / REG); ry++) for (let rx = Math.floor((x0 - m) / REG); rx <= Math.floor((x1 + m) / REG); rx++) { const pl = regionPlan(W, rx, ry); registerPlan(W, pl); for (const p of pl.pois) out.push(p); }
-  return out;
-}
-function resolvePoi(id) { const W = getWorld(); let p = W.byId.get(id); if (p) return p; const m = /^[tp](\d+)_(\d+)/.exec(id); if (!m) return null; registerPlan(W, regionPlan(W, +m[1], +m[2])); return W.byId.get(id) || null; }
+function poisNear(x0, y0, x1, y1) { const m = 12; return WORLD.fixed.filter(p => p.x >= x0 - m && p.x < x1 + m && p.y >= y0 - m && p.y < y1 + m); }
+function resolvePoi(id) { return getWorld().byId.get(id) || null; }
 
 function wsolid(x, y) { const h = WORLD.hreg; if (h && x >= h.x && x < h.x + RW && y >= h.y + 2 && y < h.y + RH) return !(y === h.y + RH - 1 && (x === h.x + 5 || x === h.x + 6)); return x < 0 || y < 0 || x >= WN || y >= WN || wb(x, y) === 0 || SOLIDC[wc(x, y)] === 1; }
 function markDirty(x, y) { for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = WORLD.chunks.get(Math.floor((y + dy) / CHK) * 100000 + Math.floor((x + dx) / CHK)); if (ch) ch.dirty = true; } }
@@ -3865,29 +4130,21 @@ function setCell(x, y, code, regrow) {
   markDirty(x, y);
 }
 const wTier = (x, y) => Math.min(4, Math.floor(Math.hypot(x - WORLD.spawn.x, y - WORLD.spawn.y) / 55));
-function inTown(x, y) { return WORLD.towns.find(t => Math.hypot(t.x - x, t.y - y) < t.r) || null; }
+const townK = (x, y) => Math.hypot((x - WC0 + 5) / 31, (y - WC0 - 5) / 25);   // 마을 타원: 1보다 작으면 마을 안
+function inTown(x, y) { return townK(x + .5, y + .5) < 1 ? WORLD.towns[0] : null; }
 
 /* ===== 땅 높이: 언덕 · 산 · 곡선 해안 ("떠돌이 섬"과 합치기, 2026-12-23) =====
-   바이옴을 나누던 고도 값(landE)을 실제 높이로 바꿔요. 게임 판정(충돌·채집·건설)은 예전처럼 칸 단위 평면이고,
-   높이는 그리기·점프·활공에만 써요. 시작 마을을 높이 0으로 맞춰서 마을·집 장면은 그대로 둬도 돼요.
+   섬 지도의 높이(19-isle-map.js rawH)를 칸마다 읽어요. 게임 판정(충돌·채집·건설)은 예전처럼 칸 단위 평면이고,
+   높이는 그리기·점프·활공에만 써요. 마을을 높이 0으로 맞춰서 집 안 장면은 그대로 둬도 돼요.
    - gy(x, z): 월드 칸 좌표의 땅 높이 / wy(x, z): 지금 장면 좌표에서 서 있을 높이(물에서는 수면)
    - 마을·유적·미궁 같은 장소 둘레는 평평하게 다져요(landZones) */
 const HILL = COZY, HS = 2, HN = CHK * HS + 3, HGRID = new Map();   // 한 칸을 2로 쪼갠 격자, 구역마다 바깥 한 줄씩 더(법선용)
 let H0 = 0, SEA = -2;
 const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function rawH(x, y) {   // 해수면 0 기준
-  const e = landE(x, y); if (e < .3) return Math.max(-2.4, (e - .3) * 15);
-  const m = Math.max(0, e - .7), roll = (fbm(x / 26, y / 26, WSEED + 41, 2) - .5) * 4.6 * smooth01(.34, .5, e);
-  const h = Math.min(.35, (e - .3) * 10) + Math.max(0, e - .335) * 6 + smooth01(.33, .42, e) * .9 + roll, q = h - 1.15, fl = 1.15 + (q + Math.sqrt(q * q + .3)) / 2;   // 물에서 먼 땅은 움푹해도 모래밭이 되지 않게 아래를 받쳐요
-  return h + (fl - h) * smooth01(.345, .4, e) + m * m / (m + .06) * 46;
-}
-const ZR = { town: [13, 12], maze: [25, 10], cave: [4, 6], camp: [6.5, 6], ruin: [8, 7], shrine: [2.5, 5], lair: [9, 7], demon: [27, 14] };
-const zoneOf = p => { if (p.zone !== undefined) return p.zone; const r = ZR[p.type]; return (p.zone = !r || p.town ? null : { x: p.x, y: p.y, r: r[0], b: r[1], t: Math.max(rawH(p.x, p.y), .7) - H0 }); };
-function landInit(W) {   // genWorld 끝에서: 시작 마을 높이를 0으로
-  H0 = Math.max(1.6, rawH(W.spawn.x, W.spawn.y)); SEA = -H0; HGRID.clear(); PLATS = null; PLATQ.length = 0;
-  const s = W.spawn, V = W.vreg, h = W.hreg, c = W.castle; W.zones = [{ x: s.x, y: s.y, r: 13, b: 14, t: 0 }, { x: s.x, y: s.y - 10, r: 11, b: 14, t: 0 }, { x0: h.x - 4, y0: V.y - 4, x1: V.x + 34, y1: V.y + 24, r: 0, b: 14, t: 0 }];
-  if (c) { const t = Math.max(rawH(c.x, c.y), .9) - H0; W.zones.push({ x: c.x, y: c.y - 6, r: 16, b: 14, t }, { x: c.x, y: c.y + 4, r: 10, b: 14, t }); }
-  for (const p of W.fixed) if (!p.capital && !p.castleTown) { const z = zoneOf(p); if (z) W.zones.push(z); }
+const ZR = { cave: [2.6, 4] };
+const zoneOf = p => { if (p.zone !== undefined) return p.zone; const r = ZR[p.type]; return (p.zone = !r || p.town ? null : { x: p.x + p.w / 2, y: p.y + p.h / 2, r: r[0], b: r[1], t: Math.max(rawH(p.x + p.w / 2, p.y + p.h / 2), .7) - H0 }); };
+function landInit(W) {   // genWorld 끝에서: 마을 높이를 0으로
+  H0 = HB; SEA = -H0; HGRID.clear(); PLATS = null; PLATQ.length = 0; W.zones = W.fixed.map(zoneOf).filter(Boolean);
 }
 /* 지은 집 밑은 평평하게: 붙어 있는 벽·바닥을 한 덩어리로 보고, 그 둘레 땅을 평균 높이로 다져요(저장하지 않고 늘 계산) */
 let PLATS = null;
@@ -3909,16 +4166,12 @@ function platFlush() {   // 벽·바닥이 바뀐 덩어리의 땅과 구역을 
   for (const k of K) { HGRID.delete(k); const ch = WORLD.chunks.get(k); if (ch) ch.dirty = true; }
 }
 function landZones(x0, y0, x1, y1) {
-  const W = WORLD, m = 36, near = z => (z.x0 ?? z.x - z.r) - z.b < x1 && (z.x1 ?? z.x + z.r) + z.b > x0 && (z.y0 ?? z.y - z.r) - z.b < y1 && (z.y1 ?? z.y + z.r) + z.b > y0, L = W.zones.filter(near); for (const z of plats()) if (near(z)) L.push(z);
-  for (let ry = Math.floor((y0 - m) / REG); ry <= Math.floor((y1 + m) / REG); ry++) for (let rx = Math.floor((x0 - m) / REG); rx <= Math.floor((x1 + m) / REG); rx++) for (const p of regionPlan(W, rx, ry).pois) { const z = zoneOf(p); if (z && near(z)) L.push(z); }
-  return L;
+  const near = z => (z.x0 ?? z.x - z.r) - z.b < x1 && (z.x1 ?? z.x + z.r) + z.b > x0 && (z.y0 ?? z.y - z.r) - z.b < y1 && (z.y1 ?? z.y + z.r) + z.b > y0; return WORLD.zones.concat(plats()).filter(near);
 }
 function hPoint(x, y, Z) {
   let h = rawH(x, y) - H0, wm = 0, ws = 0, ts = 0;
   for (const z of Z) { const d = z.x0 !== undefined ? Math.hypot(Math.max(z.x0 - x, 0, x - z.x1), Math.max(z.y0 - y, 0, y - z.y1)) : Math.hypot(x - z.x, y - z.y) - z.r, w = 1 - smooth01(0, z.b, d); if (w > 0) { wm = Math.max(wm, w); ws += w; ts += w * z.t; } }
-  if (wm > 0) h += (ts / ws - h) * wm * smooth01(SEA - .4, SEA + .3, h);
-  if (h < SEA + .3) for (const [a, b] of [[-.01, -.01], [.01, -.01], [-.01, .01], [.01, .01]]) if (wb(Math.floor(x + a), Math.floor(y + b)) !== 0) return Math.max(h, SEA + .1);   // 땅 칸은 물에 잠기지 않게(바다를 건너는 길은 둑길)
-  return h;
+  if (wm > 0) h += (ts / ws - h) * wm * smooth01(SEA - .4, SEA + .3, h); return h;
 }
 function hGrid(cx, cy) {
   if (PLATQ.length) platFlush(); const k = cy * 100000 + cx; let g = HGRID.get(k); if (g) return g; if (HGRID.size > 900) for (const kk of HGRID.keys()) { HGRID.delete(kk); if (HGRID.size < 600) break; }
@@ -3931,7 +4184,7 @@ function gy(x, z) {   // 그려진 삼각형 위의 높이와 똑같이
   const a = g[o], b = g[o + 1], c = g[o + HN], d = g[o + HN + 1]; return f >= k ? a + f * (b - a) + k * (d - b) : a + k * (c - a) + f * (d - c);
 }
 const hillOn = () => HILL && WORLD && ((scene === "dun" && dun && dun.kind === "world") || (scene === "home" && SEAM()));
-const wy = (x, z) => hillOn() ? Math.max(SEA, gy(x + ORIGIN[0], z + ORIGIN[1])) : 0;
+const wy = (x, z) => { if (!hillOn()) return 0; const X = x + ORIGIN[0], Z = z + ORIGIN[1]; return Math.max(waterY(X, Z), gy(X, Z), deckY(X, Z)); };
 
 /* ----- 장면 전체를 땅에 얹기: 그리는 쪽은 예전처럼 y = 0에 놓고, 렌더 직전에 한 번에 올려요 ----- */
 function liftO(o, P, px, pz) {
@@ -3962,7 +4215,7 @@ function farLand() {
   for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) {
     const k = j * N1 + i, lx = i * FARS - half, lz = j * FARS - half, x = cx + lx, z = cz + lz, d = Math.max(Math.abs(lx), Math.abs(lz)); let h = rawH(x, z) - H0;
     for (const q of WORLD.zones) { const dd = q.x0 !== undefined ? Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.y0 - z, 0, z - q.y1)) : Math.hypot(x - q.x, z - q.y) - q.r; if (dd < q.b) h += (q.t - h) * (1 - smooth01(0, q.b, dd)); }
-    const wet = h < SEA; if (wet) c.copy(blue); else { const b = bioBase(x, z); c.copy(czGround(b === 17 ? 7 : b, x, z) || CZS.sand); if (b === 7) c.lerp(CZS.rock, .7); c.lerp(CZS.snow, smooth01(11.5, 15, h)); }
+    const wd = wdAt(x, z), lake = wd < -1.2, wet = h < SEA || lake; if (lake) h = WLV; else if (wd < 3) h = Math.max(h, -.1); if (wet) c.copy(blue); else { const b = bioBase(x, z); c.copy(czGround(b, x, z) || CZS.sand); if (b === 7) c.lerp(CZS.rock, .7); c.lerp(CZS.snow, smooth01(11.5, 15, h)); }
     P.setXYZ(k, lx, Math.max(h, SEA) - (d < R - 14 ? 9 : d < R + 6 ? 1.6 : .35), lz); C_.setXYZ(k, c.r, c.g, c.b); U.setXY(k, lx * .5, lz * .5);
   }
   for (const a of [P, C_, U]) a.needsUpdate = true; g.computeVertexNormals(); FARM_.position.set(cx, 0, cz); Object.assign(FARM_.userData, { cx, cz, w: WORLD });
@@ -4000,7 +4253,8 @@ const MK = {
   wall: () => grpOf(g => { if (HILL) B(g, .94, 1.4, .94, 0x7a6a58, 0, -.68, 0); B(g, .98, 1.3, .98, 0x9a7048, 0, .65, 0); B(g, 1.02, .12, 1.02, 0x7d5433, 0, 1.3, 0); for (const y of [.35, .75, 1.1]) B(g, 1, .05, 1, 0x7d5433, 0, y, 0); }),
   swall: () => grpOf(g => { if (HILL) B(g, .96, 1.4, .96, 0x7c7f8c, 0, -.68, 0); B(g, .98, 1.3, .98, 0x8a8e9e, 0, .65, 0); B(g, 1.02, .12, 1.02, 0xb8bcc8, 0, 1.3, 0); for (const y of [.4, .85]) B(g, 1, .05, 1, 0x6c7080, 0, y, 0); }),
 };
-const treeVar = (b, x, y) => b === 5 ? "spine" : b === 4 || b === 10 ? "dead" : b === 6 ? "willow" : b === 3 ? (hash2(x, y, 3) < .62 ? "pine" : "oak") : b === 7 ? "pine" : "oak";
+const TREEOLD = { birch: "oak", maple: "oak", cherry: "oak", poplar: "pine", palm: "oak" };   // 포근 3D가 아닌 그림체에는 새 나무 모양이 없어요
+const treeVar = (x, y) => { const n = isIn(x - WC0, y - WC0) && TREES[ISL.sp[isIx(x - WC0, y - WC0)] - 1] || "oak"; return COZY ? n : TREEOLD[n] || n; };
 
 /* ----- 구조물 모델 ----- */
 function mkShrine() { const g = new THREE.Group(); B(g, 1, .18, 1, 0x8a8e9e, 0, .09, 0); C(g, .2, .26, 1.3, 0xb8bcc8, 0, .8, 0, 6); const cr = new THREE.Mesh(geo("shc", () => new THREE.OctahedronGeometry(.26)), HDR(0x6ee7ff)); cr.position.y = 1.7; g.add(cr); g.userData.spin = cr; g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g; }
@@ -4019,16 +4273,22 @@ function wmats() { if (!WM.top) { WM.top = GRD ? groundMat() : VMAT(detailTex())
 function biomeCol(b, x, y) { return COZY && czGround(b, x, y) || new THREE.Color(BIO_C[b]).offsetHSL(0, 0, (rn(x, y, 1) - .5) * (b === 5 ? .03 : .07)); }
 const cropStage = k => { const c = S.crops[k]; return c ? Math.min(2, Math.floor((Date.now() - c.t0) / 40000)) : -1; };
 /* 포근 3D 땅: 칸마다 네모를 쌓는 대신 높이 격자 하나로 이은 부드러운 언덕. 색은 바이옴 + 물가 모래 + 가파른 바위 + 산꼭대기 눈 */
-const CZS = { sand: new THREE.Color(0xf4dca6), wet: new THREE.Color(0xd2ab78), bed: new THREE.Color(0x9fc2a4), rock: new THREE.Color(0xb3a48e), rockD: new THREE.Color(0x8c7f74), snow: new THREE.Color(0xfafcff) };
-function landColor(x, y, h, ny, out) {   // 둘레 네 칸을 섞되, 경계가 자로 그은 듯하지 않게 살짝 흔들어요
-  const jx = (cnoise(x * .9 + 11, y * .9) - .5) * .9, jy = (cnoise(x * .9, y * .9 + 23) - .5) * .9; let n = 0; out.setRGB(0, 0, 0);
-  for (const [dx, dy] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) { const X = Math.floor(x + dx + jx * .5), Y = Math.floor(y + dy + jy * .5), b = wb(X, Y); if (b === 0) continue; const w = b === 9 ? 2 : 1; out.add(biomeCol(b, X, Y).multiplyScalar(w)); n += w; }
+const CZS = { sand: new THREE.Color(0xf4dca6), wet: new THREE.Color(0xd2ab78), bed: new THREE.Color(0x9fc2a4), rock: new THREE.Color(0xb3a48e), rockD: new THREE.Color(0x8c7f74), snow: new THREE.Color(0xfafcff), path: new THREE.Color(0xa98558) };
+const CZRD = new THREE.Color();
+const plazaD = (x, y) => Math.hypot(x - WC0 - .5, y - WC0 - .5) - 7.7, roadAt = (x, y) => Math.min(pdAt(x, y), plazaD(x, y));   // 길 가장자리까지 거리(길 안이 -)
+const subBio = (X, Y) => { const b = wb(X, Y); return b === 9 && isIn(X - WC0, Y - WC0) ? ISL.ub[isIx(X - WC0, Y - WC0)] : b; };
+function landColor(x, y, h, ny, out) {   // 둘레 네 칸을 섞되, 경계가 자로 그은 듯하지 않게 살짝 흔들어요. 길은 칸이 아니라 곡선 그대로 칠해요
+  const jx = (cnoise(x * .9 + 11, y * .9) - .5) * .9, jy = (cnoise(x * .9, y * .9 + 23) - .5) * .9; let n = 0, fo = 0, be = 0; out.setRGB(0, 0, 0);
+  for (const [dx, dy] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) { const X = Math.floor(x + dx + jx * .5), Y = Math.floor(y + dy + jy * .5), b = subBio(X, Y); if (b === 0) continue; out.add(biomeCol(b, X, Y)); n++; if (b === 3) fo++; else if (b === 1) be++; }
   if (n) out.multiplyScalar(1 / n); else out.copy(CZS.sand);
-  const d = h - SEA, wob = (cnoise(x * .5 + 7, y * .5) - .5) * .5;
-  out.lerp(CZS.rockD, smooth01(.87, .72, ny + wob * .1) * .55); out.lerp(CZS.rock, smooth01(.9, .74, ny + wob * .12) * (.75 + .25 * Math.sin(h * 3 + wob * 6)));
+  const wob = (cnoise(x * .5 + 7, y * .5) - .5) * .5, pd = roadAt(x, y) + (cnoise(x * 1.1 + 5, y * 1.1) - .5) * .5;
+  if (pd < .55) { czMix(0xdfba84, 0xcfa56c, cnoise(x * .45, y * .45) * .8 + cnoise(x * 1.7, y * 1.7) * .3).toArray(CZT3); CZRD.fromArray(CZT3); if (fo) CZRD.lerp(CZS.path, fo / (n || 1) * .62); out.lerp(CZRD, smooth01(.5, -.15, pd) * (1 - be / (n || 1) * .75)); }
+  if (inland(x, y)) { const wd = wdAt(x, y), q = wd + wob; if (pd > -.2 || wd < .4) out.lerp(CZS.sand, smooth01(1.05, .35, q) * .8); out.lerp(CZS.wet, smooth01(.3, .02, wd)); return out.lerp(CZS.bed, smooth01(-.2, -1.2, h - WLV)); }
+  const d = h - SEA; out.lerp(CZS.rockD, smooth01(.87, .72, ny + wob * .1) * .55); out.lerp(CZS.rock, smooth01(.9, .74, ny + wob * .12) * (.75 + .25 * Math.sin(h * 3 + wob * 6)));
   out.lerp(CZS.snow, smooth01(11.5, 14, h + wob * 4) * smooth01(.55, .8, ny));
   out.lerp(CZS.sand, smooth01(.95, .45, d + wob)); out.lerp(CZS.wet, smooth01(.24, .08, d)); return out.lerp(CZS.bed, smooth01(-.3, -1.6, d));
 }
+const CZT3 = [0, 0, 0];
 let LANDIX = null, CZWAT = null;
 function landIndex(skip) {
   if (!skip && LANDIX) return LANDIX; const I = [], N1 = CHK * HS + 1; for (let j = 0; j < N1 - 1; j++) for (let i = 0; i < N1 - 1; i++) { if (skip && skip(Math.floor(i / HS), Math.floor(j / HS))) continue; const a = j * N1 + i, b = a + 1, c = a + N1, d = c + 1; I.push(a, c, d, a, d, b); }
@@ -4036,22 +4296,22 @@ function landIndex(skip) {
 }
 function landMeshes(cx, cy, skip) {
   const g = hGrid(cx, cy), N1 = CHK * HS + 1, x0 = cx * CHK, y0 = cy * CHK, P = new Float32Array(N1 * N1 * 3), N = new Float32Array(N1 * N1 * 3), Cc = new Float32Array(N1 * N1 * 3), U = new Float32Array(N1 * N1 * 2), c = new THREE.Color(), v = new THREE.Vector3(); let wet = false;
-  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { const o = (j + 1) * HN + i + 1, k = j * N1 + i, h = g[o]; if (h < SEA + .02) wet = true;
+  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { const o = (j + 1) * HN + i + 1, k = j * N1 + i, h = g[o]; if (h < waterY(x0 + i / HS, y0 + j / HS) + .02) wet = true;
     v.set(g[o - 1] - g[o + 1], 2 / HS, g[o - HN] - g[o + HN]).normalize(); P.set([i / HS, h, j / HS], k * 3); v.toArray(N, k * 3); landColor(x0 + i / HS, y0 + j / HS, h, v.y, c).toArray(Cc, k * 3); U.set([i / HS * .5, j / HS * .5], k * 2); }
   const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.BufferAttribute(P, 3)); bg.setAttribute("normal", new THREE.BufferAttribute(N, 3)); bg.setAttribute("color", new THREE.BufferAttribute(Cc, 3)); bg.setAttribute("uv", new THREE.BufferAttribute(U, 2)); bg.setIndex(landIndex(skip));
   const land = new THREE.Mesh(bg, wmats().top); land.receiveShadow = land.castShadow = true; if (!wet) return [land];
-  const WP = [], WD = [], WI = []; for (let j = 0; j < N1 - 1; j++) for (let i = 0; i < N1 - 1; i++) { const o = (j + 1) * HN + i + 1, q = [g[o], g[o + 1], g[o + HN], g[o + HN + 1]]; if (Math.min(...q) > SEA + .12) continue; const b = WP.length / 3; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, e], n) => { WP.push((i + a) / HS, SEA, (j + e) / HS); WD.push(clamp((SEA - q[n]) / 3 + .1, 0, 1), 0, 0); }); WI.push(b, b + 2, b + 3, b, b + 3, b + 1); }
+  const WP = [], WD = [], WI = []; for (let j = 0; j < N1 - 1; j++) for (let i = 0; i < N1 - 1; i++) { const o = (j + 1) * HN + i + 1, q = [g[o], g[o + 1], g[o + HN], g[o + HN + 1]]; const WY_ = waterY(x0 + (i + .5) / HS, y0 + (j + .5) / HS); if (Math.min(...q) > WY_ + .12) continue; const b = WP.length / 3; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, e], n) => { WP.push((i + a) / HS, WY_, (j + e) / HS); WD.push(clamp((WY_ - q[n]) / 3 + .1, 0, 1), 0, 0); }); WI.push(b, b + 2, b + 3, b, b + 3, b + 1); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(WP, 3)); wg.setAttribute("color", new THREE.Float32BufferAttribute(WD, 3)); wg.setIndex(WI); const w = new THREE.Mesh(wg, czWaterMat()); w.renderOrder = 1; return [land, w];
 }
 function buildChunk(cx, cy) {
   const W = WORLD, M_ = wmats(), x0 = cx * CHK, y0 = cy * CHK, grp = new THREE.Group(), top = new GB(x0, y0), side = new GB(x0, y0), water = new GB(x0, y0), inst = {}, czl = { g: [], f: [] }, ch = { grp, cx, cy, dirty: false, lit: [], flames: [], spins: [], crops: [], water: null };
   const gc = (x, y) => gy(x + .5, y + .5), hgt = (x, y) => wb(x, y) === 0 ? -.32 : wc(x, y) === CELL.CLIFF ? 1.3 : 0;
-  const pushI = (name, x, y, h, sc = 1) => { (inst[name] ||= []).push([x, y, h, sc]); };
+  const pushI = (name, x, y, h, sc = 1, ro) => { (inst[name] ||= []).push([x, y, h, sc, ro]); };
   const VW = new Map(), vw = (x, y) => { const k = y * 4096 + x; let v = VW.get(k); if (!v) { v = [0, 0, 0, 0, 0, 0]; let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const xx = x + dx, yy = y + dy, bb = wb(xx, yy); if (bb === undefined) continue; const cc = wc(xx, yy), l = cc === CELL.FLOOR || cc === CELL.FARM ? 5 : BIOL[bb]; v[l]++; n++; } if (!n) v[0] = 1; else for (let i = 0; i < 6; i++) v[i] /= n; VW.set(k, v); } return v.slice(); };
   const VC = new Map(), vcol = (x, y) => { const k = y * 4096 + x; let v = VC.get(k); if (!v) { v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const bb = wb(x + dx, y + dy); if (bb === 0 || bb === undefined) continue; const w = COZY && bb === 9 ? 3 : 1; v.add(biomeCol(bb, x + dx, y + dy).multiplyScalar(w)); n += w; } if (n) v.multiplyScalar(1 / n); else v.copy(biomeCol(wb(x, y), x, y)); VC.set(k, v); } return v; };
   const wcol = new THREE.Color(0x4a94d8), dirt = new THREE.Color(0x8a6a44), cliff = new THREE.Color(0x8a7d62);
-  const VR = W.vreg, HR = W.hreg, localCell = (x, y) => VR && ((x >= VR.x && x < VR.x + 30 && y >= VR.y && y < VR.y + 20) || (x >= HR.x && x < HR.x + RW && y >= HR.y + 2 && y < HR.y + RH));
-  const LM = HILL && landMeshes(cx, cy, (() => { const V = W.vreg, H = W.hreg; if (!V || V.x > x0 + CHK || V.x + 30 < x0 || V.y > y0 + CHK || V.y + 20 < y0) if (!H || H.x > x0 + CHK || H.x + RW < x0 || H.y > y0 + CHK || H.y + RH < y0) return null; return (i, j) => localCell(x0 + i, y0 + j); })());
+  const HR = W.hreg, localCell = (x, y) => HR && x >= HR.x && x < HR.x + RW && y >= HR.y + 2 && y < HR.y + RH;   // 집 안 바닥은 집 장면이 그려요
+  const LM = HILL && landMeshes(cx, cy, (() => { const H = W.hreg; if (!H || H.x > x0 + CHK || H.x + RW < x0 || H.y > y0 + CHK || H.y + RH < y0) return null; return (i, j) => localCell(x0 + i, y0 + j); })());
   for (let y = y0; y < y0 + CHK; y++) for (let x = x0; x < x0 + CHK; x++) {
     if (x >= WN || y >= WN || localCell(x, y)) continue;
     const b = wb(x, y), c = wc(x, y), H = HILL ? gc(x, y) : hgt(x, y); let col = biomeCol(b, x, y);
@@ -4067,11 +4327,11 @@ function buildChunk(cx, cy) {
       const a = dx ? [ex, H2, y] : [x, H2, ez], bb = dx ? [ex, H, y] : [x, H, ez], c3 = dx ? [ex, H, y + 1] : [x + 1, H, ez], d = dx ? [ex, H2, y + 1] : [x + 1, H2, ez];
       const u0 = dx ? y - y0 : x - x0; side.quad(a, bb, c3, d, H > 0 ? cliff : dirt, [dx, 0, dy], GRD ? [[u0 * .5, H2 * .5], [u0 * .5, H * .5], [(u0 + 1) * .5, H * .5], [(u0 + 1) * .5, H2 * .5]] : undefined);
     } }
-    if (c === CELL.TREE) pushI(treeVar(b, x, y), x, y, H, .85 + rn(x, y, 6) * .45);
+    if (c === CELL.TREE) { const ox = x + (crn(x, y, 21) - .5) * .36, oy = y + (crn(x, y, 22) - .5) * .36; pushI(treeVar(x, y), ox, oy, HILL ? gc(ox, oy) - .04 : H, .92 + crn(x, y, 6) * .32); }
     else if (c === CELL.ROCK) pushI("rock", x, y, H, .8 + rn(x, y, 6) * .6); else if (c === CELL.BUSH) pushI("bush", x, y, H, .9 + rn(x, y, 6) * .3);
     else if (c === CELL.ORE) pushI("ore", x, y, H, 1); else if (c === CELL.CACT) pushI("cactus", x, y, H, .8 + rn(x, y, 6) * .5);
     else if (c === CELL.WALL) pushI("wall", x, y, H, 1); else if (c === CELL.SWALL) pushI("swall", x, y, H, 1);
-    else if (COZY && c === 0) { if (b === 2 || b === 3 || b === 6 || b === 7 || b === 8) czCell(czl, x, y, x - x0, HILL ? (px, pz) => { const h = gy(px + x0, pz + y0); return h > 11 || h < SEA + .7 ? null : h - .015; } : H, y - y0, biomeCol(b, x, y), b === 7 ? .3 : 1); }
+    else if (COZY && c === 0) { if (b === 2 || b === 3 || b === 6 || b === 7 || b === 8) czCell(czl, x, y, x - x0, HILL ? (px, pz) => { const X = px + x0, Z = pz + y0, h = gy(X, Z); return h > 11 || roadAt(X, Z) < .35 || (inland(X, Z) ? wdAt(X, Z) < .8 : h < SEA + .7) ? null : h - .015; } : H, y - y0, biomeCol(b, x, y), b === 7 ? .3 : b === 8 ? .5 : 1, b === 8 ? .74 : 1, isIn(x - WC0, y - WC0) ? ISL.fp[isIx(x - WC0, y - WC0)] : 0); }
     else if (REAL && NAT && c === 0 && (b === 2 || b === 3 || b === 6 || b === 7 || b === 8)) { const k = Math.max(1, Math.round((b === 3 ? 3 : 2) * GRASS_DENS())); for (let i = 0; i < k; i++) if (rn(x, y, 20 + i) < .7 * Math.min(1, GRASS_DENS() * 1.4)) pushI("tuft", x + rn(x, y, 30 + i) * .9 - .45, y + rn(x, y, 40 + i) * .9 - .45, H, .7 + rn(x, y, 50 + i) * .6); }
     else if (c === 0 && (b === 2 || b === 3 || b === 8) && rn(x, y, 4) < .4) pushI("tuft", x + rn(x, y, 5) * .8 - .4, y + rn(x, y, 9) * .8 - .4, H, .8 + rn(x, y, 10) * .5);
     else if (c === CELL.FIRE) { const m = mkCampfire(); m.position.set(x + .5, H, y + .5); grp.add(m); ch.flames.push(m.userData.flame); ch.lit.push({ x: x + .5, z: y + .5, c: 0xffa040, r: 7, h: 1, i: 1.4 }); }
@@ -4080,16 +4340,18 @@ function buildChunk(cx, cy) {
     else if (c === CELL.BENCH) { const m = mkWorkbench(); m.position.set(x + .5, H, y + .5); m.rotation.y = rn(x, y, 3) > .5 ? 0 : HALF; grp.add(m); }
     else if (c === CELL.FARM) { const st = cropStage(y * WN + x), m = mkFarm(st); m.position.set(x + .5, H, y + .5); grp.add(m); ch.crops.push({ k: y * WN + x, st }); }
   }
+  // 섬 지도에 놓은 꾸밈(울타리·고사리·버섯·돌…). 그 칸에 플레이어가 뭔가 지었으면 비켜 줘요
+  for (const it of ISL.items.get(cy * 100000 + cx) || []) { const tx = Math.floor(it.x), ty = Math.floor(it.y), e = W.ed[ty * WN + tx]; if (e !== undefined && e !== 0) continue; const h = HILL ? gy(it.x, it.y) : 0; pushI(it.n, it.x - .5, it.y - .5, !HILL ? 0 : it.n === "lily" ? WLV + .03 : it.n === "reed" ? Math.max(h, WLV - .12) : h, it.s, it.r); }
   if (LM) { for (const m of LM) { m.userData.at = 1; grp.add(m); } if (LM[1]) ch.water = LM[1]; }
   if (top.p.length) grp.add(top.build(M_.top)); if (side.p.length) grp.add(side.build(M_.side)); if (water.p.length) { const m = water.build(M_.water, false); grp.add(m); ch.water = m; }
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), eu = new THREE.Euler();
   if (COZY) for (const im of czGrassMeshes(czl)) { grp.add(im); (ch.grass ||= []).push(im); im.visible = false; ch.gnear = false; }
   for (const nm in inst) {
-    if (COZY && CZN[nm]) {
-      const list = inst[nm];
-      for (const far of [0, 1]) { const im = new THREE.InstancedMesh(czGeo(nm, far), czMat(nm), list.length);
-        list.forEach(([x, y, h, sc], i) => { eu.set(0, crn(x, y, 8) * 6.283, 0); q.setFromEuler(eu); sv.set(sc, sc * (.94 + crn(x, y, 5) * .14), sc); pv.set(x + .5 - x0, h, y + .5 - y0); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); im.setColorAt(i, czTint(nm, x, y, wb(x, y))); });
-        im.castShadow = !far; im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im); (far ? (ch.lo ||= []) : (ch.hi ||= [])).push(im); im.visible = !far; }
+    if (CZN[nm] && (COZY || !MK[nm])) {
+      const list = inst[nm], small = CZSMALL.has(nm);   // 작은 것은 멀리서는 아예 그리지 않아요
+      for (const far of small ? [0] : [0, 1]) { const im = new THREE.InstancedMesh(czGeo(nm, far), czMat(nm), list.length);
+        list.forEach(([x, y, h, sc, ro], i) => { eu.set(0, ro ?? crn(x, y, 8) * 6.283, 0); q.setFromEuler(eu); sv.set(sc, sc * (ro === undefined ? .94 + crn(x, y, 5) * .14 : 1), sc); pv.set(x + .5 - x0, h, y + .5 - y0); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); im.setColorAt(i, czTint(nm, x, y, wb(x, y))); });
+        im.castShadow = !far && !CZFLAT.has(nm); im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im); (small ? (ch.sm ||= []) : far ? (ch.lo ||= []) : (ch.hi ||= [])).push(im); im.visible = !far; }
       continue;
     }
     if (REAL && NAT && NATV[nm]) {
@@ -4111,20 +4373,20 @@ function buildChunk(cx, cy) {
   for (const p of poisNear(x0, y0, x0 + CHK, y0 + CHK)) {
     if (p.x < x0 || p.x >= x0 + CHK || p.y < y0 || p.y >= y0 + CHK) continue;
     const put = (m, ox, oz, ry = 0) => { m.position.set(p.x + ox, gy(p.x + ox, p.y + oz), p.y + oz); m.rotation.y = ry; grp.add(m); return m; }, night = true;
-    if (p.type === "shop") { put(mkShop(), 1.5, 1.1); ch.lit.push({ x: p.x + 1.5, z: p.y + 2.3, c: 0xffd870, r: 5, h: 1, i: 1.3, night }); }
-    else if (p.type === "inn") { put(mkHouse(), 1.5, 1.1); ch.lit.push({ x: p.x + 1.5, z: p.y + 2.3, c: 0xffd870, r: 5, h: 1, i: 1.3, night }); }
-    else if (p.type === "deco") { const m = put(DECO[p.kind](), p.w / 2, p.h / 2); if (m.userData.mill) (ch.mills ||= []).push(m.userData.mill); if (m.userData.flame) { ch.flames.push(m.userData.flame); ch.lit.push({ x: p.x + p.w / 2, z: p.y + p.h / 2 + .4, c: 0xff9a3c, r: 5, h: .9, i: 1.2 }); } if (p.kind === "lamp") ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xffd890, r: 7, h: 2.1, i: 1.3, night: 1 }); }
-    else if (p.type === "wruin") { for (let i = 0; i < 11; i++) { const a = i * .571 + .3, h = [2.3, .6, 1.7, 2.3, .9, 1.4, 2.2, .5, 1.9, 1.1, 2.3][i]; if (i === 5) continue; const m = put(mkPillar(h), Math.cos(a) * 8 + .5, Math.sin(a) * 8 + .5); m.scale.set(1.5, 1.15, 1.5); } for (const [x, z, k] of [[-4, 3, 1.2], [5, 3.5, .9], [-2.5, -6, 1], [3.5, -6.5, .8]]) put(czModel("rock", k), x, z, x); }
+    const cxp = p.w / 2, czp = p.h / 2, ry = [0, HALF, Math.PI, -HALF][p.front || 0], fx = Math.sin(ry), fz = Math.cos(ry), porch = () => ch.lit.push({ x: p.x + cxp + fx * 2, z: p.y + czp + fz * 2, c: 0xffd870, r: 5, h: 1, i: 1.3, night });   // 문 앞 등불
+    if (p.type === "shop") { put(mkShop2(), cxp, czp, ry); porch(); }
+    else if (p.type === "inn") { put(mkInn2(), cxp, czp, ry); porch(); }
+    else if (p.type === "sign") put(mkSign(p.dir), .5, .5);
+    else if (p.type === "deco") {
+      if (!HILL && (p.kind === "bridge" || p.kind === "dock")) continue;   // 납작한 그림체는 다리 없이 길로만
+      const m = put(DECO[p.kind](p), cxp, czp, ry), dk = { bridge: [0.5, .4, 0], dock: [.25, 0, WLV + .47], plaza: [.5, .5, 0], arch: [1.5, 0, 0] }[p.kind]; if (dk) m.position.set(p.x + dk[0], dk[2], p.y + dk[1]);
+      if (m.userData.mill) (ch.mills ||= []).push(m.userData.mill); if (m.userData.flame) { ch.flames.push(m.userData.flame); ch.lit.push({ x: p.x + cxp - .9, z: p.y + czp + 1.6, c: 0xff9a3c, r: 5, h: .9, i: 1.2 }); } if (p.kind === "cottage") porch(); if (p.kind === "lamp") ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xffd890, r: 7, h: 2.1, i: 1.3, night: 1 }); }
+    else if (p.type === "wruin") { put(mkRuin2(), .5, .5); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x7fe0ff, r: 8, h: 1.6, i: 1, night: 1 }); }
     else if (p.type === "summit") for (let i = 0; i < 9; i++) { const a = i * .698 + .2; put(czModel("rock", 1.3 + (i % 3) * .4), Math.cos(a) * 7.4 + .5, Math.sin(a) * 7.4 + .5, a); }
     else if (p.type === "board") put(mkBoard(), .5, .5); else if (p.type === "portal") { const m = put(mkPortal(), .5, .5); m.scale.setScalar(1.3); ch.spins.push(m); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x6ee7ff, r: 6, h: 1.2, i: 1.2 }); }
-    else if (p.type === "shrine") { const m = put(mkShrine(), .5, .5); ch.spins.push(m.userData.spin); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x6ee7ff, r: 6, h: 1.6, i: 1.1 }); }
-    else if (p.type === "castle") { if (p.deco) put(mkTower(), 1.5, 1.5); else { put(mkCastle(), 5, 2.5); ch.lit.push({ x: p.x + 5, z: p.y + 6, c: 0xffe0a0, r: 9, h: 3, i: 1, night }); } }
-    else if (p.type === "demon") { put(mkDemonCastle(), 4.5, 2); ch.lit.push({ x: p.x + 4.5, z: p.y + 4.2, c: 0xff3a2a, r: 13, h: 2.2, i: 1.7 }); }
-    else if (p.type === "cave") put(mkCave(), 1, 1.1);
+    else if (p.type === "shrine") { const m = put(p.fountain ? mkFountain() : mkShrine(), .5, .5); ch.spins.push(m.userData.spin); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x6ee7ff, r: 6, h: 1.6, i: 1.1 }); }
+    else if (p.type === "cave") { put(mkCave2(), 1, 1.0); ch.lit.push({ x: p.x + 1.7, z: p.y + 2.2, c: 0xffd070, r: 5, h: 1.4, i: 1.2, night: 1 }); }
     else if (p.type === "chest") { put(mkChest(!!S.wopen[p.id]), .5, .5); }
-    else if (p.type === "camp") { [[-3, -1, 0xc8553d, .5], [3, -2, 0x3d6ed0, -.6], [-1, 3, 0x4a9a4a, 2.4]].forEach(([ox, oz, c, r]) => put(mkTent(c), ox + .5, oz + .5, r)); const f = put(mkCampfire(), 2.5, 1.5); ch.flames.push(f.userData.flame); ch.lit.push({ x: p.x + 2.5, z: p.y + 1.5, c: 0xffa040, r: 7, h: 1, i: 1.3 }); }
-    else if (p.type === "ruin") { for (let i = 0; i < 7; i++) { const a = i * .9; put(mkPillar(i % 3 ? 1.6 : .7), Math.cos(a) * 4 + .5, Math.sin(a) * 4 + .5); } }
-    else if (p.type === "lair") { for (let i = 0; i < 8; i++) { const a = i * .785; const m = put(mkPillar(2.2), Math.cos(a) * 6 + .5, Math.sin(a) * 6 + .5); m.traverse(o => { if (o.isMesh) o.material = M(0x5c4a5a); }); } ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xff6a3a, r: 9, h: 1.5, i: 1.4 }); }
   }
   // 구역 안 좌표로 저장(0~16칸): 묶음은 (x0, y0)에 놓아요
   for (const m of grp.children) if (!m.isInstancedMesh && !m.userData.at && (m.position.x || m.position.z)) { m.position.x -= x0; m.position.z -= y0; } grp.position.set(x0, 0, y0);
@@ -4153,7 +4415,8 @@ function drawWorldTerrain(ox = 0, oz = 0) {
   for (const [key, ch] of W.chunks) {
     if (Math.abs(ch.cx - pcx) > R + 1 || Math.abs(ch.cy - pcy) > R + 1) { G.wgrp.remove(ch.grp); disposeChunk(ch); W.chunks.delete(key); continue; }
     { const dx = ch.cx * CHK + CHK / 2 - ox - camT.x, dz = ch.cy * CHK + CHK / 2 - oz - camT.z; const d2 = dx * dx + dz * dz; ch.grp.visible = d2 < (WFOG.far + CHK) ** 2; if (!ch.grp.visible) continue;
-      const near = d2 < LOD_NEAR ** 2; if (ch.hi && ch.near !== near) { ch.near = near; ch.hi.forEach(m => m.visible = near); ch.lo.forEach(m => m.visible = !near); }
+      const near = d2 < LOD_NEAR ** 2; if (ch.hi && ch.near !== near) { ch.near = near; ch.hi.forEach(m => m.visible = near); if (ch.lo) ch.lo.forEach(m => m.visible = !near); }
+      const sn = d2 < (LOD_NEAR + 7) ** 2; if (ch.sm && ch.snear !== sn) { ch.snear = sn; ch.sm.forEach(m => m.visible = sn); }
       const gn = d2 < (COZY ? CZGF.value.y + 11 : GRASS_NEAR) ** 2; if (ch.grass && ch.gnear !== gn) { ch.gnear = gn; ch.grass.forEach(m => m.visible = gn); } }   // 가까운 구역만 원본 나무, 먼 구역은 간략 나무   // 안개 너머 구역은 그리지 않아요
     if (ch.water) ch.water.position.y = Math.sin(vtime * 1.6) * .02;
     ch.flames.forEach((f, i) => { const s = f.userData.s || 1.6, w = Math.sin(vtime * 12 + i * 2) * .12 + Math.sin(vtime * 7.3 + i) * .06; f.scale.set(s * (1 - w * .5), s * (1 + w), s * (1 - w * .5)); }); ch.spins.forEach(s => s.rotation.y += DT * 1.5); if (ch.mills) ch.mills.forEach(s => s.rotation.z -= DT * .7);
@@ -4304,37 +4567,30 @@ $("chatin").addEventListener("keydown", e => {
 $("tchat").onclick = openChat;
 if (NET.url) { $("nickrow").hidden = false; try { $("nick").value = localStorage.getItem("pokgeun-nick") || ""; } catch (e) {} }
 function newWorldDun() { return newDun({ kind: "world", exit: null, stairs: null, vil: [], pet: null, areaB: -1, tick: 0, spawnT: 0, discT: 0, saveT: 0, regT: 0, healT: 0, guardT: 0 }); }
-function townVil(t, i) { for (let k = 0; k < 2; k++) { const v = VILLAGERS[[0, 3][k]], x = (t.x + (k ? 4 : -4) + .5) * T, y = (t.y + 2.5) * T; dun.vil.push({ ...v, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); } }
 function enterWorld(pos, msg) {
   const W = getWorld(); cancelFish(); scene = "dun"; dun = newWorldDun(); W.first = true; camInit = false; sfx("portal");
   if (!S.wspawn) S.wspawn = { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   const P = player, p = pos || S.wpos || { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   landReset(); P.x = p.x; P.y = p.y; P.dx = 0; P.dy = 1; P.mounted = false; P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0; P.hp = Math.max(P.hp, 1);
   if (wsolid(Math.floor(P.x / T), Math.floor((P.y + 8) / T))) { for (let r = 1; r < 48; r++) { let ok = false; for (let a = 0; a < 16 && !ok; a++) { const x = Math.floor(P.x / T + Math.cos(a * .3927) * r), y = Math.floor((P.y + 8) / T + Math.sin(a * .3927) * r); if (!wsolid(x, y)) { P.x = (x + .5) * T; P.y = (y + .5) * T - 8; ok = true; } } if (ok) break; } }
-  W.towns.forEach((t, i) => { if (!t.capital && !t.castleTown) townVil(t, i); });   // 시작 마을은 마을 주민이, 포근성은 경비병이 있어요
   { const c = W.towns[0], mkv = (nm, model, ox, oy, lines, e) => { const x = (c.x + ox + .5) * T, y = (c.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e, model, fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
-    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 0, -7, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 길을 따라가면 포근성이 있다오. 멀리 나가면 귀한 재료가 많다 하오."], "👑");
+    mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 4, -5, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 다리를 건너면 속삭임 숲이라오. 숲길 끝에는 아주 오래된 유적이 있지."], "👑");
     for (const v of VILLAGERS.filter(v => v.square)) { const x = (c.x + v.square[0] + .5) * T, y = (c.y + v.square[1] + .5) * T - 8; dun.vil.push({ ...v, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); }
-    const k = W.castle; if (k) { const kv = (nm, ox, oy, lines) => { const x = (k.x + ox + .5) * T, y = (k.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e: "🛡️", model: "guard", fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
-      kv("근위병", -2, -2, GUARD_LINES); kv("근위병", 2, -2, GUARD_LINES); kv("성문 경비병", -4, 3, GUARD_LINES); kv("성문 경비병", 4, 3, GUARD_LINES); }
     if (!S.wp[c.id + "w"]) S.wp[c.id + "w"] = 1; }
   dun.pet = activePet() ? { x: P.x - 20, y: P.y, cd: 0 } : null; S.wpos = { x: P.x, y: P.y }; WDUN = dun; storyCheck(); hud();
-  if (msg !== null) say(msg || "🌍 넓은 세상 — 어디로든 갈 수 있어요. 마을·동굴·이동석을 찾아보세요! (B 건설 · N 지도 · J 의뢰)", 4500);
+  if (msg !== null) say(msg || "🏝️ 포근 섬에 온 걸 환영해요! 길을 따라가면 숲·호수·바람산·해변이 나와요.", 4500);
 }
 function mkMonT(i, depth, x, y) { const b = MONS[i], sc = 1 + .3 * (depth - 1), hp = Math.round(b.hp * sc); return eliteify({ ...b, x, y, hp, mhp: hp, dmg: Math.round(b.dmg * sc), xp: Math.round(b.xp * sc), cd: 0, flash: 0, kb: 0, kx: 0, ky: 0, boss: false, dpt: depth, tier: Math.floor((depth - 1) / 2), world: true }); }
 function spawnNear() {
   const P = player, a = Math.random() * 6.283, d = 16 + Math.random() * 11, x = Math.floor(P.x / T + Math.cos(a) * d), y = Math.floor((P.y + 8) / T + Math.sin(a) * d);
   if (x < 2 || y < 2 || x >= WN - 2 || y >= WN - 2) return; const b = wb(x, y); if (b < 1 || b === 8 || wsolid(x, y)) return;
-  if (WORLD.towns.some(t => Math.hypot(t.x - x, t.y - y) < 19)) return; { const v = WORLD.vreg, h = WORLD.hreg; if (v && x > v.x - 4 && x < v.x + W + 4 && y > v.y - 4 && y < v.y + H + 4) return; if (h && x > h.x - 3 && x < h.x + RW + 3 && y > h.y - 3 && y < h.y + RH + 3) return; }   // 마을·집 바로 바깥까지 몬스터가 나와요
+  const tk = townK(x, y); if (tk < 1.12 || pdAt(x, y) < 1) return;   // 마을 바로 바깥부터. 길 한가운데에는 나타나지 않아요
   const tier = wTier(x, y), night = darkness() > .25, tb = BIOSPAWN[b] || BIOSPAWN[2], list = night ? tb.n : tb.d, [kind, idx] = list[ri(list.length)], px = (x + .5) * T, py = (y + .5) * T - 8;
   // 마을 근처(40칸 안)에서는 낮에도 약한 새 몬스터(슬라임·말벌·버섯돌이)가 자주 나와요 — 시작하자마자 전투를 맛볼 수 있게
-  const v = WORLD.vreg, nearV = v && Math.hypot(x - (v.x + W / 2), y - (v.y + H / 2)) < 40;
+  const nearV = tk < 2;
   const m = nearV && Math.random() < .7 ? mkMonT(ri(3), 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); if (fireAt(px, py, FIRE_R * 1.4)) return; m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
 }
 function spawnGuards(p) {
-  if (p.type === "maze") { const tier = p.tier, x0 = p.x - 16, y0 = p.y - 16, n = 7 + tier * 2; let k = 0;
-    for (let t = 0; t < 400 && k < n; t++) { const x = x0 + 1 + ri(31), y = y0 + 1 + ri(26); if (wsolid(x, y) || Math.hypot(x - p.x, y - p.y) < 5) continue; const m = Math.random() < .6 ? mkMonT([0, 1, 2, 3, 4, 5][ri(6)], 1 + tier * 2 + 1, (x + .5) * T, (y + .5) * T - 8) : mkDino(Math.min(4, 1 + ri(4)), tier, (x + .5) * T, (y + .5) * T - 8, false); m.hostile = true; m.world = true; m.poi = p.id; m.tier = tier; dun.mons.push(m); k++; }
-    const b = mkMon(5 + tier * 2, (p.x + .5) * T, (p.y - 2.5) * T, true); b.world = true; b.poi = p.id; b.tier = tier; b.dpt = 5 + tier * 2; dun.mons.push(b); return; }
   if (p.type === "demon") { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, m = mkMonT([3, 4, 5, 5, 2][ri(5)], 7, (p.x + p.w / 2) * T + Math.cos(a) * 6.5 * T, (p.y + p.h + 3) * T + Math.sin(a) * 3.2 * T); m.hostile = true; m.world = true; m.poi = p.id; m.tier = 4; dun.mons.push(m); } return; }
   const cx = (p.x + .5) * T, cy = (p.y + .5) * T, tier = p.tier, n = p.type === "lair" ? 3 : 4 + tier;
   if (p.type === "lair") { const b = mkMon(6 + tier, cx, cy - 40, true); b.world = true; b.poi = p.id; b.tier = 4; b.dpt = 6 + tier; dun.mons.push(b); }
@@ -4352,6 +4608,9 @@ function discoverWp(poi) {
   if (S.wp[poi.id]) return; S.wp[poi.id] = 1; sfx("lvl"); say(`📍 ${poi.name} 발견! (N 지도에서 이동할 수 있어요)`, 3000); burst(player.x, player.y, 24, ["#6ee7ff", "#fff"], 100, .9, -40, 1.2);
   gainXp(25 + (poi.tier || 0) * 20); qEvent("disc", null);
 }
+// 지금 있는 구역 이름(처음 들어설 때 한 번 알려 줘요)
+const ZONES = [["🌲 속삭임 숲", [3]], ["⛰️ 바람산", [7]], ["🌊 달호수", [6]], ["🏖️ 남쪽 해변", [1]]];
+function zoneName(px, py) { if (Math.hypot(px - WC0 - RUIN_AT[0], py - WC0 - RUIN_AT[1]) < 10) return "🏛️ 잊혀진 유적"; const b = wb(px, py), z = ZONES.find(z => z[1].includes(b === 9 && isIn(px - WC0, py - WC0) ? ISL.ub[isIx(px - WC0, py - WC0)] : b)); return z ? z[0] : ""; }
 function worldTick(dt) {
   const P = player, W = WORLD, px = Math.floor(P.x / T), py = Math.floor((P.y + 8) / T);
   dun.spawnT += dt; const cap = darkness() > .25 ? 30 : 22;
@@ -4363,8 +4622,7 @@ function worldTick(dt) {
     for (const p of NP) { if (!p.guard && p.type !== "demon") continue; if (S.wcl[p.id]) continue; const d = Math.hypot((p.x + .5) * T - P.x, (p.y + .5) * T - P.y) / T; if (d < 30 && !p.spawned) { p.spawned = true; spawnGuards(p); say(`⚠️ ${p.name}이(가) 가까워요!`, 2200); } else if (d > 75 && p.spawned) { p.spawned = false; dun.mons = dun.mons.filter(m => m.poi !== p.id); } }
     for (const p of NP) if (p.wp && !S.wp[p.id] && Math.hypot(p.x - px, p.y - py) < 4) discoverWp(p);
     const tw = inTown(px, py); if (tw && dun.inTown !== tw.id && !document.body.classList.contains("m2")) say(`🏘️ ${tw.name} — 안전지대예요`, 2500); dun.inTown = tw ? tw.id : null;
-    const mz = NP.find(q => q.type === "maze" && Math.abs(q.x - px) <= 16 && Math.abs(q.y - py) <= 16); if ((mz ? mz.id : null) !== dun.inMaze) { dun.inMaze = mz ? mz.id : null; if (mz) say(`🏛️ ${mz.name} · 위험도 ${"★".repeat(mz.tier + 1)}${S.wcl[mz.id] ? " (소탕 완료)" : " — 가운데 방의 보스를 쓰러뜨리세요"}`, 3000); dun.areaB = -2; }
-    const b = wb(px, py); if (b !== dun.areaB && !tw && !dun.inMaze && !inVreg(px, py)) { dun.areaB = b; if (b > 0) say(`${BIO_E[b]} ${BIO_N[b]} · 위험도 ${"★".repeat(wTier(px, py) + 1)}`, 2200); }
+    const b = wb(px, py); if (b !== dun.areaB && !tw) { dun.areaB = b; const z = zoneName(px, py); if (z && z !== dun.zone) { dun.zone = z; say(z, 2400); } }
   }
   dun.discT += dt; if (dun.discT > .5) { dun.discT = 0; const cx = px >> 2, cy = py >> 2; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 10) W.disc.add(DKEY(cx + i, cy + j)); }
   dun.regT += dt; if (dun.regT > 2) { dun.regT = 0; const now = Date.now(); for (let i = W.regrow.length - 1; i >= 0; i--) { const r = W.regrow[i]; if (now > r.t) { if (W.ed[r.k] === 0) { delete W.ed[r.k]; markDirty(r.k % WN, Math.floor(r.k / WN)); } delete S.wreg[r.k]; W.regrow.splice(i, 1); } } }
@@ -4372,7 +4630,7 @@ function worldTick(dt) {
   dun.saveT += dt; if (dun.saveT > 5) { dun.saveT = 0; S.wpos = { x: P.x, y: P.y }; save(); }
   for (const v of dun.vil) {
     if (Math.hypot(v.x - P.x, v.y - P.y) > 40 * T) continue; if (v.talk > 0) { v.talk -= dt; continue; }
-    v.t -= dt; if (v.t <= 0) { v.t = 1 + Math.random() * 2.5; const a = Math.random() < .35 ? null : Math.random() * 6.283; v.vx = a === null ? 0 : Math.cos(a) * 28; v.vy = a === null ? 0 : Math.sin(a) * 28; if (Math.hypot(v.x - v.hx, v.y - v.hy) > 6 * T) { const b2 = Math.atan2(v.hy - v.y, v.hx - v.x); v.vx = Math.cos(b2) * 28; v.vy = Math.sin(b2) * 28; } }
+    v.t -= dt; if (v.t <= 0) { v.t = 1 + Math.random() * 2.5; const a = Math.random() < .35 ? null : Math.random() * 6.283; v.vx = a === null ? 0 : Math.cos(a) * 28; v.vy = a === null ? 0 : Math.sin(a) * 28; if (Math.hypot(v.x - v.hx, v.y - v.hy) > 2.4 * T) { const b2 = Math.atan2(v.hy - v.y, v.hx - v.x); v.vx = Math.cos(b2) * 28; v.vy = Math.sin(b2) * 28; } }
     tryMove(v, v.vx * dt, v.vy * dt);
   }
   if (fishing) { fishing.t -= dt; if (fishing.t <= 0) { if (fishing.state === "wait") { fishing.state = "bite"; fishing.t = .9; sfx("ui"); } else { say("놓쳤어요…"); fishing = null; } } }
@@ -4381,7 +4639,7 @@ function worldGather() {
   const P = player;
   for (const o of [26, 38]) {
     const tx = Math.floor((P.x + P.dx * o) / T), ty = Math.floor((P.y + 8 + P.dy * o) / T), c = wc(tx, ty);
-    if (c < 1 || c > 5) continue; const hp0 = gatherHp(c); if (!hp0) { say("⛏️ 철광석은 곡괭이가 있어야 캘 수 있어요. 제작(C)에서 돌곡괭이를 만들어 보세요.", 2600); return; }
+    if (c < 1 || c > 5) continue; if (inTown(tx, ty) && wb(tx, ty) === BIO.TOWN) { if (o === 38) continue; say("🌳 마을 나무는 함께 가꾸는 나무예요. 다리 건너 숲에서 구해 보세요.", 2400); return; } const hp0 = gatherHp(c); if (!hp0) { say("⛏️ 철광석은 곡괭이가 있어야 캘 수 있어요. 제작(C)에서 돌곡괭이를 만들어 보세요.", 2600); return; }
     const key = ty * WN + tx, hp = (dun.nhp[key] ?? hp0) - 1, b = wb(tx, ty); toolUse(CELL_TOOL[c]);
     sfx("chop"); shake = Math.max(shake, 1); burst((tx + .5) * T, (ty + .5) * T - 8, 6, c === 2 || c === 4 ? ["#b8bcc8", "#8a8e9e"] : c === 1 ? ["#a87645", "#7d5433", "#3d8444"] : ["#6dbb4f", "#3d8444"], 80, .4, 160, 1);
     if (hp > 0) { dun.nhp[key] = hp; return; }
@@ -4396,7 +4654,7 @@ function worldAct() {
   const v = dun.vil.find(v => Math.hypot(v.x - fx_, v.y + 8 - fy_) < 40); if (v) { if (v.model === "king" && FEAT.story) openKing(); else talk(v); return true; }
   if (buildSel) { buildPlace(tx, ty); return true; }
   if (winteract(tx, ty)) return true;
-  if (wb(tx, ty) === 0 && !inTown(tx, ty)) { fishing = { tx, ty, state: "wait", t: 1.5 + R() * 3 }; sfx("splash"); burst((tx + .5) * T, (ty + .6) * T, 6, ["#a8dcf5", "#fff"], 40, .3, 160, .3); say("찌를 던졌어요…", 1200); return true; }
+  if (wb(tx, ty) === 0) { fishing = { tx, ty, state: "wait", t: 1.5 + R() * 3 }; sfx("splash"); burst((tx + .5) * T, (ty + .6) * T, 6, ["#a8dcf5", "#fff"], 40, .3, 160, .3); say("찌를 던졌어요…", 1200); return true; }
   return false;
 }
 function sleepAt(pos, name) {
@@ -4407,12 +4665,11 @@ function winteract(tx, ty) {
   const k = ty * WN + tx, poi = interAt(tx, ty), c = wc(tx, ty);
   if (poi) {
     if (poi.type === "shop") { openShop(); return true; }
-    if (poi.type === "inn") { sleepAt({ x: (poi.x + 1.5) * T, y: (poi.y + 3) * T }, "여관"); return true; }
+    if (poi.type === "inn") { sleepAt({ x: (poi.x + poi.w + 1) * T, y: (poi.y + poi.h / 2) * T }, "여관"); return true; }
     if (poi.type === "board") { togglePanel("quest"); return true; }
     if (poi.type === "shrine") { discoverWp(poi); togglePanel("map"); return true; }
     if (poi.type === "portal") { leaveDungeon(false, true); return true; }
     if (poi.type === "cave") { const depth = clamp(1 + Math.floor(Math.hypot(poi.x - WORLD.spawn.x, poi.y - WORLD.spawn.y) / 45), 1, 12), ret = { x: (poi.x + 1) * T, y: (poi.y + 3) * T }; S.wpos = ret; save(); enterDungeon(depth, false, undefined, ret); return true; }
-    if (poi.type === "castle") { say("🏰 포근성 — 국왕 폐하는 앞뜰에서 기다리고 계세요. (L: 왕국)", 3000); return true; }
     if (poi.type === "demon" && FEAT.demon) { say("😈 마왕성에 들어갑니다… 모든 각오를 하세요!", 2500); enterDemon(poi); return true; }
     if (poi.type === "chest") { openChest(poi); return true; }
     return false;
@@ -4451,7 +4708,7 @@ function buildPlace(tx, ty) {
 }
 function worldRemove() {
   const P = player, tx = Math.floor((P.x + P.dx * 26) / T), ty = Math.floor((P.y + 8 + P.dy * 26) / T), c = wc(tx, ty);
-  if (!PIECE_OWN.has(c)) return say("직접 지은 건물만 철거할 수 있어요.", 1400);
+  if (!PIECE_OWN.has(c) || WORLD.ed[ty * WN + tx] === undefined) return say("직접 지은 건물만 철거할 수 있어요.", 1400);   // 마을 텃밭처럼 원래 있던 것은 그대로
   const b = BUILD.find(b => b.code === c); if (b) for (const k in b.cost) S.mat[k] = (S.mat[k] || 0) + Math.floor(b.cost[k] / 2);
   delete S.crops[ty * WN + tx]; setCell(tx, ty, 0, false); sfx("pick"); burst((tx + .5) * T, (ty + .5) * T, 8, ["#d9b07c", "#fff"], 60, .4, 160, .5); hud(); save();
 }
@@ -4477,8 +4734,8 @@ function landReset() { const P = player; P.air = 0; P.vz = 0; P.glide = false; P
 const cellTop = (x, y) => {   // 떠 있을 때 넘어갈 수 있는 높이
   if (dun.kind !== "world") return 99; if (wb(x, y) === 0) return 0;
   const h = WORLD.hreg; if (h && x >= h.x && x < h.x + RW && y >= h.y + 2 && y < h.y + RH) return 4.4;
-  if (inVreg(x, y)) { const vx = x - WORLD.vreg.x, vy = y - WORLD.vreg.y; return terrain[vy][vx] === "w" ? 0 : rockAt(vx, vy) ? .8 : treeAt(vx, vy) ? 2.4 : 4.4; }
-  const c = wc(x, y); return c === CELL.ROCK || c === CELL.ORE || c === CELL.CHEST || c === CELL.BED ? .8 : c === CELL.FIRE ? .4 : c === CELL.CACT ? 1.3 : c === CELL.TREE || c === CELL.PILLAR ? 2.4 : c === CELL.WALL || c === CELL.SWALL ? 1.5 : c === CELL.STRUCT ? 4.4 : 1.1;
+  if (inVreg(x, y)) { const vx = x - WORLD.vreg.x, vy = y - WORLD.vreg.y; if (treeAt(vx, vy)) return 2.4; }
+  const c = wc(x, y); return c === CELL.ROCK || c === CELL.ORE || c === CELL.CHEST || c === CELL.BED ? .8 : c === CELL.FIRE ? .4 : c === CELL.FENCE || c === CELL.LOW ? .7 : c === CELL.HEDGE ? .62 : c === CELL.CACT ? 1.3 : c === CELL.TREE || c === CELL.PILLAR ? 2.4 : c === CELL.WALL || c === CELL.SWALL ? 1.5 : c === CELL.STRUCT ? 4.4 : 1.1;
 };
 function pBlocked(cx, cy, hw, hh) {   // 플레이어 전용: 떠 있으면 낮은 칸은 지나가요
   if (!inAir() || scene !== "dun") return blocked(cx, cy, hw, hh);
@@ -4602,7 +4859,7 @@ function drawWorldEnts(g, P, pz) {
   }
   if (NET.on) { labelT(NET.name, P.x / T, pz, 2.1, "#ffe27a"); if (NET.mySayT > 0) labelT(NET.mySay, P.x / T, pz, 2.7, "#ffffff"); }
   if (fishing) { const be = ent(fishing, () => ({ g: mkBobber() }), g.dyn); be.g.position.set(fishing.tx + .5, -.05 + (fishing.state === "bite" ? Math.abs(Math.sin(vtime * 20)) * .2 : Math.sin(vtime * 3) * .03), fishing.ty + .7); labelT(fishing.state === "bite" ? "❗" : "…", P.x / T, pz, 2.4, fishing.state === "bite" ? "#ff6a6a" : "#ffffff"); }
-  for (const p of poisNear(camT.x - 12, camT.z - 26, camT.x + 12, camT.z + 9)) { if (Math.abs(p.x - camT.x) > 12 || Math.abs(p.y - camT.z) > 9) continue; if (p.type === "maze") labelT("🏛️ " + p.name, p.x + .5, p.y + 17.5, .3); else if (p.type === "shop" || p.type === "inn") labelT(p.name, p.x + 1.5, p.y + 2.3, .3); else if (p.type === "board" || p.type === "shrine" || p.type === "portal") labelT(p.name, p.x + .5, p.y + 1.3, .4, p.type === "board" ? "#fff3d6" : "#8fefff"); else if (p.type === "castle" && !p.deco) labelT("🏰 포근성", p.x + 5, p.y + 5.4, .4, "#ffe27a"); else if (p.type === "demon") labelT("😈 마왕성", p.x + 4.5, p.y + 4.4, .4, "#ff6a6a"); else if (p.type === "cave") labelT("동굴 (깊이 " + clamp(1 + Math.floor(p.dist / 45), 1, 12) + ")", p.x + 1, p.y + 2.5, .3); else if (p.type === "chest") labelT(S.wopen[p.id] ? "빈 상자" : p.name, p.x + .5, p.y + 1.2, .3, "#f5d142"); }
+  for (const p of poisNear(camT.x - 12, camT.z - 26, camT.x + 12, camT.z + 9)) { if (Math.abs(p.x - camT.x) > 12 || Math.abs(p.y - camT.z) > 9) continue; if (p.type === "shop" || p.type === "inn") labelT(p.name, p.x + (p.front === 1 ? p.w + .3 : p.w / 2), p.y + (p.front === 1 ? p.h / 2 : p.h + .3), .3); else if (p.type === "board" || (p.type === "shrine" && !p.fountain)) labelT(p.name, p.x + .5, p.y + 1.3, .4, p.type === "board" ? "#fff3d6" : "#8fefff"); else if (p.type === "sign" && Math.hypot(p.x + .5 - P.x / T, p.y + .5 - pz) < 5) labelT(p.name, p.x + .5, p.y + .5, 1.75); else if (p.type === "cave") labelT("동굴 (깊이 " + clamp(1 + Math.floor(p.dist / 45), 1, 12) + ")", p.x + 1, p.y + 2.5, .3); else if (p.type === "chest") labelT(S.wopen[p.id] ? "빈 상자" : p.name, p.x + .5, p.y + 1.2, .3, "#f5d142"); }
 }
 function drawMiniWorld() {
   const loc = scene !== "dun", o0x = loc ? WORLD.vreg.x * T : 0, o0y = loc ? WORLD.vreg.y * T : 0;   // 마을(지역 장면)에서는 월드 좌표로 바꿔서 그려요
@@ -4933,7 +5190,7 @@ function mkBlade() { const g = new THREE.Group(), m = B(g, .5, .05, .13, 0xe8f0f
    - 시작 마을 둘레의 정해진 장소: 서북쪽 잊혀진 유적(수정 퍼즐 → 활공 날개), 북동쪽 바람산 꼭대기(골렘)
    - 모코(광장)·피오(유적 앞)의 이어지는 부탁 5개 — S.tale = { i: 몇 번째, on: 받았는지, have: 진행 }
    - 모닥불: 약한 몬스터가 다가오지 못해요 / 무기마다 다른 3연속 동작
-   - 마을 광장: 풍차·우물·시장·대장간·가로등
+   - 마을 꾸밈 모양(DECO). 놓는 자리는 19-isle-place.js
    모양은 전부 코드로 만든 우리 화풍이에요(떠돌이 섬의 모델은 쓰지 않아요). */
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
@@ -4941,17 +5198,16 @@ const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-6, -4], [6, -3], [1
 Object.assign(ZR, { wruin: [9, 8], summit: [7, 8] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
-  spec.push({ k: "disc", x: rx, y: ry, r: 8, b: 2, force: true }, { k: "disc", x: px, y: py, r: 6, b: 7, force: true });
+  spec.push({ k: "disc", x: rx, y: ry, r: 8, b: null }, { k: "disc", x: px, y: py, r: 6, b: 7 });
   one("wruin", "wruin", "잊혀진 유적", rx, ry);
   CRY_AT.forEach(([ox, oy], i) => { const p = one("wcry" + i, "crystal", "빛바랜 수정", rx + ox, ry + oy, { i }); struct(p.x, p.y, 1, 1, p, CELL.PILLAR); });
   { const p = one("waltar", "altar", "바람의 제단", rx, ry); struct(p.x, p.y, 1, 1, p, CELL.CHEST); }
   const g = one("wsummit", "summit", "바람산 꼭대기", px, py, { guard: true, tier: 1 }), c = one("wsummitc", "chest", "골렘의 보물", px, py - 3, { tier: 1, par: g }); struct(c.x, c.y, 1, 1, c, CELL.CHEST);
-  const cap = W.towns[0], deco = (kind, ox, oy, w = 1, h = 1, code) => { const p = add({ id: "wd" + kind + ox + "_" + oy, type: "deco", kind, name: "", x: sx + ox, y: sy + oy, w, h, town: cap, tier: 0 }); struct(p.x, p.y, w, h, p, code); };
-  deco("windmill", -11, -9, 3, 3); deco("well", 4, 6, 2, 2); deco("stall", -8, 5, 3, 2); deco("forge", -11, 0, 2, 2); for (const [x, y] of [[-3, 1], [8, -1], [-3, -8], [3, 10]]) deco("lamp", x, y, 1, 1, CELL.PILLAR);
 }
 
 /* ----- 모양 ----- */
 const DECO = {
+  plaza: () => mkPlaza(), bridge: () => mkBridge(), dock: () => mkDock(), bench: () => mkBench2(), arch: () => mkArch(), forge: () => mkForge2(), giant: p => mkGiant(p.flip), cottage: p => mkCottage(p.look),
   windmill() {
     const g = new THREE.Group(); C(g, 1.32, 1.42, .5, 0xa9a39c, 0, .25, 0, 14); C(g, .92, 1.28, 2.9, 0xf6e9d2, 0, 1.9, 0, 14); C(g, 1.12, 1.12, .12, 0xb98a5a, 0, 3.36, 0, 14); K(g, 1.22, 1.25, 0xd4614a, 0, 4.0, 0, 14); Sp(g, .13, 0xf5d98a, 0, 4.66, 0);
     B(g, .62, 1.05, .14, 0x8a5a34, 0, .95, 1.2); B(g, .76, .12, .2, 0xb98a5a, 0, 1.52, 1.2); for (const [x, y, z, r] of [[.86, 1.9, .7, .9], [-.86, 2.3, .62, -.95]]) { const w = B(g, .34, .4, .1, 0x8fd0e8, x, y, z, { r: [0, r, 0] }); }
@@ -4967,11 +5223,7 @@ const DECO = {
     const g = new THREE.Group(); for (const [x, z] of [[-1.25, -.6], [1.25, -.6], [-1.25, .6], [1.25, .6]]) B(g, .1, z > 0 ? 1.85 : 2.15, .1, 0x8a5a34, x, z > 0 ? .92 : 1.07, z); B(g, 2.6, .12, .8, 0xc99b64, 0, .82, .3); B(g, 2.5, .7, .08, 0xb98a5a, 0, .42, .66);
     for (let i = 0; i < 6; i++) B(g, .46, .06, 1.65, i % 2 ? 0xfff4dc : 0x6bbf8a, -1.15 + i * .46, 2.08, 0, { r: [.2, 0, 0] }); [0xe8503a, 0xf6b94a, 0x8fca4e, 0xe88ab0].forEach((c, i) => { B(g, .5, .14, .5, 0x9a6a3e, -.95 + i * .63, .95, .3); for (let k = 0; k < 5; k++) Sp(g, .1, c, -.95 + i * .63 + [-.13, .13, -.13, .13, 0][k], 1.06 + (k === 4 ? .1 : 0), .3 + [-.12, -.12, .12, .12, 0][k]); }); return g;
   },
-  forge() {
-    const g = new THREE.Group(); B(g, 1.5, .9, 1.1, 0x8f8a86, 0, .45, -.3); B(g, 1.2, 1.1, .8, 0x7b7672, 0, 1.4, -.4); C(g, .26, .34, 1.3, 0x7b7672, 0, 2.5, -.45, 8); B(g, .8, .5, .1, 0x2c2320, 0, .62, .24); const f = flame(g, 0, .55, .3, 1.1); g.userData.flame = f;
-    C(g, .24, .3, .44, 0x6b4a2e, .95, .22, .62, 8); B(g, .62, .16, .24, 0x4c5058, .95, .54, .62); K(g, .1, .26, 0x4c5058, 1.34, .54, .62, 6, { r: [0, 0, -HALF] }); return g;
-  },
-  lamp() { const g = new THREE.Group(); C(g, .16, .22, .16, 0x8f8a86, 0, .08, 0, 8); C(g, .05, .07, 1.9, 0x5a4636, 0, 1.05, 0, 8); B(g, .1, .06, .1, 0x5a4636, 0, 2.02, 0); const l = Sp(g, .17, 0xffe9b0, 0, 2.2, 0); l.material = WIN; K(g, .24, .16, 0x5a4636, 0, 2.42, 0, 8); return g; },
+  lamp: () => mkLamp2(),
 };
 function mkCrystal() {
   const g = new THREE.Group(), st = c => { const m = Mu(c); m.vertexColors = true; return m; }, add = (geom, m) => { const o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -5050,13 +5302,13 @@ function useAltar() {
   if (S.wing) return say("제단에 바람 소리만 남아 있어요.", 1800);
   S.wing = 1; sfx("lvl"); pAnim("Cheer", 1.4); burst(player.x, player.y, 40, ["#f6b94a", "#fff", "#8ff4ff"], 140, 1.1, -40, 1); say("🪽 활공 날개를 얻었어요! 높은 곳에서 점프한 뒤, 공중에서 점프를 계속 누르고 있으면 날 수 있어요.", 7000); save();
 }
-{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; say({ windmill: "풍차가 느긋하게 돌고 있어요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 1800); return true; } } return wi.call(this, tx, ty); }; }
+{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; if (p.kind === "bench") { heal(5); say("🪑 의자에 앉아 잠깐 쉬었어요.", 1600); return true; } say(p.msg || { windmill: "풍차가 느긋하게 돌고 있어요. 밀밭이 황금빛이에요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 2200); return true; } if (p.type === "sign") { say("🪧 " + p.name, 2600); return true; } } return wi.call(this, tx, ty); }; }
 
 /* ----- 모코와 피오의 이어지는 부탁 ----- */
 const TALE = [
   { by: "모코", n: "모닥불에 넣을 나무", k: "wood", need: 10, unit: "나무", ask: "안녕! 난 모코야. 오늘 밤 모닥불을 피우고 싶은데… 나무 10개만 모아 줄래?", hint: "숲이나 들판의 나무를 베면 나무가 나와!", done: "우와, 이렇게 많이! 고마워. 이건 내가 아끼던 묘목이야.", r: { bells: 150, sapling: 2, xp: 30 } },
   { by: "모코", n: "말랑말랑 소동", k: "slime", need: 5, unit: "슬라임", ask: "큰일이야, 슬라임들이 텃밭에서 통통 튀어 다녀! 다섯 마리만 쫓아내 줘.", hint: "슬라임은 마을 둘레 들판에 자주 나타나.", done: "이제 당근이 무사해! 물약을 나눠 줄게.", r: { bells: 220, potions: 2, xp: 45 } },
-  { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 서쪽 언덕 너머 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
+  { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 다리 건너 숲길 끝 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
   { by: "피오", n: "잊혀진 유적의 빛", k: "ruin", need: 1, unit: "유적", ask: "나는 피오, 옛 유적을 찾아다녀요. 저 수정 셋은 만지면 잠깐 빛나는데, 꺼지기 전에 셋을 모두 밝혀야 해요. 도와줄래요?", hint: "가장 먼 수정부터 시작해서 돌면 시간이 넉넉해요. 구르기도 도움이 돼요.", done: "정말 해냈군요! 제단의 날개는 당신 거예요. 언덕에서 날아 보세요.", r: { bells: 300, xp: 80 } },
   { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
 ];
@@ -5068,7 +5320,7 @@ function taleEvent(k, n = 1) {
 function taleTalk(v) {
   const q = taleQ(), t = S.tale; sfx("talk"); v.talk = 4; const sp = (s, d) => say(`${v.e} ${v.name}: ${s}`, d || clamp(1500 + s.length * 75, 2600, 7500));
   if (!q) return sp(v.lines[v.line++ % v.lines.length]);
-  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 서북쪽 유적 앞에 있어. 광장에서 왼쪽 위로 쭉 가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
+  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 숲속 유적 앞에 있어. 다리를 건너서 숲길만 쭉 따라가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
   if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
   if (t.have < q.need) return sp(q.hint);
   const r = q.r; S.bells += r.bells; if (r.sapling) S.inv.sapling = (S.inv.sapling || 0) + r.sapling; if (r.potions) S.potions += r.potions; if (r.fame) addFame(r.fame); if (r.gear) dun.loot.push({ t: "gear", it: genGear(Math.max(4, S.lv + 3), 1, { rar: r.gear }), x: v.x, y: v.y + 40 }); gainXp(r.xp);
@@ -5477,10 +5729,10 @@ function inVilFrame(fn) {
   finally { if (scene === "out") { scene = sc; dun = sd; P.x += ox; P.y += oy; } }
 }
 // 마을 칸이 막혀 있는지(연못·건물·나무·바위) — 장면과 상관없이
-const vilSolid = (x, y) => terrain[y][x] === "w" || inRect(HOUSE, x, y) || inRect(SHOP, x, y) || inRect(CAVE, x, y) || !!treeAt(x, y) || !!rockAt(x, y);
+const vilSolid = (x, y) => terrain[y][x] === "w" || !!treeAt(x, y) || !!rockAt(x, y) || SOLIDC[wc(x + WORLD.vreg.x, y + WORLD.vreg.y)] === 1;
 { const ws = wsolid; wsolid = function (x, y) { if (VMERGE && inVreg(x, y)) return vilSolid(x - WORLD.vreg.x, y - WORLD.vreg.y); return ws.call(this, x, y); }; }
 const inWorld = () => scene === "dun" && dun && dun.kind === "world";
-function vilFacing() { if (!VMERGE || !inWorld() || !WORLD || !WORLD.vreg) return false; const P = player; return inVreg(Math.floor((P.x + P.dx * 26) / T), Math.floor((P.y + 8 + P.dy * 26) / T)); }
+function vilFacing() { if (!VMERGE || !inWorld() || !WORLD || !WORLD.vreg) return false; const P = player, x = Math.floor((P.x + P.dx * 26) / T), y = Math.floor((P.y + 8 + P.dy * 26) / T); return inVreg(x, y) && !interAt(x, y) && !(wc(x, y) >= 1 && wc(x, y) <= 5); }   // 섬 지도의 나무·의자·우물은 월드 행동으로
 // 월드 행동: 마을 쪽을 바라보면 마을 행동(도구 자동). 몬스터가 가까우면 공격이 먼저
 { const wa = worldAct; worldAct = function () {
   if (!fishing && !buildSel && vilFacing() && !dun.mons.some(m => !(m.wild && !m.hostile) && Math.hypot(m.x - player.x, m.y - player.y) < 72)) { inVilFrame(() => act()); if (fishing && inWorld() && !fishing.wv) { fishing.tx += WORLD.vreg.x; fishing.ty += WORLD.vreg.y; fishing.wv = 1; } return true; }   // 마을 연못 낚시는 월드 낚시로 이어서 처리
@@ -5493,7 +5745,7 @@ function vilToWorld() { if (VMERGE && scene === "out" && started) { getWorld(); 
 function drawVillageEntsW() {
   if (!VMERGE || !inWorld()) return drawVillageEnts(false);
   const n0 = labels.length, P = player, V = WORLD.vreg, near = Math.abs(P.x / T - (V.x + W / 2)) < W && Math.abs((P.y + 8) / T - (V.y + H / 2)) < H;
-  inVilFrame(() => { drawVillageEnts(near); if (near) { labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); } });
+  inVilFrame(() => drawVillageEnts(near));
   for (let i = n0; i < labels.length; i++) { labels[i].x += V.x; labels[i].z += V.y; }
 }
 // 데스크톱: 5 = 묘목 심기(마을 땅을 바라볼 때)
@@ -5518,7 +5770,6 @@ function feelTarget() {   // 월드에서 가장 그럴듯한 대상 {px,py(월�
   const consider = (px, py, tx, ty, R) => { const dx = px - fx, dy = py - fy, d = Math.hypot(dx, dy); if (d > R || d < 1) return; const cos = (dx * ux + dy * uy) / d, sc = d * (1.5 - .5 * cos); if (sc < bs) { bs = sc; best = { px, py, tx, ty }; } };
   const V = WORLD.vreg, inV = V && inVreg(ptx, pty);
   for (let y = pty - 2; y <= pty + 2; y++) for (let x = ptx - 2; x <= ptx + 2; x++) {
-    if (inVreg(x, y)) continue;
     if (AIM_CELLS.has(wc(x, y)) || interAt(x, y)) consider((x + .5) * T, (y + .5) * T, x, y, T * 1.6);
   }
   for (const v of dun.vil) consider(v.x, v.y + 8, Math.floor(v.x / T), Math.floor((v.y + 8) / T), T * 1.5);
@@ -5527,7 +5778,6 @@ function feelTarget() {   // 월드에서 가장 그럴듯한 대상 {px,py(월�
     for (const t of trees) consider(ox + (t.x + .5) * T, oy + (t.y + .5) * T, V.x + t.x, V.y + t.y, R);
     for (const f of flowers) if (!(f.back > 0)) consider(ox + (f.x + .5) * T, oy + (f.y + .5) * T, V.x + f.x, V.y + f.y, R);
     for (const v of villagers) consider(ox + v.x, oy + v.y + 8, V.x + Math.floor(v.x / T), V.y + Math.floor((v.y + 8) / T), R);
-    for (const r of [SHOP, CAVE]) consider(ox + (r.x + r.w / 2) * T, oy + (r.y + r.h - .5) * T, V.x + Math.floor(r.x + r.w / 2), V.y + r.y + r.h - 1, T * 1.8);
   }
   return best;
 }

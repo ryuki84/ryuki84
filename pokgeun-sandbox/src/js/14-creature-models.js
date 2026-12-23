@@ -41,6 +41,7 @@ function loadMonsters() {
 }
 const MONFIX = {};   // 원본에서 거의 검게 저장된 피부색 바로잡기
 function mkMonG(k) {
+  if (COZY && CRIT[k]) return mkCritter(k);
   const root = THREE.SkeletonUtils.clone(MONM.src[k]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(MONM.sc[k]);
   const fix = MONFIX[k] || {}; root.traverse(o => { if (o.isMesh) { const src = o.material, col = src.map ? 0xffffff : fix[src.name] ?? (src.color ? src.color.getHex() : 0xffffff), m = toonPatch(TOON({ color: col, map: src.map || null, gradientMap: gradTex, ...(PBRL ? { roughness: .78 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });   // 텍스처 없는 모델은 원래 재질 색 유지
   const mixer = new THREE.AnimationMixer(root), acts = {}, act = n => acts[n] || (acts[n] = mixer.clipAction(MONM.map[k][n]));

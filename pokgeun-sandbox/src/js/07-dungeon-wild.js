@@ -97,7 +97,7 @@ function leaveDungeon(dead, village) {
     enterWorld(pos, dead ? "💀 쓰러졌어요… 벨의 10%를 잃고 리스폰 지점으로 돌아왔어요." : "🌍 오픈월드로 돌아왔어요."); save(); return;
   }
   scene = "out"; dun = null; P.mounted = false;
-  if (wild || world) { P.x = 1 * T; P.y = 10.5 * T; } else if (arena) { P.x = (ARENA.x + 1.5) * T; P.y = (ARENA.y + ARENA.h + 1.6) * T; } else { P.x = (CAVE.x + 1) * T; P.y = 4.5 * T; }
+  if (wild || world) { P.x = 15.5 * T; P.y = -4.5 * T; } else if (arena) { P.x = (ARENA.x + 1.5) * T; P.y = (ARENA.y + ARENA.h + 1.6) * T; } else { P.x = (CAVE_AT[0] - VIL_AT[0] + 1) * T; P.y = (CAVE_AT[1] - VIL_AT[1] + 3) * T; }   // 과수원 구역 좌표로 적은 광장 · 동굴 앞
   P.dx = 0; P.dy = 1; P.hp = pstats().maxhp;
   sfx(dead ? "die" : "portal");
   if (dead) { S.bells = Math.floor(S.bells * .9); say("💀 쓰러졌어요… 벨의 10%를 잃었어요."); } else say("마을로 돌아왔어요 🏡");

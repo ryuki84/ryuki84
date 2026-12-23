@@ -1,16 +1,8 @@
 /* ----- 마을 ----- */
 let VBUILT = false;
-function buildVillage() {
-  VBUILT = true; const g = G.village;
-  g.add(G.vterr = terrainGroup(W, H, (x, y) => terrain[y] && terrain[y][x], "village"));
-  const put = (m, r, ox = 0) => { m.position.set(r.x + r.w / 2 + ox, 0, r.y + r.h / 2 + .1); g.add(m); return m; };
-  put(mkHouse(), HOUSE); put(mkShop(), SHOP); put(mkCave(), CAVE); put(mkGate(), WILDG, .0); if (FEAT.arena) put(mkArena(), ARENA);
-  G.gateX = WILDG.x + WILDG.w / 2; G.gateZ = WILDG.y + WILDG.h / 2 + .1;
-}
+function buildVillage() { VBUILT = true; }   // 땅과 건물은 섬 지도(20-world-chunks.js)가 그려요. 여기는 과일나무·꽃·동물·곤충만
 function drawVillageEnts(act) {
   const g = G, P = player, night = darkness() > .25;
-  g.vterr.userData.water.position.y = Math.sin(vtime * 1.6) * .02;
-  flames.forEach((f, i) => { f.scale.setScalar(1.2 + Math.sin(vtime * 12 + i * 2) * .15); });
   for (const t of trees) {
     const e = ent(t, mkTreeBody, g.vdyn), st = t.age < 20 ? 0 : t.age < 60 ? 1 : 2, key = st + t.kind;
     if (e.key !== key) { g.vdyn.remove(e.g); LIVE.delete(e); ENT.delete(t); const n = ent(t, mkTreeBody, g.vdyn); n.key = key; n.g.position.set(t.x + .5, 0, t.y + .5); continue; }
@@ -46,9 +38,7 @@ function drawVillage() {
     const be = ent(fishing, () => ({ g: mkBobber() }), g.vdyn); be.g.position.set(fishing.tx + .5, -.05 + (fishing.state === "bite" ? Math.abs(Math.sin(vtime * 20)) * .2 : Math.sin(vtime * 3) * .03), fishing.ty + .7);
     labelT(fishing.state === "bite" ? "❗" : "…", P.x / T, pz, 2.4, fishing.state === "bite" ? "#ff6a6a" : "#ffffff");
   }
-  if (night) { for (const wx of [-.9, .9]) light(HOUSE.x + HOUSE.w / 2 + wx, HOUSE.y + HOUSE.h / 2 + 1.1, 4.5, 0xffd870, .8, 1.3); light(SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h / 2 + 1.2, 5, 0xffd870, 1, 1.4); light(G.gateX - .75, G.gateZ, 4, 0xffa534, 2, 1.3); light(G.gateX + .75, G.gateZ, 4, 0xffa534, 2, 1.3); }
   PL0.x = P.x / T; PL0.z = pz; PL0.r = night ? 6 : 3; PL0.i = night ? 1.5 : .0; PL0.h = 1.8; PL0.c = 0xffd9a0;
-  labelT("내 집", HOUSE.x + HOUSE.w / 2, HOUSE.y + HOUSE.h + .3, .3); labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); if (FEAT.arena) labelT("서바이벌 아레나", ARENA.x + 1.5, ARENA.y + ARENA.h + .3, .3);
   if (started && !modal) { const { tx, ty } = target(); cursorAt(tx, ty, terrain[ty] && terrain[ty][tx] === "w" ? -.1 : .03); } else G.cursor.visible = false;
   follow(P.x / T, pz, W, H, D); finish(D); overlay(WORLD && WORLD.vreg && MOBUI() ? drawMiniWorld : null);
 }
@@ -66,6 +56,7 @@ function buildHome() {
   for (const x of [0, RW]) { wl.quad([x, 0, 2], [x, H2, 2], [x, H2, RH], [x, 0, RH], wc, [x ? -1 : 1, 0, 0]); wl.quad([x, 0, 2], [x, .9, 2], [x, .9, RH], [x, 0, RH], wd, [x ? -1 : 1, 0, 0]); }
   g.add(wl.build(VMAT())); B(g, RW + .4, .15, .15, dark, RW / 2, H2 + .07, 2); B(g, .15, .15, RH - 2, dark, 0, H2 + .07, 2 + (RH - 2) / 2); B(g, .15, .15, RH - 2, dark, RW, H2 + .07, 2 + (RH - 2) / 2);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), TOON({ color: 0x2a1c14, gradientMap: gradTex })); out.rotation.x = -HALF; out.position.set(RW / 2, -.01, RH / 2); g.add(out); G.homeOut = out;
+  if (COZY) { const q = mkHomeShell(); q.sh.add(q.roof); g.add(q.sh); G.homeRoof = q.roof; G.homeShell = q.sh; return; }
   const sh = new THREE.Group(), roof = new THREE.Group(), wcol = 0xf3e3c0, tcol = 0x8a5a34;   // 바깥에서 보이는 집 외벽 · 지붕 (안에 들어가면 지붕과 앞벽이 사라짐)
   B(sh, RW + .44, H2, .2, wcol, RW / 2, H2 / 2, 1.88); for (const x of [-.12, RW + .12]) B(sh, .2, H2, RH - 2 + .24, wcol, x, H2 / 2, 2 + (RH - 2) / 2);
   B(sh, RW + .5, .22, RH - 2 + .5, 0x9a8a78, RW / 2, .11 - .2, 2 + (RH - 2) / 2, { rs: true });

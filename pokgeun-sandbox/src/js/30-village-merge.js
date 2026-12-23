@@ -14,10 +14,10 @@ function inVilFrame(fn) {
   finally { if (scene === "out") { scene = sc; dun = sd; P.x += ox; P.y += oy; } }
 }
 // 마을 칸이 막혀 있는지(연못·건물·나무·바위) — 장면과 상관없이
-const vilSolid = (x, y) => terrain[y][x] === "w" || inRect(HOUSE, x, y) || inRect(SHOP, x, y) || inRect(CAVE, x, y) || !!treeAt(x, y) || !!rockAt(x, y);
+const vilSolid = (x, y) => terrain[y][x] === "w" || !!treeAt(x, y) || !!rockAt(x, y) || SOLIDC[wc(x + WORLD.vreg.x, y + WORLD.vreg.y)] === 1;
 { const ws = wsolid; wsolid = function (x, y) { if (VMERGE && inVreg(x, y)) return vilSolid(x - WORLD.vreg.x, y - WORLD.vreg.y); return ws.call(this, x, y); }; }
 const inWorld = () => scene === "dun" && dun && dun.kind === "world";
-function vilFacing() { if (!VMERGE || !inWorld() || !WORLD || !WORLD.vreg) return false; const P = player; return inVreg(Math.floor((P.x + P.dx * 26) / T), Math.floor((P.y + 8 + P.dy * 26) / T)); }
+function vilFacing() { if (!VMERGE || !inWorld() || !WORLD || !WORLD.vreg) return false; const P = player, x = Math.floor((P.x + P.dx * 26) / T), y = Math.floor((P.y + 8 + P.dy * 26) / T); return inVreg(x, y) && !interAt(x, y) && !(wc(x, y) >= 1 && wc(x, y) <= 5); }   // 섬 지도의 나무·의자·우물은 월드 행동으로
 // 월드 행동: 마을 쪽을 바라보면 마을 행동(도구 자동). 몬스터가 가까우면 공격이 먼저
 { const wa = worldAct; worldAct = function () {
   if (!fishing && !buildSel && vilFacing() && !dun.mons.some(m => !(m.wild && !m.hostile) && Math.hypot(m.x - player.x, m.y - player.y) < 72)) { inVilFrame(() => act()); if (fishing && inWorld() && !fishing.wv) { fishing.tx += WORLD.vreg.x; fishing.ty += WORLD.vreg.y; fishing.wv = 1; } return true; }   // 마을 연못 낚시는 월드 낚시로 이어서 처리
@@ -30,7 +30,7 @@ function vilToWorld() { if (VMERGE && scene === "out" && started) { getWorld(); 
 function drawVillageEntsW() {
   if (!VMERGE || !inWorld()) return drawVillageEnts(false);
   const n0 = labels.length, P = player, V = WORLD.vreg, near = Math.abs(P.x / T - (V.x + W / 2)) < W && Math.abs((P.y + 8) / T - (V.y + H / 2)) < H;
-  inVilFrame(() => { drawVillageEnts(near); if (near) { labelT("다람쥐 상점", SHOP.x + SHOP.w / 2, SHOP.y + SHOP.h + .3, .3); labelT("던전 입구", CAVE.x + CAVE.w / 2, CAVE.y + CAVE.h + .35, .3); labelT("🏠 내 집 ←", G.gateX, G.gateZ + .3, .3); labelT("🏘️ 마을 광장 ↑", 15, -.6, .3); } });
+  inVilFrame(() => drawVillageEnts(near));
   for (let i = n0; i < labels.length; i++) { labels[i].x += V.x; labels[i].z += V.y; }
 }
 // 데스크톱: 5 = 묘목 심기(마을 땅을 바라볼 때)

@@ -14,8 +14,8 @@ function landReset() { const P = player; P.air = 0; P.vz = 0; P.glide = false; P
 const cellTop = (x, y) => {   // 떠 있을 때 넘어갈 수 있는 높이
   if (dun.kind !== "world") return 99; if (wb(x, y) === 0) return 0;
   const h = WORLD.hreg; if (h && x >= h.x && x < h.x + RW && y >= h.y + 2 && y < h.y + RH) return 4.4;
-  if (inVreg(x, y)) { const vx = x - WORLD.vreg.x, vy = y - WORLD.vreg.y; return terrain[vy][vx] === "w" ? 0 : rockAt(vx, vy) ? .8 : treeAt(vx, vy) ? 2.4 : 4.4; }
-  const c = wc(x, y); return c === CELL.ROCK || c === CELL.ORE || c === CELL.CHEST || c === CELL.BED ? .8 : c === CELL.FIRE ? .4 : c === CELL.CACT ? 1.3 : c === CELL.TREE || c === CELL.PILLAR ? 2.4 : c === CELL.WALL || c === CELL.SWALL ? 1.5 : c === CELL.STRUCT ? 4.4 : 1.1;
+  if (inVreg(x, y)) { const vx = x - WORLD.vreg.x, vy = y - WORLD.vreg.y; if (treeAt(vx, vy)) return 2.4; }
+  const c = wc(x, y); return c === CELL.ROCK || c === CELL.ORE || c === CELL.CHEST || c === CELL.BED ? .8 : c === CELL.FIRE ? .4 : c === CELL.FENCE || c === CELL.LOW ? .7 : c === CELL.HEDGE ? .62 : c === CELL.CACT ? 1.3 : c === CELL.TREE || c === CELL.PILLAR ? 2.4 : c === CELL.WALL || c === CELL.SWALL ? 1.5 : c === CELL.STRUCT ? 4.4 : 1.1;
 };
 function pBlocked(cx, cy, hw, hh) {   // 플레이어 전용: 떠 있으면 낮은 칸은 지나가요
   if (!inAir() || scene !== "dun") return blocked(cx, cy, hw, hh);

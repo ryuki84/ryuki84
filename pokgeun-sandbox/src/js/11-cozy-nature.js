@@ -69,11 +69,11 @@ function czStone(r, d, q, at, lo = 0x8f8c96, hi = 0xb9c08a) {
 const CZGC = {}, czGeo = (nm, far = 0) => CZGC[nm + far] || (CZGC[nm + far] = CZN[nm](far)), CZTREE = new Set(["oak", "pine", "spine", "willow"]);
 let CZM = null;
 // 나무 잎은 바람에 살짝 흔들리고, 주인공을 가리면 비쳐 보여요(addFade)
-const czMat = nm => { CZM ||= { tree: addFade(windMat({ vertexColors: true }, .016)), soft: windMat({ vertexColors: true }, .03), rigid: toonPatch(TOON({ vertexColors: true })) }; return CZTREE.has(nm) ? CZM.tree : nm === "bush" || nm === "dead" ? CZM.soft : CZM.rigid; };
+const czMat = nm => { CZM ||= { tree: addFade(windMat({ vertexColors: true }, .016)), soft: windMat({ vertexColors: true, side: THREE.DoubleSide }, .03), rigid: toonPatch(TOON({ vertexColors: true })) }; return CZTREE.has(nm) ? CZM.tree : CZSOFT.has(nm) ? CZM.soft : CZM.rigid; };
 function czModel(nm, k = 1) { const g = new THREE.Group(), m = new THREE.Mesh(czGeo(nm), czMat(nm)); m.castShadow = m.receiveShadow = true; g.add(m); g.scale.setScalar(k); return g; }
 const czTintC = new THREE.Color();
 // 같은 모양이라도 조금씩 다른 색: 나무는 노란빛~푸른빛, 바위는 밝기(사막은 모래색)
-const czTint = (nm, x, y, b) => { const a = crn(x, y, 3), k = .92 + crn(x, y, 4) * .16; return CZTREE.has(nm) || nm === "bush" ? czTintC.setRGB(k * (.9 + a * .24), k, k * (1.06 - a * .2)) : b === 4 ? czTintC.setRGB(k * 1.18, k * 1.0, k * .8) : b === 5 ? czTintC.setRGB(k * 1.08, k * 1.1, k * 1.2) : czTintC.setRGB(k, k, k); };
+const czTint = (nm, x, y, b) => { const a = crn(x, y, 3), k = .92 + crn(x, y, 4) * .16; return CZTREE.has(nm) || nm === "bush" || nm === "fern" ? czTintC.setRGB(k * (.9 + a * .24), k, k * (1.06 - a * .2)) : b === 4 ? czTintC.setRGB(k * 1.18, k * 1.0, k * .8) : b === 5 ? czTintC.setRGB(k * 1.08, k * 1.1, k * 1.2) : czTintC.setRGB(k, k, k); };
 
 /* ----- 풀 · 꽃 ----- */
 let CZG = null;
@@ -102,10 +102,11 @@ function czGrassParts() {
 const CZFC = [0xfff4f0, 0xffb3c0, 0xffdc7a, 0xc9b4f5].map(c => new THREE.Color(c));
 const czDens = () => gfxLv === "low" ? 2 : TOUCHDEV || gfxLv === "mid" ? 3 : 5;   // 한 칸에 심는 풀 포기
 // 풀 한 칸: 뭉친 곳과 빈 곳이 자연스럽게 섞이게. (x, y)는 무늬용 좌표, (px, pz)는 놓을 자리
-function czCell(list, x, y, px, h, pz, col, k = 1) {
+function czCell(list, x, y, px, h, pz, col, k = 1, sz = 1, fp = 0) {   // k 빽빽한 정도, sz 풀 키, fp 꽃밭 색(1~4, 0은 꽃밭 아님)
   const n = Math.round(czDens() * k * clamp((cnoise(x * .23, y * .23) - .16) * 2.1, .12, 1.15));
   const at = typeof h === "function" ? h : () => h;   // 언덕에서는 포기마다 땅 높이가 달라요(null이면 심지 않음)
-  for (let i = 0; i < n; i++) { const X = px + crn(x, y, 20 + i), Z = pz + crn(x, y, 40 + i), Y = at(X, Z); if (Y !== null) list.g.push([X, Y, Z, .6 + crn(x, y, 60 + i) * .55, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]); }
+  for (let i = 0; i < n; i++) { const X = px + crn(x, y, 20 + i), Z = pz + crn(x, y, 40 + i), Y = at(X, Z); if (Y !== null) list.g.push([X, Y, Z, (.6 + crn(x, y, 60 + i) * .55) * sz, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]); }
+  if (fp) { for (let i = 0; i < (LITE() ? 2 : 3); i++) { const X = px + crn(x, y, 101 + i), Z = pz + crn(x, y, 111 + i), Y = at(X, Z); if (Y !== null) list.f.push([X, Y, Z, .85 + crn(x, y, 121 + i) * .5, crn(x, y, 131 + i) * 6.283, CZFC[crn(x, y, 141 + i) < .78 ? fp - 1 : Math.floor(crn(x, y, 151 + i) * 4)], 1]); } return; }
   if (crn(x, y, 7) < (cnoise(x * .17 + 60, y * .17) > .56 ? .2 : .02) * k) { const X = px + crn(x, y, 8), Z = pz + crn(x, y, 9), Y = at(X, Z); if (Y !== null) list.f.push([X, Y, Z, .8 + crn(x, y, 10) * .5, crn(x, y, 11) * 6.283, CZFC[Math.floor(crn(x, y, 12) * 4)], 1]); }
 }
 function czGrassMeshes(list) {

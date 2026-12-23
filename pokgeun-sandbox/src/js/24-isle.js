@@ -2,7 +2,7 @@
    - 시작 마을 둘레의 정해진 장소: 서북쪽 잊혀진 유적(수정 퍼즐 → 활공 날개), 북동쪽 바람산 꼭대기(골렘)
    - 모코(광장)·피오(유적 앞)의 이어지는 부탁 5개 — S.tale = { i: 몇 번째, on: 받았는지, have: 진행 }
    - 모닥불: 약한 몬스터가 다가오지 못해요 / 무기마다 다른 3연속 동작
-   - 마을 광장: 풍차·우물·시장·대장간·가로등
+   - 마을 꾸밈 모양(DECO). 놓는 자리는 19-isle-place.js
    모양은 전부 코드로 만든 우리 화풍이에요(떠돌이 섬의 모델은 쓰지 않아요). */
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
@@ -10,17 +10,16 @@ const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-6, -4], [6, -3], [1
 Object.assign(ZR, { wruin: [9, 8], summit: [7, 8] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
-  spec.push({ k: "disc", x: rx, y: ry, r: 8, b: 2, force: true }, { k: "disc", x: px, y: py, r: 6, b: 7, force: true });
+  spec.push({ k: "disc", x: rx, y: ry, r: 8, b: null }, { k: "disc", x: px, y: py, r: 6, b: 7 });
   one("wruin", "wruin", "잊혀진 유적", rx, ry);
   CRY_AT.forEach(([ox, oy], i) => { const p = one("wcry" + i, "crystal", "빛바랜 수정", rx + ox, ry + oy, { i }); struct(p.x, p.y, 1, 1, p, CELL.PILLAR); });
   { const p = one("waltar", "altar", "바람의 제단", rx, ry); struct(p.x, p.y, 1, 1, p, CELL.CHEST); }
   const g = one("wsummit", "summit", "바람산 꼭대기", px, py, { guard: true, tier: 1 }), c = one("wsummitc", "chest", "골렘의 보물", px, py - 3, { tier: 1, par: g }); struct(c.x, c.y, 1, 1, c, CELL.CHEST);
-  const cap = W.towns[0], deco = (kind, ox, oy, w = 1, h = 1, code) => { const p = add({ id: "wd" + kind + ox + "_" + oy, type: "deco", kind, name: "", x: sx + ox, y: sy + oy, w, h, town: cap, tier: 0 }); struct(p.x, p.y, w, h, p, code); };
-  deco("windmill", -11, -9, 3, 3); deco("well", 4, 6, 2, 2); deco("stall", -8, 5, 3, 2); deco("forge", -11, 0, 2, 2); for (const [x, y] of [[-3, 1], [8, -1], [-3, -8], [3, 10]]) deco("lamp", x, y, 1, 1, CELL.PILLAR);
 }
 
 /* ----- 모양 ----- */
 const DECO = {
+  plaza: () => mkPlaza(), bridge: () => mkBridge(), dock: () => mkDock(), bench: () => mkBench2(), arch: () => mkArch(), forge: () => mkForge2(), giant: p => mkGiant(p.flip), cottage: p => mkCottage(p.look),
   windmill() {
     const g = new THREE.Group(); C(g, 1.32, 1.42, .5, 0xa9a39c, 0, .25, 0, 14); C(g, .92, 1.28, 2.9, 0xf6e9d2, 0, 1.9, 0, 14); C(g, 1.12, 1.12, .12, 0xb98a5a, 0, 3.36, 0, 14); K(g, 1.22, 1.25, 0xd4614a, 0, 4.0, 0, 14); Sp(g, .13, 0xf5d98a, 0, 4.66, 0);
     B(g, .62, 1.05, .14, 0x8a5a34, 0, .95, 1.2); B(g, .76, .12, .2, 0xb98a5a, 0, 1.52, 1.2); for (const [x, y, z, r] of [[.86, 1.9, .7, .9], [-.86, 2.3, .62, -.95]]) { const w = B(g, .34, .4, .1, 0x8fd0e8, x, y, z, { r: [0, r, 0] }); }
@@ -36,11 +35,7 @@ const DECO = {
     const g = new THREE.Group(); for (const [x, z] of [[-1.25, -.6], [1.25, -.6], [-1.25, .6], [1.25, .6]]) B(g, .1, z > 0 ? 1.85 : 2.15, .1, 0x8a5a34, x, z > 0 ? .92 : 1.07, z); B(g, 2.6, .12, .8, 0xc99b64, 0, .82, .3); B(g, 2.5, .7, .08, 0xb98a5a, 0, .42, .66);
     for (let i = 0; i < 6; i++) B(g, .46, .06, 1.65, i % 2 ? 0xfff4dc : 0x6bbf8a, -1.15 + i * .46, 2.08, 0, { r: [.2, 0, 0] }); [0xe8503a, 0xf6b94a, 0x8fca4e, 0xe88ab0].forEach((c, i) => { B(g, .5, .14, .5, 0x9a6a3e, -.95 + i * .63, .95, .3); for (let k = 0; k < 5; k++) Sp(g, .1, c, -.95 + i * .63 + [-.13, .13, -.13, .13, 0][k], 1.06 + (k === 4 ? .1 : 0), .3 + [-.12, -.12, .12, .12, 0][k]); }); return g;
   },
-  forge() {
-    const g = new THREE.Group(); B(g, 1.5, .9, 1.1, 0x8f8a86, 0, .45, -.3); B(g, 1.2, 1.1, .8, 0x7b7672, 0, 1.4, -.4); C(g, .26, .34, 1.3, 0x7b7672, 0, 2.5, -.45, 8); B(g, .8, .5, .1, 0x2c2320, 0, .62, .24); const f = flame(g, 0, .55, .3, 1.1); g.userData.flame = f;
-    C(g, .24, .3, .44, 0x6b4a2e, .95, .22, .62, 8); B(g, .62, .16, .24, 0x4c5058, .95, .54, .62); K(g, .1, .26, 0x4c5058, 1.34, .54, .62, 6, { r: [0, 0, -HALF] }); return g;
-  },
-  lamp() { const g = new THREE.Group(); C(g, .16, .22, .16, 0x8f8a86, 0, .08, 0, 8); C(g, .05, .07, 1.9, 0x5a4636, 0, 1.05, 0, 8); B(g, .1, .06, .1, 0x5a4636, 0, 2.02, 0); const l = Sp(g, .17, 0xffe9b0, 0, 2.2, 0); l.material = WIN; K(g, .24, .16, 0x5a4636, 0, 2.42, 0, 8); return g; },
+  lamp: () => mkLamp2(),
 };
 function mkCrystal() {
   const g = new THREE.Group(), st = c => { const m = Mu(c); m.vertexColors = true; return m; }, add = (geom, m) => { const o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -119,13 +114,13 @@ function useAltar() {
   if (S.wing) return say("제단에 바람 소리만 남아 있어요.", 1800);
   S.wing = 1; sfx("lvl"); pAnim("Cheer", 1.4); burst(player.x, player.y, 40, ["#f6b94a", "#fff", "#8ff4ff"], 140, 1.1, -40, 1); say("🪽 활공 날개를 얻었어요! 높은 곳에서 점프한 뒤, 공중에서 점프를 계속 누르고 있으면 날 수 있어요.", 7000); save();
 }
-{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; say({ windmill: "풍차가 느긋하게 돌고 있어요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 1800); return true; } } return wi.call(this, tx, ty); }; }
+{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; if (p.kind === "bench") { heal(5); say("🪑 의자에 앉아 잠깐 쉬었어요.", 1600); return true; } say(p.msg || { windmill: "풍차가 느긋하게 돌고 있어요. 밀밭이 황금빛이에요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 2200); return true; } if (p.type === "sign") { say("🪧 " + p.name, 2600); return true; } } return wi.call(this, tx, ty); }; }
 
 /* ----- 모코와 피오의 이어지는 부탁 ----- */
 const TALE = [
   { by: "모코", n: "모닥불에 넣을 나무", k: "wood", need: 10, unit: "나무", ask: "안녕! 난 모코야. 오늘 밤 모닥불을 피우고 싶은데… 나무 10개만 모아 줄래?", hint: "숲이나 들판의 나무를 베면 나무가 나와!", done: "우와, 이렇게 많이! 고마워. 이건 내가 아끼던 묘목이야.", r: { bells: 150, sapling: 2, xp: 30 } },
   { by: "모코", n: "말랑말랑 소동", k: "slime", need: 5, unit: "슬라임", ask: "큰일이야, 슬라임들이 텃밭에서 통통 튀어 다녀! 다섯 마리만 쫓아내 줘.", hint: "슬라임은 마을 둘레 들판에 자주 나타나.", done: "이제 당근이 무사해! 물약을 나눠 줄게.", r: { bells: 220, potions: 2, xp: 45 } },
-  { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 서쪽 언덕 너머 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
+  { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 다리 건너 숲길 끝 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
   { by: "피오", n: "잊혀진 유적의 빛", k: "ruin", need: 1, unit: "유적", ask: "나는 피오, 옛 유적을 찾아다녀요. 저 수정 셋은 만지면 잠깐 빛나는데, 꺼지기 전에 셋을 모두 밝혀야 해요. 도와줄래요?", hint: "가장 먼 수정부터 시작해서 돌면 시간이 넉넉해요. 구르기도 도움이 돼요.", done: "정말 해냈군요! 제단의 날개는 당신 거예요. 언덕에서 날아 보세요.", r: { bells: 300, xp: 80 } },
   { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
 ];
@@ -137,7 +132,7 @@ function taleEvent(k, n = 1) {
 function taleTalk(v) {
   const q = taleQ(), t = S.tale; sfx("talk"); v.talk = 4; const sp = (s, d) => say(`${v.e} ${v.name}: ${s}`, d || clamp(1500 + s.length * 75, 2600, 7500));
   if (!q) return sp(v.lines[v.line++ % v.lines.length]);
-  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 서북쪽 유적 앞에 있어. 광장에서 왼쪽 위로 쭉 가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
+  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 숲속 유적 앞에 있어. 다리를 건너서 숲길만 쭉 따라가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
   if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
   if (t.have < q.need) return sp(q.hint);
   const r = q.r; S.bells += r.bells; if (r.sapling) S.inv.sapling = (S.inv.sapling || 0) + r.sapling; if (r.potions) S.potions += r.potions; if (r.fame) addFame(r.fame); if (r.gear) dun.loot.push({ t: "gear", it: genGear(Math.max(4, S.lv + 3), 1, { rar: r.gear }), x: v.x, y: v.y + 40 }); gainXp(r.xp);

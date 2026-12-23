@@ -237,7 +237,7 @@ function setEnv(kind) {
   } else {
     S3.background = new THREE.Color(0x07050f); S3.fog = FOGD; amb.color.setHex(dun && dun.demon ? 0xb07aa8 : 0x8a9ad0); amb.intensity = dun && dun.arena ? .85 : .52; hemi.intensity = .15; sun.intensity = .3; sun.color.setHex(0xaab0ff); if (COZY) { if (!(dun && dun.demon)) amb.color.setHex(0xc9c4dc); amb.intensity += .1; sun.color.setHex(0xe6dcf0); fill.intensity = .35; }
   }
-  WIN.emissiveIntensity = kind === "home" ? clamp(dk * 1.2, 0, 1) : clamp(dk * 1.6, 0, 1);
+  WIN.emissiveIntensity = kind === "home" ? clamp(dk * 1.2, 0, 1) : clamp(dk * 1.6, 0, 1); if (CZHM) { CZHM.bigGlass.emissiveIntensity = CZHM.glass.emissiveIntensity = WIN.emissiveIntensity * 1.25; CZHM.lamp.emissiveIntensity = .2 + WIN.emissiveIntensity * 1.6; }
   GKIND = kind; if (kind === "village" || kind === "wild") { GR.vig = .2 + dk * .12; GR.sat = 1.14 - dk * (COZY ? .4 : .14); GR.con = 1.06; } else if (kind === "home") { GR.vig = .28; GR.sat = 1.08; GR.con = 1.04; } else { GR.vig = .4; GR.sat = 1.02; GR.con = 1.1; }
 }
 function follow(tx, tz, mw, mh, D) {
