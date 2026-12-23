@@ -5,7 +5,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.evaluate(() => { __game.setClock(14); __game.setWeather('clear'); });
   const st = () => p.evaluate(() => { const g = __game, P = g.player; return { sc: g.scene(), kind: g.dun && g.dun.kind, inV: g.inVreg(Math.floor(P.x / 32), Math.floor((P.y + 8) / 32)) }; });
   const walk = async (key, cond, ms = 120000) => { await p.keyboard.down(key); const ok = await p.waitForFunction(cond, null, { timeout: ms }).then(() => true).catch(() => false); await p.keyboard.up(key); await p.waitForTimeout(300); return ok; };
-  const r = {}; r.start = await st();
+  const r = {}; r.start = await st(); r.startArea = await p.evaluate(() => __game.areaName());
   // 마을 서쪽 끝에서 왼쪽으로 걸어 나가기 — 걷는 동안 장면이 한 번도 바뀌지 않아야 해요
   await p.evaluate(() => { const g = __game, v = g.WORLD.vreg, P = g.player; g.setYaw(0); let row = 0; for (let j = 0; j < 20; j++) if ([1, 0, -1, -2, -3].every(i => !g.wsolid(v.x + i, v.y + j) && !g.wsolid(v.x + i, v.y + j + 1))) { row = j; break; } P.x = (v.x + .6) * 32; P.y = (v.y + row + .8) * 32 - 8;   /* 울타리가 없는 줄에서 */ P.dx = -1; P.dy = 0; window.__scs = new Set(); (function w() { window.__scs.add(g.scene() + g.dun?.kind); if (!window.__stopW) requestAnimationFrame(w); })(); });
   await p.waitForTimeout(500); if (!real) await p.screenshot({ timeout: 180000, path: D + 'seam_0.png' });

@@ -7,7 +7,7 @@ const open = require('../lib/harness');
   await until(() => __game.WORLD, null, 180000);
   await p.evaluate(() => { __game.setClock(13); __game.enterWorld(); });
   await until(() => __game.scene() === 'dun' && __game.dun.kind === 'world');
-  const r = await p.evaluate(() => { const g = __game, W = g.WORLD, v = W.vreg, h = W.hreg, P = g.player; g.dun.mons.length = 0;
+  const r = await p.evaluate(() => { const g = __game, W = g.WORLD, v = W.vreg, h = W.hreg, P = g.player; g.dun.mons.length = 0; P.x = (W.spawn.x + 27) * 32; P.y = (W.spawn.y + 8) * 32;   /* 광장은 안전지대라 마을 동쪽 가장자리에서 */
     for (let i = 0; i < 80; i++) g.spawnNearV();
     const ms = g.dun.mons, tile = m => [Math.floor(m.x / 32), Math.floor((m.y + 8) / 32)];
     const inV = ms.filter(m => { const [x, y] = tile(m); return x >= v.x && x < v.x + 30 && y >= v.y && y < v.y + 20; }).length;
