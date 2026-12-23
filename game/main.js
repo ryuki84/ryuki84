@@ -67,9 +67,11 @@ function heightAt(x, z) {
 const COARSE = matchMedia('(pointer: coarse)').matches;
 // 기기별 설정 (세이브와 따로 저장)
 const SETTINGS_KEY = 'wanderers-isle-settings';
-const settings = { sound: true, quality: 'high', autoEquip: true };
+const settings = { sound: true, quality: 'high', autoEquip: true, vibrate: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch { /* 저장 불가 환경 */ }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 저장 불가 환경 */ } }
+const CAN_VIBRATE = 'vibrate' in navigator; // 아이폰은 지원하지 않는다
+const buzz = p => { if (CAN_VIBRATE && settings.vibrate) { try { navigator.vibrate(p); } catch { /* 막힌 환경 */ } } };
 const pixelRatio = () => Math.min(devicePixelRatio, { low: COARSE ? 0.85 : 1, mid: 1.2 }[settings.quality] || (COARSE ? 1.5 : 1.75));
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio());
@@ -964,7 +966,7 @@ function weaponDesc(w) {
 const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
   res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0 },
-  items: [], equipped: null, armor: null, ring: null,
+  items: [], equipped: null, armor: null, ring: null, bagLv: 0,
   quest: 0, questActive: false, questBase: 0,
   kills: { slime: 0, skeleton: 0, golem: 0 },
   structures: [], glider: false, shrineDone: false, shrineChestOpened: false,
@@ -1005,12 +1007,14 @@ function sfx(freq = 440, dur = 0.08, type = 'square', vol = 0.06, slide = 0) {
 // ============================================================
 const $ = id => document.getElementById(id);
 function toast(msg, color) {
-  const d = document.createElement('div');
-  d.className = 'toast'; d.innerHTML = msg;
-  if (color) d.style.color = color;
-  $('toasts').appendChild(d);
-  setTimeout(() => d.remove(), 3300);
-  while ($('toasts').children.length > 5) $('toasts').firstChild.remove();
+  const box = $('toasts');
+  let d = [...box.children].find(x => x.msg === msg); // 같은 알림은 새로 쌓지 않고 횟수만 올린다
+  if (d) { d.n++; clearTimeout(d.timer); }
+  else { d = document.createElement('div'); d.className = 'toast'; d.msg = msg; d.n = 1; if (color) d.style.color = color; }
+  d.innerHTML = msg + (d.n > 1 ? ` <b>×${d.n}</b>` : '');
+  box.appendChild(d); // 다시 붙이면 맨 아래로 가고 애니메이션도 처음부터
+  d.timer = setTimeout(() => d.remove(), 3300);
+  while (box.children.length > 4) box.firstChild.remove();
 }
 const floaters = [];
 const _v = new THREE.Vector3();
@@ -1019,6 +1023,12 @@ function floatText(text, pos, color = '#fff', size = 18) {
   d.className = 'floater'; d.textContent = text; d.style.color = color; d.style.fontSize = size + 'px';
   $('floaters').appendChild(d);
   floaters.push({ d, p: pos.clone().add(new THREE.Vector3(rand(-0.3, 0.3), 1.8, rand(-0.3, 0.3))), t: 0 });
+}
+function floatRes(k, n, pos) { // 같은 재료를 잇달아 얻으면 숫자를 합친다
+  const f = floaters.find(x => x.k === k && x.t < 0.6);
+  if (f) { f.n += n; f.t = 0; f.d.textContent = `+${f.n} ${RES_ICON[k]}`; return; }
+  floatText(`+${n} ${RES_ICON[k]}`, pos, '#fff3c4', 15);
+  Object.assign(floaters.at(-1), { k, n });
 }
 function updateFloaters(dt) {
   for (let i = floaters.length - 1; i >= 0; i--) {
@@ -1202,6 +1212,7 @@ let buildMode = null; // {type, ghost, rot}
 
 const keyOf = e => e.code.startsWith('Key') ? e.code[3].toLowerCase() : e.key.toLowerCase(); // 한글 자판 상태에서도 같은 키로 인식
 addEventListener('keydown', e => {
+  if (e.target.id === 'saveCode') return; // 저장 코드 입력 중
   if (!started || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = keyOf(e);
   if (e.code === 'Space') e.preventDefault();
@@ -1351,7 +1362,6 @@ document.querySelectorAll('#buildHint [data-b]').forEach(b => b.addEventListener
   if (b.dataset.b === 'place') placeBuild();
   if (b.dataset.b === 'cancel') cancelBuild();
 }));
-$('prompt').addEventListener('pointerdown', e => { e.preventDefault(); if (touchMode && !uiOpen) interact(); });
 
 // 터치 공격 시 가장 가까운 대상을 자동 조준
 function autoTarget() {
@@ -1670,7 +1680,7 @@ function damagePlayer(dmg, from, raw = false) { // raw: 방어력을 무시 (낙
   if (player.roll <= 0 && player.swing <= 0) player.mesh.userData.anim.once('Hit_A', 2.4, 0.04, 0.2);
   floatText('-' + dmg, player.pos, '#ff5a5a', 20);
   sfx(110, 0.15, 'square', 0.06, -50);
-  shake = Math.max(shake, 0.2);
+  shake = Math.max(shake, 0.2); buzz(40);
   const k = new THREE.Vector2(player.pos.x - from.x, player.pos.z - from.z).normalize();
   player.pos.x += k.x * 0.6; player.pos.z += k.y * 0.6;
   if (state.hp <= 0) killPlayer();
@@ -1681,7 +1691,7 @@ function healPlayer(n, show = true) {
   if (show && state.hp > before) floatText('+' + Math.round(state.hp - before), player.pos, '#7dff8a', 16);
 }
 function killPlayer() {
-  player.dead = true; state.hp = 0;
+  player.dead = true; state.hp = 0; buzz(250);
   closeAll();
   { const an = player.mesh.userData.anim; an.unlock(); an.once('Death_A', 1, 0.1, 99); }
   $('death').classList.remove('hidden');
@@ -1703,7 +1713,7 @@ function gainXp(n) {
     state.xp -= xpNeed(); state.level++;
     state.hp = maxHp();
     toast(`✨ 레벨 업! Lv ${state.level}`, '#8be36b');
-    ring(player.pos, 3, 0xfff38a);
+    ring(player.pos, 3, 0xfff38a); buzz([30, 50, 30]);
     sfx(660, 0.12, 'triangle', 0.06); setTimeout(() => sfx(880, 0.18, 'triangle', 0.06), 120);
   }
 }
@@ -1726,7 +1736,7 @@ function eatBerry() {
 const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩' };
 function addRes(k, n, pos) {
   state.res[k] += n;
-  if (pos) floatText(`+${n} ${RES_ICON[k]}`, pos, '#fff3c4', 15);
+  if (pos) floatRes(k, n, pos);
 }
 function hitResource(r) {
   r.shake = 0.3;
@@ -1788,7 +1798,7 @@ function updateLoot(dt) {
 function pickupItem(w) {
   state.items.push(w);
   toast(`<span style="color:${RARITY[w.rarity].css}">[${RARITY[w.rarity].name}] ${w.name}</span> 획득`);
-  sfx(880, 0.1, 'triangle', 0.05);
+  sfx(880, 0.1, 'triangle', 0.05); buzz(w.rarity >= 2 ? [20, 40, 40] : 15);
   const slot = slotOf(w), cur = slot === 'weapon' ? weapon() : worn(slot);
   w.fresh = true;
   if (cur && power(w) <= power(cur) * 1.15) return;
@@ -1860,6 +1870,9 @@ function openChest(c) {
   }
 }
 
+// 가방 확장: 단계마다 장비 칸 +10
+const BAG_UP = [{ hide: 6, fiber: 6 }, { hide: 12, fiber: 10, ore: 6 }, { hide: 20, fiber: 16, ore: 14, bone: 8 }];
+const bagCap = () => 30 + state.bagLv * 10; // 장비 칸. 재료와 음식은 칸을 차지하지 않는다
 const RECIPES = [
   { id: 'campfire', name: '🔥 모닥불', desc: '주변 체력 회복, 몬스터가 다가오지 못함', cost: { wood: 5, stone: 3 }, build: true },
   { id: 'fence', name: '🪵 나무 울타리', desc: '마을 꾸미기 / 길막기', cost: { wood: 2 }, build: true },
@@ -1867,6 +1880,7 @@ const RECIPES = [
   { id: 'lantern', name: '🏮 가로등', desc: '밤길을 밝혀준다', cost: { wood: 2, stone: 2 }, build: true },
   { id: 'hut', name: '🏠 작은 오두막', desc: '새로운 부활 지점이 된다', cost: { wood: 25, stone: 15 }, build: true },
   { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복', cost: { berry: 3 } },
+  { id: 'bag', get name() { return `🎒 가방 확장 ${state.bagLv + 1}단계`; }, get desc() { return `장비 칸 ${bagCap()} → ${bagCap() + 10}`; }, get cost() { return BAG_UP[state.bagLv]; }, done: () => state.bagLv >= BAG_UP.length },
   { id: 'axe', name: '🪓 정교한 돌도끼', desc: '채집량이 많은 희귀 도끼', cost: { wood: 8, stone: 10 }, make: () => { const w = makeWeapon(state.level, 2, '도끼'); w.gather += 2; w.name = '정교한 돌도끼'; return w; } },
   { id: 'forge', name: '⚔️ 미스릴 무기', desc: '희귀 무기. 종류는 무작위', cost: { ore: 10, wood: 6, hide: 2 }, make: () => makeWeapon(state.level, 2) },
   { id: 'leather', name: '🥋 튼튼한 가죽옷', desc: '마법 갑옷. 가볍고 빠르다', cost: { hide: 5, fiber: 4 }, make: () => makeWearable('armor', state.level, 1, '가죽옷') },
@@ -1879,13 +1893,14 @@ const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).jo
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
 const pay = c => Object.entries(c).forEach(([k, v]) => (state.res[k] -= v));
 function craft(r) {
-  if (!canAfford(r.cost)) return;
+  if (r.done?.() || !canAfford(r.cost)) return;
   if (r.build) { closeAll(); startBuild(r); return; }
   if (r.make && bagFull()) { toast('🎒 가방이 가득 찼다. 장비를 먼저 정리하자', '#ff9a9a'); return; }
   pay(r.cost);
   if (r.id === 'potion') addRes('potion', 1);
   if (r.make) pickupItem(r.make());
-  if (!r.make) toast(`${r.name} 제작 완료`);
+  if (r.id === 'bag') { state.bagLv++; toast(`🎒 가방이 넓어졌다. 장비 칸 ${bagCap()}`); save(); }
+  else if (!r.make) toast(`${r.name} 제작 완료`);
   sfx(700, 0.1, 'triangle', 0.05);
 }
 function startBuild(r) {
@@ -2065,14 +2080,14 @@ function updateNpcs(dt) {
 // ============================================================
 function nearestInteract() {
   let best = null, bd = 2.4;
-  for (const n of npcs) { const d = n.pos.distanceTo(player.pos); if (d < bd + 0.6) { bd = d; best = { kind: 'npc', n, label: `E: ${n.name}와 대화` }; } }
+  for (const n of npcs) { const d = n.pos.distanceTo(player.pos); if (d < bd + 0.6) { bd = d; best = { kind: 'npc', n, icon: '💬', label: `${n.name}와 대화` }; } }
   for (const c of chests) {
     if (c.opened || !c.mesh.visible) continue;
-    const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'chest', c, label: 'E: 상자 열기' }; }
+    const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'chest', c, icon: '🎁', label: '상자 열기' }; }
   }
   for (const r of resources) {
     if (r.type !== 'bush' || !r.alive || !r.ripe) continue;
-    const d = Math.hypot(r.x - player.pos.x, r.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'bush', r, label: 'E: 열매 따기' }; }
+    const d = Math.hypot(r.x - player.pos.x, r.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'bush', r, icon: '🍓', label: '열매 따기' }; }
   }
   return best;
 }
@@ -2118,6 +2133,7 @@ function renderMenu() {
   const top = $('menuBody').querySelector('.grid')?.scrollTop || 0; // 다시 그려도 목록 위치 유지
   $('menuBody').classList.toggle('bagmode', menuTab === 'inv');
   $('menuBody').innerHTML = { equip: equipHtml, inv: bagHtml, craft: craftHtml, set: setHtml }[menuTab]();
+  if ($('saveCode')) $('saveCode').value = saveCode;
   const grid = $('menuBody').querySelector('.grid'); if (grid) grid.scrollTop = top;
 }
 
@@ -2156,8 +2172,7 @@ function equipHtml() {
 }
 
 // ---------- 가방 ----------
-const BAG_CAP = 30; // 장비 칸. 재료와 음식은 칸을 차지하지 않는다
-const bagFull = () => state.items.length >= BAG_CAP;
+const bagFull = () => state.items.length >= bagCap();
 const RES_INFO = {
   potion: { cat: 'food', name: '회복 물약', price: 12, use: '마시기', desc: () => `체력을 ${60 + state.level * 8} 회복한다` },
   berry: { cat: 'food', name: '열매', price: 3, use: '먹기', desc: () => '체력을 15 회복한다. 물약 재료' },
@@ -2198,7 +2213,7 @@ function bagHtml() {
     e.n > 1 ? `<b class="cnt">${e.n}</b>` : ''}${e.worn ? '<b class="mark">장착</b>' : e.w?.fresh ? '<b class="mark new">새것</b>' : ''}${e.w?.lock ? '<b class="lock">🔒</b>' : ''}${
     e.w && better(e.w, wornIn(e.w)) ? '<b class="better">▲</b>' : ''}</button>`).join('');
   const full = bagFull();
-  return `<div class="baghead"><div class="cap"><span>⚔️ 장비 칸</span><div class="capbar"><i class="${full ? 'full' : ''}" style="width:${Math.min(100, state.items.length / BAG_CAP * 100)}%"></i></div><b>${state.items.length}/${BAG_CAP}</b><b class="gold">🪙 ${state.gold}</b></div>
+  return `<div class="baghead"><div class="cap"><span>⚔️ 장비 칸</span><div class="capbar"><i class="${full ? 'full' : ''}" style="width:${Math.min(100, state.items.length / bagCap() * 100)}%"></i></div><b>${state.items.length}/${bagCap()}</b><b class="gold">🪙 ${state.gold}</b></div>
     <div class="chips">${chips}</div></div>
     <div class="bagwrap"><div class="grid">${tiles || '<p class="none">비어 있다</p>'}</div><div class="detail">${sel ? detailHtml(sel) : bulkHtml()}</div></div>`;
 }
@@ -2261,28 +2276,57 @@ function bagAct(act) {
 
 // ---------- 제작 ----------
 const costNeed = c => Object.entries(c).map(([k, v]) => `<span class="${state.res[k] >= v ? 'have' : 'lack'}">${RES_ICON[k]} ${state.res[k]}/${v}</span>`).join('');
-const CRAFT_GROUPS = [['🏕️ 건축', r => r.build], ['🧪 소모품', r => !r.build && !r.make], ['⚔️ 장비', r => r.make]];
+const CRAFT_GROUPS = [['🏕️ 건축', r => r.build], ['🧪 물약 · 가방', r => !r.build && !r.make], ['⚔️ 장비', r => r.make]];
 function craftHtml() {
   const row = r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<div class="need">${costNeed(r.cost)}</div></div><button data-craft="${r.id}"${canAfford(r.cost) ? '' : ' disabled'}>${r.build ? '설치' : '제작'}</button></div>`;
-  return '<div id="craftList">' + CRAFT_GROUPS.map(([n, f]) => `<h3>${n}</h3>` + RECIPES.filter(f).map(row).join('')).join('') + '</div>';
+  return '<div id="craftList">' + CRAFT_GROUPS.map(([n, f]) => `<h3>${n}</h3>` + RECIPES.filter(r => f(r) && !r.done?.()).map(row).join('')).join('') + '</div>';
 }
 
 // ---------- 설정 ----------
-const TOUCH_HELP = [['왼쪽 화면', '이동'], ['오른쪽 드래그', '시점 회전'], ['두 손가락', '확대 · 축소'], ['⚔️', '공격 · 채집 (자동 조준)'], ['🌀', '회오리 베기'], ['💨', '구르기'], ['⬆️', '점프, 공중에서 길게 누르면 활공'], ['✋', '대화 · 상자 · 열매'], ['🧪', '물약']];
+const TOUCH_HELP = [['왼쪽 화면', '이동'], ['오른쪽 드래그', '시점 회전'], ['두 손가락', '확대 · 축소'], ['⚔️', '공격 · 채집 (자동 조준)'], ['🌀', '회오리 베기'], ['💨', '구르기'], ['⬆️', '점프, 공중에서 길게 누르면 활공'], ['✋', '대화 · 상자 · 열매 (가까이 가면 그림이 바뀐다)'], ['🧪', '물약']];
+const ago = t => { const m = Math.floor((Date.now() - t) / 60e3); return m < 1 ? '방금 전' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
+const confirmBtn = (act, label, ask) => `<button data-set="${act}" class="${armed === act ? 'danger' : 'ghost'}">${armed === act ? ask : label}</button>`;
+let saveCode = ''; // 메뉴를 다시 그려도 입력한 코드가 남게
+function copyText(text) {
+  const old = () => { const t = $('saveCode'); if (!t) return false; t.focus(); t.select(); try { return document.execCommand('copy'); } catch { return false; } };
+  const done = ok => toast(ok ? '📋 저장 코드를 복사했다' : '코드를 길게 눌러 직접 복사하자', ok ? undefined : '#ffd84a');
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(old()));
+  else done(old());
+}
 function setHtml() {
   const row = (name, desc, opts) => `<div class="item"><div class="info"><b>${name}</b><br>${desc}</div><div class="seg">${opts}</div></div>`;
   const opt = (k, v, label) => `<button data-set="${k}:${v}" class="${String(settings[k]) === String(v) ? 'on' : ''}">${label}</button>`;
   return row('소리', '효과음', opt('sound', true, '켜기') + opt('sound', false, '끄기'))
     + row('화질', '느리면 낮추기', opt('quality', 'low', '낮음') + opt('quality', 'mid', '보통') + opt('quality', 'high', '높음'))
     + row('자동 장착', '빈 칸이 있거나, 같은 종류의 더 강한 장비를 주우면 바로 장착', opt('autoEquip', true, '켜기') + opt('autoEquip', false, '끄기'))
+    + row('진동', CAN_VIBRATE ? '맞을 때, 장비를 얻을 때' : '이 기기의 브라우저는 진동을 지원하지 않는다', CAN_VIBRATE ? opt('vibrate', true, '켜기') + opt('vibrate', false, '끄기') : '')
     + `<div class="card2"><h3>조작 방법</h3><div class="stats keys2">${TOUCH_HELP.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div></div>
     <div class="card2"><h3>저장</h3><p class="tip">10초마다 자동으로 저장된다.</p><div class="acts"><button data-set="save">지금 저장</button></div></div>
-    <div class="card2 dangerbox"><h3>처음부터 다시 시작</h3><p class="tip">레벨, 장비, 건물이 모두 사라지고 되돌릴 수 없다.</p><div class="acts"><button data-set="reset" class="${armed === 'reset' ? 'danger' : 'ghost'}">${armed === 'reset' ? '정말 초기화? 한 번 더 누르기' : '저장 초기화'}</button></div></div>`;
+    <div class="card2"><h3>자동 백업</h3><p class="tip">최근 ${BACKUP_MAX}개를 남긴다. 되돌리면 지금 상태도 백업에 들어간다.</p>${backups().map(b => { const o = parseSave(b.raw), k = 'restore' + b.t; return `<div class="bak"><span><b>${ago(b.t)}</b><br>Lv ${o.level} · 🪙 ${o.gold} · 장비 ${o.items.length}개</span>${confirmBtn(k, '되돌리기', '정말 되돌리기?')}</div>`; }).join('') || '<p class="tip">아직 백업이 없다.</p>'}</div>
+    <div class="card2"><h3>다른 휴대폰으로 옮기기</h3><p class="tip">저장 코드를 만들어 복사한 뒤, 새 휴대폰의 이 칸에 붙여넣고 불러온다.</p>
+      <textarea id="saveCode" rows="3" placeholder="ISLE1.…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="acts"><button data-set="export">코드 만들어 복사</button>${confirmBtn('import', '코드 불러오기', '지금 진행을 바꾼다. 한 번 더 누르기')}</div></div>
+    <div class="card2 dangerbox"><h3>처음부터 다시 시작</h3><p class="tip">레벨, 장비, 건물이 모두 사라진다. 직전 상태는 자동 백업에 남는다.</p><div class="acts">${confirmBtn('reset', '저장 초기화', '정말 초기화? 한 번 더 누르기')}</div></div>`;
 }
 function setAct(v) {
   if (v === 'save') { toast(save() ? '💾 저장했다' : '⚠️ 이 브라우저에서는 저장할 수 없다'); return; }
+  if (v === 'export') { saveCode = $('saveCode').value = exportCode(); copyText(saveCode); return; }
+  if (v === 'import') {
+    const s = importCode(saveCode);
+    if (!s) { armed = null; toast(saveCode.trim() ? '⚠️ 올바른 저장 코드가 아니다' : '저장 코드를 먼저 붙여넣자', '#ff9a9a'); return; }
+    if (armed !== v) { armed = v; return; }
+    armed = null; replaceSave(s); return;
+  }
+  if (v.startsWith('restore')) {
+    if (armed !== v) { armed = v; return; }
+    armed = null;
+    const b = backups().find(x => 'restore' + x.t === v);
+    if (b) replaceSave(parseSave(b.raw));
+    return;
+  }
   if (v === 'reset') {
     if (armed !== 'reset') { armed = 'reset'; return; }
+    save(); backup(true);
     started = false; // 새로고침 직전의 자동 저장이 지운 세이브를 되살리지 않게
     try { localStorage.removeItem(SAVE_KEY); } catch { /* 저장 불가 환경 */ }
     location.reload();
@@ -2292,8 +2336,10 @@ function setAct(v) {
   settings[k] = val === 'true' ? true : val === 'false' ? false : val;
   saveSettings();
   if (k === 'quality') applyQuality();
+  if (k === 'vibrate') buzz(40);
 }
 let menuPress = false; // 메뉴를 연 터치의 클릭이 새로 뜬 메뉴 버튼까지 누르지 않게
+$('menu').addEventListener('input', ev => { if (ev.target.id === 'saveCode') saveCode = ev.target.value; });
 $('menu').addEventListener('pointerdown', () => { menuPress = true; });
 $('menu').addEventListener('click', ev => {
   const b = ev.target.closest('button'), pressed = menuPress || ev.detail === 0;
@@ -2505,6 +2551,7 @@ function drawMinimap() {
 // ============================================================
 // HUD
 // ============================================================
+let useLabel = '';
 function updateHud() {
   const mh = maxHp();
   $('lvl').textContent = `Lv ${state.level}`;
@@ -2529,8 +2576,12 @@ function updateHud() {
     ? `<b>📜 ${q.title}</b>${q.goal} ${q.progress(q)}${q.done() ? `<br>✅ ${q.giver === 'moko' ? '모코' : '피오'}에게 돌아가자` : ''}`
     : `<b>📜 새 부탁</b>${q.giver === 'moko' ? '모코' : '피오'}가 무언가 할 말이 있는 것 같다`) : '<b>🏆 모든 부탁 완료!</b>자유롭게 섬을 탐험하자';
   const it = !uiOpen && !buildMode ? nearestInteract() : null;
-  $('prompt').classList.toggle('hidden', !it);
-  if (it) $('prompt').textContent = touchMode ? it.label.replace('E: ', '✋ ') : it.label;
+  const label = it?.label || '';
+  if (label !== useLabel) { // 상황 버튼: 할 수 있는 일에 따라 그림과 이름이 바뀐다
+    useLabel = label;
+    $('btnUse').classList.toggle('ready', !!it);
+    $('btnUse').innerHTML = it ? `${it.icon}<span>${label}</span>` : '✋';
+  }
 }
 
 // ============================================================
@@ -2544,8 +2595,68 @@ function save() {
     return true;
   } catch { return false; /* 저장 불가 환경 */ }
 }
-function loadSave() {
-  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+// 세이브 검사: 아는 항목만 골라 담는다. 이름은 화면에 HTML로 들어가므로 태그 문자를 지운다. 못 쓰는 데이터면 null
+function cleanSave(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.items) || !(Number(s.level) >= 1)) return null;
+  const num = (v, d, lo = -1e9, hi = 1e9) => Number.isFinite(v) ? clamp(v, lo, hi) : d;
+  const int = (v, d, lo, hi) => Math.floor(num(v, d, lo, hi));
+  const nums = (o, base) => Object.fromEntries(Object.keys(base).map(k => [k, int(o?.[k], base[k], 0)]));
+  const kinds = { weapon: BASES, armor: ARMORS, ring: RINGS };
+  const items = s.items.filter(w => w && kinds[slotOf(w)]?.some(b => b.base === w.base)).map(w => {
+    const o = { id: String(w.id).replace(/\W/g, ''), base: w.base, rarity: int(w.rarity, 0, 0, 3), name: String(w.name || w.base).replace(/[<>&"'`]/g, '').slice(0, 40) };
+    if (w.slot) o.slot = w.slot;
+    for (const k of ['dmg', 'hp', 'ls', 'fire', 'lvl', 'def', 'crit', 'ms']) o[k] = num(w[k], k === 'lvl' ? 1 : 0);
+    if (!w.slot) { o.spd = num(w.spd, 1, 0.1, 10); o.gather = num(w.gather, 1, 1); }
+    if (w.lock) o.lock = true;
+    if (w.fresh) o.fresh = true;
+    return o;
+  });
+  const id = v => items.some(w => w.id === v) ? v : null, half = WORLD / 2, at = (p, d) => ({ x: num(p?.x, d.x, -half, half), z: num(p?.z, d.z, -half, half) });
+  return {
+    level: int(s.level, 1, 1, 999), xp: int(s.xp, 0, 0), gold: int(s.gold, 0, 0), hp: num(s.hp, 100, 1), res: nums(s.res, state.res), kills: nums(s.kills, state.kills),
+    items, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
+    quest: int(s.quest, 0, 0, QUESTS.length), questActive: !!s.questActive, questBase: int(s.questBase, 0, 0),
+    structures: (Array.isArray(s.structures) ? s.structures : []).filter(o => o && Object.hasOwn(BUILD_DEFS, o.type)).map(o => ({ type: o.type, ...at(o, { x: 0, z: 0 }), rot: num(o.rot, 0) })),
+    glider: !!s.glider, shrineDone: !!s.shrineDone, shrineChestOpened: !!s.shrineChestOpened,
+    openedChests: (Array.isArray(s.openedChests) ? s.openedChests : []).filter(c => ['string', 'number'].includes(typeof c)),
+    time: num(s.time, 0.28, 0, 1), spawn: at(s.spawn, { x: 0, z: 4 }), ...(s.pos ? { pos: at(s.pos, { x: 0, z: 5 }) } : {}),
+  };
+}
+const parseSave = raw => { try { return cleanSave(JSON.parse(raw)); } catch { return null; } };
+const readKey = k => { try { return localStorage.getItem(k); } catch { return null; } };
+function writeKey(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+
+// 자동 백업: 최근 3개. 게임을 켤 때, 10분마다, 그리고 저장을 덮어쓰기 직전에 남긴다
+const BACKUP_KEY = 'wanderers-isle-backups-v1', BACKUP_MAX = 3;
+function backups() {
+  try { const l = JSON.parse(readKey(BACKUP_KEY)); return Array.isArray(l) ? l.filter(b => b && typeof b.raw === 'string' && Number.isFinite(b.t) && parseSave(b.raw)) : []; } catch { return []; }
+}
+function backup(force) {
+  const raw = readKey(SAVE_KEY), list = backups();
+  if (!parseSave(raw)) return;
+  if (list[0] && (list[0].raw === raw || (!force && Date.now() - list[0].t < 5 * 60e3))) return;
+  writeKey(BACKUP_KEY, JSON.stringify([{ t: Date.now(), raw }, ...list].slice(0, BACKUP_MAX)));
+}
+// 저장이 깨졌으면 가장 최근 백업으로 이어 간다
+const loadSave = () => { const raw = readKey(SAVE_KEY); return parseSave(raw) || (raw ? parseSave(backups()[0]?.raw) : null); };
+function replaceSave(s) { // 지금 상태를 백업해 두고 다른 세이브로 바꾼 뒤 새로 연다
+  save(); backup(true);
+  if (!writeKey(SAVE_KEY, JSON.stringify(s))) { toast('⚠️ 이 브라우저에서는 저장할 수 없다', '#ff9a9a'); return; }
+  started = false; // 새로고침 직전의 자동 저장이 덮어쓰지 않게
+  location.reload();
+}
+// 저장 코드: 다른 휴대폰으로 옮길 때 쓰는 글자
+const CODE_HEAD = 'ISLE1.';
+function exportCode() {
+  save();
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...state, pos: { x: player.pos.x, z: player.pos.z } }));
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return CODE_HEAD + btoa(bin);
+}
+function importCode(code) {
+  const c = code.replace(/\s/g, '');
+  if (!c.startsWith(CODE_HEAD)) return null;
+  try { return parseSave(new TextDecoder().decode(Uint8Array.from(atob(c.slice(CODE_HEAD.length)), x => x.charCodeAt(0)))); } catch { return null; }
 }
 function applySave(s) {
   Object.assign(state, s, { res: { ...state.res, ...s.res }, kills: { ...state.kills, ...s.kills } });
@@ -2665,7 +2776,7 @@ function loop() {
     updateHud();
     drawMinimap();
     saveTimer += dt;
-    if (saveTimer > 10) { saveTimer = 0; save(); }
+    if (saveTimer > 10) { saveTimer = 0; save(); if ((backupTimer += 10) >= 600) { backupTimer = 0; backup(); } }
   } else {
     camYaw += dt * 0.05; // 타이틀 화면 회전
     updateTime(0);
@@ -2680,9 +2791,11 @@ function loop() {
 // ============================================================
 // 시작
 // ============================================================
+let backupTimer = 0;
 const existing = loadSave();
 if (existing) $('btnContinue').classList.remove('hidden');
 function startGame(cont) {
+  backup(!cont); // 새로 시작하면 이전 저장이 지워지므로 꼭 남긴다
   if (cont && existing) applySave(existing);
   else {
     try { localStorage.removeItem(SAVE_KEY); } catch {}
@@ -2710,4 +2823,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };

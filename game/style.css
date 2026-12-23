@@ -31,8 +31,6 @@ html, body { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highli
 .slot span { font-size: 13px; font-weight: 700; }
 .slot i { position: absolute; right: 4px; top: 2px; font-size: 9px; font-style: normal; opacity: .7; }
 .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.65); }
-#prompt { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px;
-  background: rgba(0,0,0,.6); font-weight: 700; }
 #toasts { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .toast { padding: 7px 16px; border-radius: 10px; background: rgba(10,20,35,.8); font-weight: 600; font-size: 14px; animation: toast 3.2s forwards; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-8px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
@@ -90,6 +88,9 @@ button:disabled { opacity: .45; cursor: default; }
 #tBtns .b2 { right: 96px; bottom: 74px; }
 #tBtns .b3 { right: 40px; bottom: 112px; }
 #tBtns .b4 { right: 122px; bottom: 136px; width: 50px; height: 50px; font-size: 20px; }
+#tBtns .b4 { opacity: .6; transition: width .12s, height .12s; }
+#tBtns .b4.ready { opacity: 1; width: 64px; height: 64px; font-size: 28px; overflow: visible; background: rgba(242, 166, 90, .92); border-color: #fff; }
+#tBtns .b4 span { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 9px; background: rgba(10, 20, 35, .85); }
 #tBtns .b5 { right: 162px; bottom: 74px; width: 50px; height: 50px; font-size: 20px; }
 #tTop { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); width: 220px; height: 46px; }
 #tTop button { position: absolute; top: 0; width: 46px; height: 46px; font-size: 20px; border-radius: 14px; }
@@ -102,7 +103,6 @@ body.touch #hotbar { bottom: auto; top: calc(62px + env(safe-area-inset-top)); g
 body.touch #hotbar .slot { width: 42px; height: 42px; }
 body.touch #hotbar .slot b { font-size: 16px; }
 body.touch #hotbar .slot i, body.touch #hotbar .skill { display: none; }
-body.touch #prompt { pointer-events: auto; bottom: auto; top: 45%; font-size: 16px; padding: 10px 18px; background: rgba(242, 166, 90, .85); }
 body.touch #stats { left: calc(8px + env(safe-area-inset-left)); top: calc(8px + env(safe-area-inset-top)); width: 190px; padding: 8px; }
 body.touch #weapon { font-size: 10px; }
 body.touch #side { right: calc(8px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 120px; gap: 4px; }
@@ -176,7 +176,7 @@ body.touch #title .card { max-height: 100%; overflow: auto; }
 .qty { display: flex; gap: 5px; align-items: center; }
 .qty b { flex: 1; text-align: center; font-size: 13px; }
 #menu .qty button { padding: 8px 10px; font-size: 13px; background: rgba(255,255,255,.12); }
-body.touch.menu-open #tTop, body.touch.menu-open #hotbar, body.touch.menu-open #prompt { visibility: hidden; }
+body.touch.menu-open #tTop, body.touch.menu-open #hotbar { visibility: hidden; }
 
 
 /* 가방: 목록과 상세가 따로 스크롤되고 버튼은 항상 보인다 */
@@ -218,3 +218,7 @@ body.touch.menu-open #tTop, body.touch.menu-open #hotbar, body.touch.menu-open #
   body.touch #toasts { top: calc(216px + env(safe-area-inset-top)); width: calc(100% - 24px); }
   #joy { width: 108px; height: 108px; margin: -54px 0 0 -54px; }
 }
+
+/* 저장 · 백업 */
+.bak { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; line-height: 1.5; }
+#saveCode { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.3); color: #fff; font: 16px/1.3 monospace; resize: none; word-break: break-all; user-select: text; -webkit-user-select: text; }
