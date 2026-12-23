@@ -24,7 +24,7 @@
   - 다시 만들기: `pip install bpy`(5.3, 약 1GB) → `<venv>/bin/python tools/selfmade/chibi_kit.py -- $PWD/assets/chars2/kit.glb`
   - 부위 이름 `head_0`·`hair_N`·`top_N`·`arms_N`·`legs_N`·`hat_N`·`cape_N`, 재질 이름 `역할:색`(skin·hair·cl1·cl2·eye…). 좌표는 KayKit 뼈대 T자 자세의 glTF 좌표
   - 게임에서 `kitPrep()`(12-chibi.js)가 정점 위치로 뼈를 정해 묶고, `mkChibi()`가 KayKit 뼈대에 붙여요. 메시 이름은 `Kit_부위`
-  - spec = `{ head(머리카락), body(웃옷), legs, hat, cape, cc, hc, hr(머리색), sk(피부), prop, prop2 }`
+  - spec = `{ head(머리카락), body(웃옷), legs, hat, cape, cc, hc, hr(머리색), sk(피부), tc(웃옷 색), pc(바지 색), prop, prop2, v: 2 }` — 눈 깜빡임은 `kayTick` 감싸기(12-chibi.js), 테스트용 `__game.holdPose(클립, 초)`로 동작 한 순간 멈춰 보기
 
 ## 캐릭터 셋 (2026-11-28 재설계 — 2026-12-23부터 사람 모양은 위 자체 제작으로 바뀜)
 - 사람: KayKit Adventurers 5종(같은 뼈대)의 부위를 섞어 만들어요 → `src/js/12-chibi.js` `mkChibi(spec, eq, armed)`

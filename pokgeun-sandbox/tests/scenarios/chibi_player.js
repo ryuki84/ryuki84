@@ -27,5 +27,9 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   await p.click('[data-cbrand]'); await p.waitForTimeout(500); r.rand = await p.evaluate(() => Object.keys(__game.S.cb).length >= 7);
   await p.screenshot({ timeout: 180000, path: D + 'chibi_look.png' });
   r.saved = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('pokgeun-sandbox') || '{}'); return !!o.cb; });
+  // 옷·바지 색(tc·pc) + 눈 깜빡임(감은 눈이 잠깐 보였다 사라짐)
+  await p.click('[data-cb="tc:5"]'); await p.waitForTimeout(150); await p.click('[data-cb="pc:3"]');
+  r.tint = await until(() => { let t = null, l = null; __game.curPE.root.traverse(o => { if (!o.isMesh || !o.material || !o.material.color) return; const h = o.material.color.getHex(); if (o.name === 'Kit_top_' + __game.S.cb.body && h === 0x6fb8e0) t = 1; if (o.name === 'Kit_legs_' + __game.S.cb.legs && h === 0xf5d36b) l = 1; }); return t && l; }, null, 60000);
+  r.blink = await until(() => { const b = __game.curPE.blink; if (!b || !b.shut.length) return false; if (b.shut[0].visible) window.__shutSeen = 1; return window.__shutSeen && !b.shut[0].visible && b.eyes[0].visible; }, null, 30000);
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
 })();

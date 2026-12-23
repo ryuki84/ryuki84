@@ -15,7 +15,7 @@ const CB_PRESET = [
   { n: "견습 마법사", head: 2, body: 2, legs: 2, hat: 2, cape: 0, cc: 0, hc: 0, hr: 4, sk: 0 },
   { n: "숲지기", head: 4, body: 0, legs: 3, hat: 4, cape: 0, cc: 0, hc: 0, hr: 3, sk: 1 },
 ];
-const cbOf = o => { const g = (k, n, d) => { const v = o && Number.isInteger(o[k]) ? o[k] : d; return ((v % n) + n) % n; }; return { head: g("head", CB_HEAD.length, 0), body: g("body", CB_BODY.length, 0), legs: g("legs", CB_LEGS.length, 0), hat: g("hat", CB_HAT.length, 0), cape: g("cape", CB_CAPE.length, 2), cc: g("cc", CB_COL.length, 0), hc: g("hc", CB_COL.length, 0), hr: g("hr", CB_HAIR.length, 0), sk: g("sk", CB_SKIN.length, 0) }; };
+const cbOf = o => { const g = (k, n, d) => { const v = o && Number.isInteger(o[k]) ? o[k] : d; return ((v % n) + n) % n; }; return { head: g("head", CB_HEAD.length, 0), body: g("body", CB_BODY.length, 0), legs: g("legs", CB_LEGS.length, 0), hat: g("hat", CB_HAT.length, 0), cape: g("cape", CB_CAPE.length, 2), cc: g("cc", CB_COL.length, 0), hc: g("hc", CB_COL.length, 0), hr: g("hr", CB_HAIR.length, 0), sk: g("sk", CB_SKIN.length, 0), tc: g("tc", CB_COL.length, 0), pc: g("pc", CB_COL.length, 0) }; };
 const KIT = { src: null, parts: {}, mats: {} };
 /* 부위 → 뼈 묶기(정점 위치로 정해요). 뼈대는 T자 자세, 단위는 KayKit 원본 좌표 */
 const KB = ["hips", "spine", "chest", "head", "upperarml", "lowerarml", "handl", "upperarmr", "lowerarmr", "handr", "upperlegl", "lowerlegl", "footl", "upperlegr", "lowerlegr", "footr"];
@@ -42,7 +42,7 @@ function kitPrep(scene) {
     const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
     const whole = kind === "head" || kind === "hair" || kind === "hat" ? "head" : kind === "cape" ? "chest" : kind === "legs" && name === "legs_2" && role === "cl1" ? "hips" : null;
     kitSkin(kind, geo, whole); geo.computeBoundingSphere();
-    (KIT.parts[name] ||= []).push({ geo, role, col: parseInt(hex, 16) || 0xffffff, deco: /^(eye|white|blush|mouth)$/.test(role) });
+    (KIT.parts[name] ||= []).push({ geo, role, col: parseInt(hex, 16) || 0xffffff, deco: /^(eye|white|blush|mouth|shut)$/.test(role) });
   });
 }
 function mkChibi(spec, eq, armed) {
@@ -51,11 +51,13 @@ function mkChibi(spec, eq, armed) {
   for (const m of old) m.parent.remove(m);
   const rig = nodes.Rig || root; root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(KB.map(n => nodes[n]));
-  const tintOf = (role, kind) => role === "hair" ? CB_HAIR[sp.hr] : role === "skin" ? CB_SKIN[sp.sk] : role === "cl1" && kind === "hat" && CB_COL[sp.hc] >= 0 ? CB_COL[sp.hc] : role === "cl1" && kind === "cape" && CB_COL[sp.cc] >= 0 ? CB_COL[sp.cc] : null;
+  const col = i => CB_COL[i] >= 0 ? CB_COL[i] : null, eyes = [], shut = [];
+  const tintOf = (role, kind) => role === "hair" ? CB_HAIR[sp.hr] : role === "skin" ? CB_SKIN[sp.sk] : role === "cl1" && (kind === "top" || kind === "arms") && col(sp.tc) != null ? col(sp.tc) : role === "cl1" && kind === "legs" && col(sp.pc) != null ? col(sp.pc) : role === "cl1" && kind === "hat" && CB_COL[sp.hc] >= 0 ? CB_COL[sp.hc] : role === "cl1" && kind === "cape" && CB_COL[sp.cc] >= 0 ? CB_COL[sp.cc] : null;
   const put = (name, kind) => { for (const p of KIT.parts[name] || []) {
     const mat = toonPatch(TOON({ color: 0xffffff, gradientMap: gradTex })); mat.userData.own = 1; const tc = tintOf(p.role, kind); mat.color.setHex(tc != null ? tc : p.col);
     const m = new THREE.SkinnedMesh(p.geo, mat); m.name = "Kit_" + name; rig.add(m); m.updateMatrixWorld(true); m.bind(skel, m.matrixWorld);
-    m.castShadow = !p.deco; m.frustumCulled = false; if (p.deco) m.userData.ol = 1; } };
+    m.castShadow = !p.deco; m.frustumCulled = false; if (p.deco) m.userData.ol = 1;
+    if (p.role === "eye" || p.role === "white") eyes.push(m); else if (p.role === "shut") { m.visible = false; shut.push(m); } } };
   // 투구·두건을 쓰면 삐죽 머리 대신 짧은 머리(뚫고 나오지 않게)
   put("head_0", "head"); put("hair_" + (sp.head === 3 && (sp.hat === 1 || sp.hat === 4) ? 0 : sp.head), "hair"); put("top_" + sp.body, "top"); put("arms_" + sp.body, "arms"); put("legs_" + sp.legs, "legs");
   if (CB_HAT[sp.hat][1]) put("hat_" + CB_HAT[sp.hat][1], "hat"); if (CB_CAPE[sp.cape][1]) put("cape_" + CB_CAPE[sp.cape][1], "cape");
@@ -68,8 +70,12 @@ function mkChibi(spec, eq, armed) {
   if (eq && eq.ring && nodes.handl) { const r = new THREE.Mesh(geo("kring", () => new THREE.TorusGeometry(.07, .018, 6, 14)), HDR(0xf5d142, 2)); r.rotation.x = HALF; r.userData.ol = 1; nodes.handl.add(r); }
   const mixer = new THREE.AnimationMixer(root), acts = {};
   const act = n => acts[n] || (KAY.clips[n] ? (acts[n] = mixer.clipAction(KAY.clips[n])) : null);
-  return { g, body, root, la: new THREE.Group(), ra: new THREE.Group(), legs: [], h: 2.15, kay: true, cbk: true, armed: !!armed, mixer, act, base: null, baseA: null, one: null, walk: null, seed: Math.random() * 10 };
+  return { g, body, root, la: new THREE.Group(), ra: new THREE.Group(), legs: [], h: 2.15, kay: true, cbk: true, armed: !!armed, mixer, act, base: null, baseA: null, one: null, walk: null, seed: Math.random() * 10, blink: { eyes, shut, t: 1 + Math.random() * 3 } };
 }
+/* 눈 깜빡임(자체 제작 얼굴): 2~5초마다 0.12초 동안 감은 눈으로 바꿔요 */
+{ const k0 = kayTick; kayTick = function (e, mv) {
+  if (e.hold) { const a = e.act(e.hold.clip); if (a) { e.mixer.stopAllAction(); a.reset().setEffectiveWeight(1).play(); a.paused = true; a.time = e.hold.t; e.mixer.update(0); } return; }   // 테스트용: 동작 한 순간에 멈춰 보기(__game.holdPose)
+  const r = k0.call(this, e, mv), b = e.blink; if (b && b.shut.length) { b.t -= DT; const c = b.t < 0; if (b.t < -.12) b.t = 2 + Math.random() * 3; if (b.c !== c) { b.c = c; b.eyes.forEach(m => { m.visible = !c; }); b.shut.forEach(m => { m.visible = c; }); } } return r; }; }
 /* 마을 사람들: 직업 주민 6명 + 촌장 + 경비 (GDD 11장 초기 직업) */
 const CB_NPC = {
   chief: { head: 2, body: 2, legs: 3, hat: 2, hc: 6, cape: 1, cc: 6, hr: 6, sk: 1, prop: "staff" },

@@ -29,8 +29,10 @@ def apply_scale(o):
     bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
+Q = .62   # 해상도 배율(삼각형 수 줄이기, GX-2c). 1 = 처음 버전
 def ball(c, r, mat, s=(1, 1, 1), seg=28, ring=18, rot=(0, 0, 0)):
     """c: glTF 중심, s: glTF 축 배율(x, y, z)"""
+    seg, ring = max(8, round(seg * Q)), max(6, round(ring * Q))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=ring, radius=r, location=B(*c))
     o = bpy.context.object; o.scale = (s[0], s[2], s[1]); o.rotation_euler = rot; apply_scale(o); return fin(o, mat)
 
@@ -42,17 +44,17 @@ def box(c, size, mat, bev=.06, seg=4, taper=None):
         for v in o.data.vertices:
             if v.co.z > 0: v.co.x *= taper[0]; v.co.y *= taper[1]
     if bev:
-        md = o.modifiers.new("b", "BEVEL"); md.width = bev; md.segments = seg; md.limit_method = "NONE"
+        md = o.modifiers.new("b", "BEVEL"); md.width = bev; md.segments = min(seg, 3); md.limit_method = "NONE"
         bpy.ops.object.modifier_apply(modifier="b")
     return fin(o, mat)
 
 def tube(a, b, r, mat, r2=None, verts=18, cap=True):
     """a→b 원기둥(glTF 좌표). r2: 끝쪽 반지름(원뿔꼴)"""
-    A, Bv = B(*a), B(*b); d = Bv - A; L = d.length
+    verts = max(8, round(verts * Q)); A, Bv = B(*a), B(*b); d = Bv - A; L = d.length
     bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r, radius2=r if r2 is None else r2, depth=L, location=(A + Bv) / 2)
     o = bpy.context.object; o.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); apply_scale(o)
     if cap:
-        md = o.modifiers.new("b", "BEVEL"); md.width = min(r, r2 if r2 is not None else r) * .45; md.segments = 4; md.limit_method = "ANGLE"
+        md = o.modifiers.new("b", "BEVEL"); md.width = min(r, r2 if r2 is not None else r) * .45; md.segments = 3; md.limit_method = "ANGLE"
         bpy.ops.object.modifier_apply(modifier="b")
     return fin(o, mat)
 
@@ -97,6 +99,7 @@ def head():
         ball((s * .19, 1.72, .46), .055, BROW, (1.1, .28, .35), 12, 8)        # 눈썹
         ball((s * .52, 1.58, 0), .07, SKIN, (.6, 1, 1), 14, 10)               # 귀
     ball((0, 1.43, .49), .035, MOUTH, (1.4, .6, .4), 12, 8)                   # 입
+    for s in (1, -1): ball((s * .18, 1.54, .47), .1, M("shut", 0x2b2233), (.95, .16, .4), 16, 8)   # 감은 눈(깜빡일 때만 보여요)
     done("head_0")
 
 # ---------- 머리카락 6종 ----------
@@ -252,6 +255,8 @@ for i in range(4): legs(i)
 for i in range(1, 6): hat(i)
 for i in range(1, 4): cape(i)
 
-tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
+tri = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+tris = sum(tri(o) for o in bpy.data.objects if o.type == "MESH")
+print("PARTS", " ".join(f"{o.name}:{tri(o)}" for o in sorted(bpy.data.objects, key=lambda o: o.name) if o.type == "MESH"))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_yup=True, export_apply=True, export_normals=True, export_materials="EXPORT")
 print("KIT", OUT, len([o for o in bpy.data.objects if o.type == "MESH"]), "parts", tris, "tris")

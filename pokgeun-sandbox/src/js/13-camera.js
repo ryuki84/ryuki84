@@ -28,7 +28,7 @@ function bodyLook() {   // 치비 캐릭터 꾸미기: 기본 3종 + 부위 섞�
   if (!KAY.ready) return head + (KAY.failed ? "<div><small>⚠️ 캐릭터 모델을 불러오지 못했어요.</small></div>" : "<div><small>⏳ 캐릭터를 불러오는 중이에요…</small></div>");
   return head + `<div class="lrow"><button data-cbrand>🎲 무작위</button><small>${TOUCHY ? "위쪽 캐릭터를 끌어서 돌려 보세요" : "왼쪽 캐릭터를 드래그해서 돌려 보세요"}</small></div>` +
     sec("✨ 기본 캐릭터", `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_PRESET.map((p, i) => `<button style="margin:0;padding:4px 10px" data-cbpre="${i}">${p.n}</button>`).join("")}</div>`) +
-    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY)) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS)) +
+    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY) + cols("tc")) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS) + cols("pc")) +
     sec(`🎩 모자 · ${CB_HAT[L.hat][0]}`, chips("hat", CB_HAT.map(h => h[0])) + (L.hat ? cols("hc") : "")) +
     sec(`🧣 망토 · ${CB_CAPE[L.cape][0]}`, chips("cape", CB_CAPE.map(c => c[0])) + (L.cape ? cols("cc") : "")) +
     `<div><small>⚔️ 무기와 🛡️ 방패는 던전·오픈월드에서 손에 들려요.</small></div>`;
