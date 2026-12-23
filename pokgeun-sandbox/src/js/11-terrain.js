@@ -28,6 +28,7 @@ function getBrick() {
 function tileCol(kind, c, x, y) {
   const v = (rn(x, y, 1) - .5) * .09, col = new THREE.Color();
   if (kind === "dun") return col.setHex(c === "#" ? 0x343a54 : (x + y) % 2 ? 0x58627e : 0x525c78).offsetHSL(0, 0, v * .6);
+  if (COZY && c !== "w" && c !== "#") { const o = kind === "village" && WORLD && WORLD.vreg, X = x + (o ? o.x : 0), Y = y + (o ? o.y : 0); return czGround(c === "s" ? 1 : c === "p" ? 9 : 2, X, Y); }
   if (c === "s") return col.setHex(0xead9a0).offsetHSL(0, 0, v * .6);
   if (c === "p") return col.setHex(0xcfa870).offsetHSL(0, 0, v * .6);
   if (c === "w") return col.setHex(0xb9a56c);
@@ -38,13 +39,13 @@ function terrainGroup(w, h, at, kind) {
   const top = new GB(), side = new GB(), brick = new GB(), water = new GB(), grp = new THREE.Group();
   const hh = c => kind === "dun" ? (c === "#" ? 1.9 : 0) : (c === "#" ? 1.3 : c === "w" ? -.32 : 0);
   const cliff = new THREE.Color(kind === "dun" ? 0x5b5478 : 0x8a7d62), dirt = new THREE.Color(0x8a6a44), wcol = new THREE.Color(0x4a94d8);
-  const NB = [[-1, -1], [0, -1], [-1, 0], [0, 0]], tvc = (x, y) => { const v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of NB) { const q = at(x + dx, y + dy); if (q === undefined || q === "#") continue; v.add(tileCol(kind, q, x + dx, y + dy)); n++; } return n ? v.multiplyScalar(1 / n) : tileCol(kind, at(x, y) || "g", x, y); };
+  const NB = [[-1, -1], [0, -1], [-1, 0], [0, 0]], tvc = (x, y) => { const v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of NB) { const q = at(x + dx, y + dy); if (q === undefined || q === "#") continue; const w = COZY && q === "p" ? 3 : 1; v.add(tileCol(kind, q, x + dx, y + dy).multiplyScalar(w)); n += w; } return n ? v.multiplyScalar(1 / n) : tileCol(kind, at(x, y) || "g", x, y); };
   const tvw = (x, y) => { const v = [0, 0, 0, 0, 0, 0]; let n = 0; for (const [dx, dy] of NB) { const q = at(x + dx, y + dy); if (q === undefined) continue; v[GLAY[q] ?? 0]++; n++; } if (!n) v[0] = 1; else for (let i = 0; i < 6; i++) v[i] /= n; return v; };
   const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], tufts = [], F1 = new THREE.Color(1, 0, 0), F0 = new THREE.Color(0, 0, 0), ld = (xx, yy) => { const q = at(xx, yy); return q !== undefined && q !== "w"; }, fc = (X, Y) => ld(X - 1, Y - 1) || ld(X, Y - 1) || ld(X - 1, Y) || ld(X, Y) ? F1 : F0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const c = at(x, y); if (c === undefined) continue; const H = hh(c);
-    const GV = GRD && kind !== "dun";
-    top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], GV ? [tvc(x, y), tvc(x, y + 1), tvc(x + 1, y + 1), tvc(x + 1, y)] : tileCol(kind, c, x, y), [0, 1, 0], [[x * .5, y * .5], [x * .5, (y + 1) * .5], [(x + 1) * .5, (y + 1) * .5], [(x + 1) * .5, y * .5]], GV ? [tvw(x, y), tvw(x, y + 1), tvw(x + 1, y + 1), tvw(x + 1, y)] : undefined);
+    const GV = (GRD || COZY) && kind !== "dun";
+    top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], GV ? [tvc(x, y), tvc(x, y + 1), tvc(x + 1, y + 1), tvc(x + 1, y)] : tileCol(kind, c, x, y), [0, 1, 0], [[x * .5, y * .5], [x * .5, (y + 1) * .5], [(x + 1) * .5, (y + 1) * .5], [(x + 1) * .5, y * .5]], GV && GRD ? [tvw(x, y), tvw(x, y + 1), tvw(x + 1, y + 1), tvw(x + 1, y)] : undefined);
     if (c === "w") water.quad([x, -.12, y], [x, -.12, y + 1], [x + 1, -.12, y + 1], [x + 1, -.12, y], [fc(x, y), fc(x, y + 1), fc(x + 1, y + 1), fc(x + 1, y)], [0, 1, 0]);
     if (kind !== "dun" && REAL && NAT && (c === "." || c === "g")) { for (let i = 0; i < 2; i++) if (rn(x, y, 60 + i) < .45) tufts.push([x + .1 + rn(x, y, 62 + i) * .8, H, y + .1 + rn(x, y, 64 + i) * .8]); } else if (kind !== "dun" && (c === "." || c === "g") && rn(x, y, 3) < .55) tufts.push([x + .15 + rn(x, y, 4) * .7, H, y + .15 + rn(x, y, 5) * .7]);
     for (const [dx, dy] of DIR) {
@@ -59,7 +60,10 @@ function terrainGroup(w, h, at, kind) {
   if (side.p.length) grp.add(side.build(GRD && kind !== "dun" ? toonPatch(TOON({ vertexColors: true, map: GRD.RK, normalMap: GRD.RKN, color: new THREE.Color(2.6, 2.5, 2.3) })) : VMAT()));
   if (brick.p.length) { const m = brick.build(TOON({ map: getBrick(), gradientMap: gradTex })); grp.add(m); }
   if (water.p.length) { const m = water.build(WATERMAT, false); m.userData.water = 1; grp.add(m); grp.userData.water = m; }
-  if (tufts.length && REAL && NAT) {
+  if (COZY && kind !== "dun") {
+    const L = { g: [], f: [] }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y); if (c === "." || c === "g") czCell(L, x, y, x, hh(c), y, tileCol(kind, c, x, y)); }
+    for (const im of czGrassMeshes(L)) grp.add(im);
+  } else if (tufts.length && REAL && NAT) {
     const by = {}; tufts.forEach((t, i) => { const v = i % 9 === 4 ? "Flower_3_Clump" : i % 2 ? "Grass_Small" : "Grass_Large"; (by[v] ||= []).push(t); }); const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
     for (const v in by) for (const p of NAT.parts[v]) { const L = by[v], im = new THREE.InstancedMesh(p.g, natMat(p.m), L.length); L.forEach((t, i) => { e.set(0, i * 2.4, 0); q.setFromEuler(e); const k = .8 + (i % 5) * .12; sv.set(k, k, k); pv.set(t[0], t[1], t[2]); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); }); im.receiveShadow = true; grp.add(im); }
   } else if (tufts.length) {

@@ -42,21 +42,21 @@ function mkFarm(stage, kind) { const g = new THREE.Group(); B(g, .96, .1, .96, 0
 /* ----- 청크 ----- */
 const WM = {}, FOAM1 = new THREE.Color(1, 0, 0), FOAM0 = new THREE.Color(0, 0, 0), RIGIDN = new Set(["rock", "ore", "wall", "swall"]);
 function wmats() { if (!WM.top) { WM.top = GRD ? groundMat() : VMAT(detailTex()); WM.side = GRD ? toonPatch(TOON({ vertexColors: true, map: GRD.RK, normalMap: GRD.RKN, color: new THREE.Color(2.6, 2.5, 2.3) })) : VMAT(); WM.water = WATERMAT; WM.inst = windMat({ vertexColors: true }, .07); WM.rigid = TOON({ vertexColors: true, gradientMap: gradTex }); } return WM; }
-function biomeCol(b, x, y) { return new THREE.Color(BIO_C[b]).offsetHSL(0, 0, (rn(x, y, 1) - .5) * (b === 5 ? .03 : .07)); }
+function biomeCol(b, x, y) { return COZY && czGround(b, x, y) || new THREE.Color(BIO_C[b]).offsetHSL(0, 0, (rn(x, y, 1) - .5) * (b === 5 ? .03 : .07)); }
 const cropStage = k => { const c = S.crops[k]; return c ? Math.min(2, Math.floor((Date.now() - c.t0) / 40000)) : -1; };
 function buildChunk(cx, cy) {
-  const W = WORLD, M_ = wmats(), x0 = cx * CHK, y0 = cy * CHK, grp = new THREE.Group(), top = new GB(x0, y0), side = new GB(x0, y0), water = new GB(x0, y0), inst = {}, ch = { grp, cx, cy, dirty: false, lit: [], flames: [], spins: [], crops: [], water: null };
+  const W = WORLD, M_ = wmats(), x0 = cx * CHK, y0 = cy * CHK, grp = new THREE.Group(), top = new GB(x0, y0), side = new GB(x0, y0), water = new GB(x0, y0), inst = {}, czl = { g: [], f: [] }, ch = { grp, cx, cy, dirty: false, lit: [], flames: [], spins: [], crops: [], water: null };
   const hgt = (x, y) => wb(x, y) === 0 ? -.32 : wc(x, y) === CELL.CLIFF ? 1.3 : 0;
   const pushI = (name, x, y, h, sc = 1) => { (inst[name] ||= []).push([x, y, h, sc]); };
   const VW = new Map(), vw = (x, y) => { const k = y * 4096 + x; let v = VW.get(k); if (!v) { v = [0, 0, 0, 0, 0, 0]; let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const xx = x + dx, yy = y + dy, bb = wb(xx, yy); if (bb === undefined) continue; const cc = wc(xx, yy), l = cc === CELL.FLOOR || cc === CELL.FARM ? 5 : BIOL[bb]; v[l]++; n++; } if (!n) v[0] = 1; else for (let i = 0; i < 6; i++) v[i] /= n; VW.set(k, v); } return v.slice(); };
-  const VC = new Map(), vcol = (x, y) => { const k = y * 4096 + x; let v = VC.get(k); if (!v) { v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const bb = wb(x + dx, y + dy); if (bb === 0 || bb === undefined) continue; v.add(biomeCol(bb, x + dx, y + dy)); n++; } if (n) v.multiplyScalar(1 / n); else v.copy(biomeCol(wb(x, y), x, y)); VC.set(k, v); } return v; };
+  const VC = new Map(), vcol = (x, y) => { const k = y * 4096 + x; let v = VC.get(k); if (!v) { v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const bb = wb(x + dx, y + dy); if (bb === 0 || bb === undefined) continue; const w = COZY && bb === 9 ? 3 : 1; v.add(biomeCol(bb, x + dx, y + dy).multiplyScalar(w)); n += w; } if (n) v.multiplyScalar(1 / n); else v.copy(biomeCol(wb(x, y), x, y)); VC.set(k, v); } return v; };
   const wcol = new THREE.Color(0x4a94d8), dirt = new THREE.Color(0x8a6a44), cliff = new THREE.Color(0x8a7d62);
   const VR = W.vreg, HR = W.hreg, localCell = (x, y) => VR && ((x >= VR.x && x < VR.x + 30 && y >= VR.y && y < VR.y + 20) || (x >= HR.x && x < HR.x + RW && y >= HR.y + 2 && y < HR.y + RH));
   for (let y = y0; y < y0 + CHK; y++) for (let x = x0; x < x0 + CHK; x++) {
     if (x >= WN || y >= WN || localCell(x, y)) continue;
     const b = wb(x, y), c = wc(x, y), H = hgt(x, y); let col = biomeCol(b, x, y);
     if (c === CELL.FLOOR || (c >= 40 && S.wfloor && S.wfloor[y * WN + x])) col = new THREE.Color(0xc2945e).offsetHSL(0, 0, (rn(x, y, 2) - .5) * .06); else if (c === CELL.FARM) col = new THREE.Color(0x6a4a2a);
-    else if (REAL && b !== 0) col = [vcol(x, y), vcol(x, y + 1), vcol(x + 1, y + 1), vcol(x + 1, y)];
+    else if ((REAL || COZY) && b !== 0) col = [vcol(x, y), vcol(x, y + 1), vcol(x + 1, y + 1), vcol(x + 1, y)];
     top.quad([x, H, y], [x, H, y + 1], [x + 1, H, y + 1], [x + 1, H, y], col, [0, 1, 0], (u => [[u[0], u[1]], [u[0], u[1] + .5], [u[0] + .5, u[1] + .5], [u[0] + .5, u[1]]])([(x - x0) * .5, (y - y0) * .5]), GRD ? [vw(x, y), vw(x, y + 1), vw(x + 1, y + 1), vw(x + 1, y)] : undefined);
     if (b === 0) { const lw = (xx, yy) => wb(xx, yy) !== 0, f = (X, Y) => lw(X - 1, Y - 1) || lw(X, Y - 1) || lw(X - 1, Y) || lw(X, Y) ? FOAM1 : FOAM0; water.quad([x, -.12, y], [x, -.12, y + 1], [x + 1, -.12, y + 1], [x + 1, -.12, y], [f(x, y), f(x, y + 1), f(x + 1, y + 1), f(x + 1, y)], [0, 1, 0]); }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -68,6 +68,7 @@ function buildChunk(cx, cy) {
     else if (c === CELL.ROCK) pushI("rock", x, y, H, .8 + rn(x, y, 6) * .6); else if (c === CELL.BUSH) pushI("bush", x, y, H, .9 + rn(x, y, 6) * .3);
     else if (c === CELL.ORE) pushI("ore", x, y, H, 1); else if (c === CELL.CACT) pushI("cactus", x, y, H, .8 + rn(x, y, 6) * .5);
     else if (c === CELL.WALL) pushI("wall", x, y, H, 1); else if (c === CELL.SWALL) pushI("swall", x, y, H, 1);
+    else if (COZY && c === 0) { if (b === 2 || b === 3 || b === 6 || b === 7 || b === 8) czCell(czl, x, y, x - x0, H, y - y0, biomeCol(b, x, y), b === 7 ? .3 : 1); }
     else if (REAL && NAT && c === 0 && (b === 2 || b === 3 || b === 6 || b === 7 || b === 8)) { const k = Math.max(1, Math.round((b === 3 ? 3 : 2) * GRASS_DENS())); for (let i = 0; i < k; i++) if (rn(x, y, 20 + i) < .7 * Math.min(1, GRASS_DENS() * 1.4)) pushI("tuft", x + rn(x, y, 30 + i) * .9 - .45, y + rn(x, y, 40 + i) * .9 - .45, H, .7 + rn(x, y, 50 + i) * .6); }
     else if (c === 0 && (b === 2 || b === 3 || b === 8) && rn(x, y, 4) < .4) pushI("tuft", x + rn(x, y, 5) * .8 - .4, y + rn(x, y, 9) * .8 - .4, H, .8 + rn(x, y, 10) * .5);
     else if (c === CELL.FIRE) { const m = mkCampfire(); m.position.set(x + .5, H, y + .5); grp.add(m); ch.flames.push(m.userData.flame); ch.lit.push({ x: x + .5, z: y + .5, c: 0xffa040, r: 7, h: 1, i: 1.4 }); }
@@ -78,7 +79,15 @@ function buildChunk(cx, cy) {
   }
   grp.add(top.build(M_.top)); if (side.p.length) grp.add(side.build(M_.side)); if (water.p.length) { const m = water.build(M_.water, false); grp.add(m); ch.water = m; }
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), eu = new THREE.Euler();
+  if (COZY) for (const im of czGrassMeshes(czl)) { grp.add(im); (ch.grass ||= []).push(im); im.visible = false; ch.gnear = false; }
   for (const nm in inst) {
+    if (COZY && CZN[nm]) {
+      const list = inst[nm];
+      for (const far of [0, 1]) { const im = new THREE.InstancedMesh(czGeo(nm, far), czMat(nm), list.length);
+        list.forEach(([x, y, h, sc], i) => { eu.set(0, crn(x, y, 8) * 6.283, 0); q.setFromEuler(eu); sv.set(sc, sc * (.94 + crn(x, y, 5) * .14), sc); pv.set(x + .5 - x0, h, y + .5 - y0); mm.compose(pv, q, sv); im.setMatrixAt(i, mm); im.setColorAt(i, czTint(nm, x, y, wb(x, y))); });
+        im.castShadow = !far; im.receiveShadow = true; im.computeBoundingSphere(); grp.add(im); (far ? (ch.lo ||= []) : (ch.hi ||= [])).push(im); im.visible = !far; }
+      continue;
+    }
     if (REAL && NAT && NATV[nm]) {
       const vs = NATV[nm], by = {};
       for (const it of inst[nm]) { const v = vs[Math.floor(rn(Math.floor(it[0] * 3), Math.floor(it[1] * 3), 11) * vs.length)]; (by[v] ||= []).push(it); }
@@ -119,7 +128,7 @@ let LOD_NEAR = 26;   // 이 거리(칸) 안의 구역 중심만 원본 나무(�
 const GRASS_NEAR = 22;   // 풀은 이 거리 안의 구역만 그려요(멀면 바닥 색으로 충분)
 const GRASS_DENS = () => gfxLv === "low" ? .5 : TOUCHDEV || gfxLv === "mid" ? .6 : 1;   // 풀 밀도(휴대폰·보통 화질은 줄여요)
 const LITE = () => TOUCHDEV || gfxLv === "low";   // 휴대폰·낮은 화질: 보이는 거리를 줄여 그리는 양을 반쯤으로
-if (LITE()) LOD_NEAR = 13;
+if (LITE()) { LOD_NEAR = COZY ? 17 : 13; CZGF.value.set(11, 17); }
 const WFOG = REAL ? new THREE.Fog(0xdcecf4, LITE() ? 18 : 24, LITE() ? 46 : 64) : new THREE.Fog(0x9fdcf5, LITE() ? 26 : 36, LITE() ? 50 : 70);
 function drawWorldTerrain(ox = 0, oz = 0) {
   const W = WORLD, P = player, pcx = Math.floor((P.x / T + ox) / CHK), pcy = Math.floor((P.y / T + oz) / CHK), R = LITE() ? 2 : 3, NC = WN / CHK;
@@ -137,7 +146,7 @@ function drawWorldTerrain(ox = 0, oz = 0) {
     if (Math.abs(ch.cx - pcx) > R + 1 || Math.abs(ch.cy - pcy) > R + 1) { G.wgrp.remove(ch.grp); disposeChunk(ch); W.chunks.delete(key); continue; }
     { const dx = ch.cx * CHK + CHK / 2 - ox - camT.x, dz = ch.cy * CHK + CHK / 2 - oz - camT.z; const d2 = dx * dx + dz * dz; ch.grp.visible = d2 < (WFOG.far + CHK) ** 2; if (!ch.grp.visible) continue;
       const near = d2 < LOD_NEAR ** 2; if (ch.hi && ch.near !== near) { ch.near = near; ch.hi.forEach(m => m.visible = near); ch.lo.forEach(m => m.visible = !near); }
-      const gn = d2 < GRASS_NEAR ** 2; if (ch.grass && ch.gnear !== gn) { ch.gnear = gn; ch.grass.forEach(m => m.visible = gn); } }   // 가까운 구역만 원본 나무, 먼 구역은 간략 나무   // 안개 너머 구역은 그리지 않아요
+      const gn = d2 < (COZY ? CZGF.value.y + 11 : GRASS_NEAR) ** 2; if (ch.grass && ch.gnear !== gn) { ch.gnear = gn; ch.grass.forEach(m => m.visible = gn); } }   // 가까운 구역만 원본 나무, 먼 구역은 간략 나무   // 안개 너머 구역은 그리지 않아요
     if (ch.water) ch.water.position.y = Math.sin(vtime * 1.6) * .02;
     ch.flames.forEach((f, i) => f.scale.setScalar(1.6 + Math.sin(vtime * 12 + i * 2) * .25)); ch.spins.forEach(s => s.rotation.y += DT * 1.5);
     for (const L of ch.lit) if ((!L.night || night) && Math.abs(L.x - ox - camT.x) < 18 && Math.abs(L.z - oz - camT.z) < 14) light(L.x - ox, L.z - oz, L.r, L.c, L.h, L.i);

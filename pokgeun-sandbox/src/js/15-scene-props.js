@@ -39,7 +39,11 @@ function mkGate() {
 function mkTreeBody(t) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
   if (t.age < 20) { C(inner, .025, .035, .2, 0x4a9a4a, 0, .1, 0, 5); Sp(inner, .09, 0x6dbb4f, -.08, .22, 0, { s: [1.3, .5, .8] }); Sp(inner, .09, 0x6dbb4f, .08, .24, 0, { s: [1.3, .5, .8] }); }
-  else if (t.age < 60) { C(inner, .05, .07, .55, 0x7d5433, 0, .28, 0, 6); Sp(inner, .38, 0x4a9a4a, 0, .8, 0); Sp(inner, .26, 0x6dbb4f, -.1, .95, .1); }
+  else if (t.age < 60 && COZY) inner.add(czModel("oak", .5)); else if (t.age < 60) { C(inner, .05, .07, .55, 0x7d5433, 0, .28, 0, 6); Sp(inner, .38, 0x4a9a4a, 0, .8, 0); Sp(inner, .26, 0x6dbb4f, -.1, .95, .1); }
+  else if (COZY) {
+    inner.add(czModel("oak", 1.05)); const col = { apple: 0xf0605a, orange: 0xffab45, peach: 0xffa9c4 }[t.kind];
+    t.fruitMeshes = []; [[-.62, 1.32, .72], [.12, 1.12, 1.02], [.74, 1.42, .58]].forEach((p, i) => { const f = Sp(inner, .12, col, p[0], p[1], p[2]); f.visible = i < t.fruit; t.fruitMeshes.push(f); });
+  }
   else if (REAL && NAT) {
     inner.add(natModel(NATV.oak[(t.x * 7 + t.y * 3) % 3], .36));
     const col = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 }[t.kind];
@@ -54,9 +58,9 @@ function mkTreeBody(t) {
   }
   return { g, inner, key: "" };
 }
-function mkPine() { if (REAL && NAT) return natModel(NATV.pine[Math.floor(Math.random() * 3)], .5); const g = new THREE.Group(); C(g, .09, .13, .5, 0x7d5433, 0, .25, 0, 6); for (let k = 0; k < 3; k++) K(g, .62 - k * .14, .75, k % 2 ? 0x3d8444 : 0x2f6b3a, 0, .8 + k * .5, 0, 7); g.scale.setScalar(.95); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g; }
-function mkRock() { if (REAL && NAT) return natModel(NATV.rock[Math.floor(Math.random() * 4)], .7); const g = new THREE.Group(); I(g, .42, 0x8a8e9e, 0, .22, 0, { s: [1.1, .7, 1], r: [.2, .6, 0] }); I(g, .22, 0xb8bcc8, -.2, .2, .15, { s: [1, .7, 1] }); return g; }
-function mkBush() { if (REAL && NAT) return natModel(NATV.bush[Math.floor(Math.random() * 4)], .75); const g = new THREE.Group(); Sp(g, .38, 0x3d8444, 0, .25, 0, { s: [1.2, .75, 1] }); Sp(g, .28, 0x6dbb4f, -.1, .38, .1); for (const [x, y, z] of [[.3, .3, .25], [-.25, .25, .3], [.1, .5, .2], [.35, .2, -.1]]) Sp(g, .06, 0x6b4a9e, x, y, z); return g; }
+function mkPine() { if (COZY) return czModel("pine"); if (REAL && NAT) return natModel(NATV.pine[Math.floor(Math.random() * 3)], .5); const g = new THREE.Group(); C(g, .09, .13, .5, 0x7d5433, 0, .25, 0, 6); for (let k = 0; k < 3; k++) K(g, .62 - k * .14, .75, k % 2 ? 0x3d8444 : 0x2f6b3a, 0, .8 + k * .5, 0, 7); g.scale.setScalar(.95); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); return g; }
+function mkRock() { if (COZY) return czModel("rock"); if (REAL && NAT) return natModel(NATV.rock[Math.floor(Math.random() * 4)], .7); const g = new THREE.Group(); I(g, .42, 0x8a8e9e, 0, .22, 0, { s: [1.1, .7, 1], r: [.2, .6, 0] }); I(g, .22, 0xb8bcc8, -.2, .2, .15, { s: [1, .7, 1] }); return g; }
+function mkBush() { if (COZY) return czModel("bush"); if (REAL && NAT) return natModel(NATV.bush[Math.floor(Math.random() * 4)], .75); const g = new THREE.Group(); Sp(g, .38, 0x3d8444, 0, .25, 0, { s: [1.2, .75, 1] }); Sp(g, .28, 0x6dbb4f, -.1, .38, .1); for (const [x, y, z] of [[.3, .3, .25], [-.25, .25, .3], [.1, .5, .2], [.35, .2, -.1]]) Sp(g, .06, 0x6b4a9e, x, y, z); return g; }
 const FLC = { "🌷": [0xe8505a, 0xf5d142], "🌼": [0xfff3d6, 0xf5b942], "🌸": [0xf6a8c8, 0xfff3d6], "🌺": [0xd9408a, 0xf5d142] };
 function mkFlower(em) { const [c, c2] = FLC[em] || FLC["🌷"], g = new THREE.Group(); C(g, .015, .015, .3, 0x3d8444, 0, .15, 0, 4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; Sp(g, .06, c, Math.cos(a) * .08, .32, Math.sin(a) * .08, { s: [1, .6, 1] }); } Sp(g, .045, c2, 0, .34, 0); return g; }
 const FRC = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 };

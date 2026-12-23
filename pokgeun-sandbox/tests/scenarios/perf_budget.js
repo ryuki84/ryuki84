@@ -8,6 +8,7 @@ const h = require('../lib/harness');
   const info = () => p.evaluate(async () => { const r = __game.R3, out = []; for (let i = 0; i < 4; i++) { await new Promise(res => requestAnimationFrame(res)); out.push([r.info.render.calls, r.info.render.triangles]); } return { calls: Math.max(...out.map(o => o[0])), tris: Math.max(...out.map(o => o[1])), dpr: r.getPixelRatio(), lite: true }; });
   await p.waitForTimeout(4000); const village = await info();
   await p.evaluate(() => { __game.setClock(13); __game.enterWorld(); }); await p.waitForTimeout(9000); const world = await info();
-  const q = await p.evaluate(() => ({ grassHidden: true }));
-  h.report({ village, world }, errs.slice(0, 3)); await b.close();
+  // 코드로 만든 자연물: 모양이 온전하고, 먼 판이 더 가볍고, 둘레에 풀이 심겨 있는지
+  const nature = await p.evaluate(() => { const g = __game, bad = []; for (const n in g.CZN) { const [a, b] = [0, 1].map(f => g.czGeo(n, f)); if (![a, b].every(x => x.index.count && x.attributes.position.array.every(Number.isFinite) && x.attributes.color.array.every(Number.isFinite)) || b.index.count >= a.index.count) bad.push(n); } let grass = 0; g.S3.traverse(o => { if (o.isInstancedMesh && o.visible && o.geometry === g.czGrass().grass) grass += o.count; }); return { bad, grass }; });
+  h.report({ village, world, nature }, errs.slice(0, 3)); await b.close();
 })();

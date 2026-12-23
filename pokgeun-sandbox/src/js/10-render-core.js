@@ -197,7 +197,10 @@ const groundTex = () => mkCanvasTex(512, (x, n) => {
   for (let i = 0; i < 5200; i++) { const a = r() * n, b = r() * n, l = 3 + r() * 9, ang = -HALF + (r() - .5) * .9; x.strokeStyle = r() < .55 ? `rgba(255,255,230,${.18 + r() * .25})` : `rgba(40,55,20,${.12 + r() * .18})`; x.lineWidth = .8 + r() * 1.4; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(ang) * l, b + Math.sin(ang) * l); x.stroke(); }
   for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(110,100,90,${.15 + r() * .2})`; x.beginPath(); x.ellipse(r() * n, r() * n, 1 + r() * 3, 1 + r() * 2, r() * 3, 0, 7); x.fill(); }
 });
-const detailTex = () => _detail || (_detail = REAL ? groundTex() : mkCanvasTex(128, (x, n) => {
+const detailTex = () => _detail || (_detail = REAL ? groundTex() : COZY ? mkCanvasTex(128, (x, n) => {   // 아주 옅은 얼룩만(긁힌 자국 무늬 없이)
+  x.fillStyle = "#fbfbf8"; x.fillRect(0, 0, n, n); const r = mulberry32(31);
+  for (let i = 0; i < 90; i++) { const cx = r() * n, cy = r() * n, q = 3 + r() * 9; x.fillStyle = r() < .5 ? "rgba(255,255,255,.35)" : "rgba(90,100,60,.045)"; for (const [ox, oy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { x.beginPath(); x.arc(cx + ox, cy + oy, q, 0, 7); x.fill(); } }
+}) : mkCanvasTex(128, (x, n) => {
   x.fillStyle = "#f2f2f2"; x.fillRect(0, 0, n, n); const r = mulberry32(31);
   for (let i = 0; i < 900; i++) { const a = r() * n, b = r() * n, l = 2 + r() * 5; x.strokeStyle = r() < .5 ? "rgba(255,255,255,.55)" : "rgba(60,70,40,.16)"; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - .5) * 3, b - l); x.stroke(); }
   for (let i = 0; i < 40; i++) { x.fillStyle = "rgba(90,100,60,.07)"; x.beginPath(); x.arc(r() * n, r() * n, 4 + r() * 10, 0, 7); x.fill(); }
