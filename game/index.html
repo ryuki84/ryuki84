@@ -40,7 +40,6 @@
   </div>
   <div id="prompt" class="hidden"></div>
   <div id="toasts"></div>
-  <div id="hint">WASD 이동 · 좌클릭 공격 · Q 회오리 · Shift 구르기 · Space 점프 · E 상호작용 · C 제작 · I 가방 · 우클릭 드래그 시점</div>
 </div>
 
 <div id="floaters"></div>
@@ -51,6 +50,7 @@
   <div id="tTop">
     <button data-act="craft">🔨</button>
     <button data-act="inv">🎒</button>
+    <button data-act="set">⚙️</button>
     <button data-act="full">⛶</button>
   </div>
   <div id="tBtns">
@@ -70,20 +70,14 @@
   <div id="dBtns"></div>
 </div>
 
-<!-- Craft -->
-<div id="craft" class="panel hidden">
-  <h2>🔨 제작 <small>(C)</small></h2>
-  <div id="craftList"></div>
-</div>
-
-<!-- Inventory -->
-<div id="inv" class="panel hidden">
-  <h2>🎒 가방 <small>(I)</small></h2>
-  <div id="invList"></div>
+<!-- 통합 메뉴 (장비 · 가방 · 제작 · 설정) -->
+<div id="menu" class="hidden">
+  <div class="mhead"><div id="menuTabs"></div><button id="menuClose" aria-label="닫기">✕</button></div>
+  <div id="menuBody"></div>
 </div>
 
 <!-- Build mode hint -->
-<div id="buildHint" class="hidden"><span class="desk-only">좌클릭: 설치 · R: 회전 · 우클릭/Esc: 취소</span><span class="touch-only">조이스틱으로 위치 이동<br><button data-b="rot">↻ 회전</button><button data-b="place">✔ 설치</button><button data-b="cancel">✖ 취소</button></span></div>
+<div id="buildHint" class="hidden"><span>조이스틱으로 위치 이동<br><button data-b="rot">↻ 회전</button><button data-b="place">✔ 설치</button><button data-b="cancel">✖ 취소</button></span></div>
 
 <!-- Death -->
 <div id="death" class="hidden"><div>쓰러졌습니다…</div><small>마을에서 다시 깨어납니다</small></div>
@@ -105,8 +99,7 @@
       <button id="btnNew" class="hidden">새로 시작</button>
     </div>
     <p id="loadMsg" class="sub">모델 불러오는 중…</p>
-    <p class="keys touch-only">왼쪽 조이스틱 이동 · 오른쪽 화면 드래그 시점 회전 · 두 손가락 줌<br>⚔️ 공격(자동 조준) · 🌀 회오리 · 💨 구르기 · ⬆️ 점프(공중에서 누르고 있기: 활공) · ✋ 상호작용</p>
-    <p class="keys desk-only">WASD 이동 · 좌클릭 공격 · Q 회오리 · Shift 구르기 · Space 점프(공중에서 길게: 활공)<br>E 상호작용 · R 물약 · C 제작 · I 가방 · 우클릭 드래그 시점 회전 · 휠 줌</p>
+    <p class="keys">왼쪽 조이스틱 이동 · 오른쪽 화면 드래그 시점 회전 · 두 손가락 줌<br>⚔️ 공격(자동 조준) · 🌀 회오리 · 💨 구르기 · ⬆️ 점프(공중에서 누르고 있기: 활공) · ✋ 상호작용</p>
   </div>
 </div>
 

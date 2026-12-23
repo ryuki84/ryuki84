@@ -65,8 +65,14 @@ function heightAt(x, z) {
 // 렌더러 / 씬
 // ============================================================
 const COARSE = matchMedia('(pointer: coarse)').matches;
+// 기기별 설정 (세이브와 따로 저장)
+const SETTINGS_KEY = 'wanderers-isle-settings';
+const settings = { sound: true, quality: 'high', autoEquip: true };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch { /* 저장 불가 환경 */ }
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 저장 불가 환경 */ } }
+const pixelRatio = () => Math.min(devicePixelRatio, { low: COARSE ? 0.85 : 1, mid: 1.2 }[settings.quality] || (COARSE ? 1.5 : 1.75));
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, COARSE ? 1.5 : 1.75));
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -109,6 +115,12 @@ if (!COARSE) {
   }));
   composer.addPass(new OutputPass());
 }
+function applyQuality() {
+  renderer.setPixelRatio(pixelRatio());
+  if (composer) composer.setPixelRatio(pixelRatio());
+  sun.castShadow = settings.quality !== 'low';
+}
+applyQuality();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
@@ -916,6 +928,7 @@ const baseDmg = () => (weapon()?.dmg || 5) + (state.level - 1) * 2;
 // ============================================================
 let actx;
 function sfx(freq = 440, dur = 0.08, type = 'square', vol = 0.06, slide = 0) {
+  if (!settings.sound) return;
   try {
     actx = actx || new AudioContext();
     const o = actx.createOscillator(), gn = actx.createGain();
@@ -1128,9 +1141,10 @@ let camYaw = Math.PI * 0.25, camDist = 15, camPitch = 0.66;
 let rDrag = false, lastMX = 0, started = false, uiOpen = null;
 let buildMode = null; // {type, ghost, rot}
 
+const keyOf = e => e.code.startsWith('Key') ? e.code[3].toLowerCase() : e.key.toLowerCase(); // 한글 자판 상태에서도 같은 키로 인식
 addEventListener('keydown', e => {
-  if (!started) return;
-  const k = e.key.toLowerCase();
+  if (!started || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = keyOf(e);
   if (e.code === 'Space') e.preventDefault();
   if (keys[k]) return; // 반복 입력 무시
   keys[k] = true;
@@ -1138,13 +1152,15 @@ addEventListener('keydown', e => {
   if (uiOpen === 'dialog') return;
   if (k === 'c') togglePanel('craft');
   if (k === 'i') togglePanel('inv');
+  if (k === 'k') togglePanel('equip');
+  if (k === 'o') togglePanel('set');
   if (uiOpen) return;
   if (k === 'e') interact();
   if (k === 'q') whirlwind();
   if (k === 'r') { if (buildMode) { buildMode.rot += Math.PI / 4; } else usePotion(); }
   if (k === 'shift') dodge();
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { keys[keyOf(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('mousedown', e => {
@@ -1174,12 +1190,12 @@ function setTouchMode() {
   document.body.classList.add('touch');
   resetJoy();
 }
-if (COARSE || 'ontouchstart' in window) setTouchMode();
+setTouchMode(); // 화면과 조작은 휴대폰 기준 하나로 통일 (키보드는 보조 입력)
 function resetJoy() {
   joy.id = null; joy.x = joy.y = 0;
   const el = $('joy');
   el.classList.remove('active');
-  el.style.left = (110 + (parseInt(getComputedStyle(document.body).paddingLeft) || 0)) + 'px';
+  el.style.left = ((innerWidth < innerHeight ? 78 : 110) + (parseInt(getComputedStyle(document.body).paddingLeft) || 0)) + 'px';
   el.style.top = (innerHeight - 110) + 'px';
   $('joyKnob').style.transform = '';
 }
@@ -1242,6 +1258,7 @@ function touchAct(act, down) {
   if (!started) return;
   if (act === 'craft') return togglePanel('craft');
   if (act === 'inv') return togglePanel('inv');
+  if (act === 'set') return togglePanel('set');
   if (act === 'full') {
     try {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -1598,6 +1615,7 @@ function healPlayer(n, show = true) {
 }
 function killPlayer() {
   player.dead = true; state.hp = 0;
+  closeAll();
   { const an = player.mesh.userData.anim; an.unlock(); an.once('Death_A', 1, 0.1, 99); }
   $('death').classList.remove('hidden');
   const lost = Math.floor(state.gold * 0.1);
@@ -1627,8 +1645,12 @@ function usePotion() {
     state.res.potion--; healPlayer(60 + state.level * 8);
     if (player.onGround && player.swing <= 0) player.mesh.userData.anim.once('Use_Item', 2, 0.1, 0.45); sfx(500, 0.2, 'sine', 0.06, 300);
   } else if (state.res.potion <= 0 && state.res.berry > 0 && state.hp < maxHp()) {
-    state.res.berry--; healPlayer(15); toast('🍓 열매를 먹었다');
+    eatBerry();
   }
+}
+function eatBerry() {
+  if (state.res.berry <= 0 || state.hp >= maxHp()) return;
+  state.res.berry--; healPlayer(15); toast('🍓 열매를 먹었다');
 }
 
 // ============================================================
@@ -1674,6 +1696,7 @@ function dropItem(pos, w) {
   loot.push({ kind: 'item', w, m, t: 0, spin: wm });
   if (w.rarity >= 2) sfx(w.rarity === 3 ? 990 : 780, 0.35, 'sine', 0.06, 200);
 }
+let bagFullToast = -1e9;
 function updateLoot(dt) {
   for (let i = loot.length - 1; i >= 0; i--) {
     const l = loot[i];
@@ -1685,7 +1708,10 @@ function updateLoot(dt) {
     }
     if (d < 1.3 && l.t > 0.4 && !player.dead) {
       if (l.kind === 'gold') { state.gold += l.n; floatText(`+${l.n} 🪙`, player.pos, '#ffd84a', 14); sfx(1200, 0.05, 'square', 0.03); }
-      else pickupItem(l.w);
+      else if (bagFull()) { // 가득 차면 바닥에 남겨 둔다
+        if (performance.now() - bagFullToast > 6000) { bagFullToast = performance.now(); toast('🎒 가방이 가득 차서 주울 수 없다. 가방에서 정리하자', '#ff9a9a'); }
+        continue;
+      } else pickupItem(l.w);
       scene.remove(l.m); loot.splice(i, 1);
     } else if (l.t > 240) { scene.remove(l.m); loot.splice(i, 1); }
   }
@@ -1695,15 +1721,11 @@ function pickupItem(w) {
   toast(`<span style="color:${RARITY[w.rarity].css}">[${RARITY[w.rarity].name}] ${w.name}</span> 획득`);
   sfx(880, 0.1, 'triangle', 0.05);
   const cur = weapon();
-  if (!cur || w.dmg > cur.dmg * 1.15) { equip(w.id); toast('➡️ 더 강한 무기를 자동 장착했다'); }
-  if (state.items.length > 24) {
-    // 가방이 가득 차면 장착하지 않은 가장 약한 무기를 판매
-    const sorted = state.items.filter(i => i.id !== state.equipped).sort((a, b) => a.dmg - b.dmg);
-    const sold = sorted[0];
-    state.items = state.items.filter(i => i !== sold);
-    state.gold += 5 + sold.rarity * 15;
-    toast(`가방이 가득 차서 ${sold.name}을(를) 팔았다`);
-  }
+  w.fresh = true;
+  if (dps(w) <= dps(cur) * 1.15) return;
+  // 쓰던 무기의 종류나 채집 능력을 잃지 않을 때만 자동 장착
+  if (settings.autoEquip && !cur.lock && w.base === cur.base && w.gather >= cur.gather) { delete w.fresh; equip(w.id); toast('➡️ 더 강한 무기를 자동 장착했다'); }
+  else toast(`▲ 지금 무기보다 강하다. 가방에서 비교해 보자`);
 }
 function equip(id) {
   const ratio = state.hp / maxHp();
@@ -1755,7 +1777,7 @@ function openChest(c) {
   sfx(600, 0.15, 'triangle', 0.05); setTimeout(() => sfx(900, 0.25, 'triangle', 0.05), 150);
   if (c.id === 'shrine') {
     state.shrineChestOpened = true; state.glider = true;
-    toast('🪂 <b>활공 날개</b>를 얻었다! 공중에서 Space를 누르고 있으면 활공한다', '#ffd84a');
+    toast('🪂 <b>활공 날개</b>를 얻었다! 공중에서 ⬆️를 누르고 있으면 활공한다', '#ffd84a');
     dropItem(c.mesh.position, makeWeapon(state.level + 2, 3));
   } else {
     dropGold(c.mesh.position, c.golden ? randi(80, 140) : randi(20, 45));
@@ -1770,32 +1792,21 @@ const RECIPES = [
   { id: 'flower', name: '🌷 꽃 화분', desc: '마을을 화사하게', cost: { berry: 1, stone: 1 }, build: true },
   { id: 'lantern', name: '🏮 가로등', desc: '밤길을 밝혀준다', cost: { wood: 2, stone: 2 }, build: true },
   { id: 'hut', name: '🏠 작은 오두막', desc: '새로운 부활 지점이 된다', cost: { wood: 25, stone: 15 }, build: true },
-  { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복 (R)', cost: { berry: 3 } },
+  { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복', cost: { berry: 3 } },
   { id: 'axe', name: '🪓 정교한 돌도끼', desc: '채집량이 많은 희귀 도끼', cost: { wood: 8, stone: 10 } },
 ];
 const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).join(' ');
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
 const pay = c => Object.entries(c).forEach(([k, v]) => (state.res[k] -= v));
-function renderCraft() {
-  const list = $('craftList'); list.innerHTML = '';
-  for (const r of RECIPES) {
-    const d = document.createElement('div'); d.className = 'item';
-    const ok = canAfford(r.cost);
-    d.innerHTML = `<div class="info"><b>${r.name}</b><br>${r.desc}<br><span class="cost">${costText(r.cost)}</span></div>`;
-    const b = document.createElement('button'); b.textContent = r.build ? '설치' : '제작'; b.disabled = !ok;
-    b.onclick = () => craft(r);
-    d.appendChild(b); list.appendChild(d);
-  }
-}
 function craft(r) {
   if (!canAfford(r.cost)) return;
   if (r.build) { closeAll(); startBuild(r); return; }
+  if (r.id === 'axe' && bagFull()) { toast('🎒 가방이 가득 찼다. 무기를 먼저 정리하자', '#ff9a9a'); return; }
   pay(r.cost);
   if (r.id === 'potion') addRes('potion', 1);
   if (r.id === 'axe') { const w = makeWeapon(state.level, 2, '도끼'); w.gather += 2; w.name = '정교한 돌도끼'; pickupItem(w); }
   toast(`${r.name} 제작 완료`);
   sfx(700, 0.1, 'triangle', 0.05);
-  renderCraft();
 }
 function startBuild(r) {
   const def = BUILD_DEFS[r.id];
@@ -1924,10 +1935,10 @@ function talk(n) {
     else $('dText').textContent = '음… 골드가 조금 모자라네.';
   }]);
   if (n.id === 'pio') btns.push(['💰 낡은 무기 팔기', () => {
-    const sell = state.items.filter(i => i.id !== state.equipped && i.rarity < 2);
-    if (!sell.length) { $('dText').textContent = '팔 만한 무기가 없네? (희귀 이상은 안 팔아)'; return; }
-    const g = sell.reduce((s, i) => s + 5 + i.rarity * 15 + i.lvl * 2, 0);
-    state.items = state.items.filter(i => !sell.includes(i)); state.gold += g;
+    const sell = state.items.filter(isJunk);
+    if (!sell.length) { $('dText').textContent = '팔 만한 무기가 없네? (희귀 이상과 잠근 무기는 안 팔아)'; return; }
+    const g = sell.reduce((s, w) => s + weaponPrice(w), 0);
+    removeWeapons(sell); state.gold += g; save();
     $('dText').textContent = `무기 ${sell.length}개를 ${g}🪙에 사줄게! 삐릿!`; sfx(1200, 0.08, 'square', 0.04);
   }]);
   btns.push(['안녕!', closeAll]);
@@ -1997,39 +2008,208 @@ function interact() {
 }
 
 // ============================================================
-// 패널
+// 통합 메뉴 (장비 · 가방 · 제작 · 설정)
 // ============================================================
-function togglePanel(id) {
-  if (uiOpen === id) { closeAll(); return; }
+const TABS = [['equip', '🛡️ 장비'], ['inv', '🎒 가방'], ['craft', '🔨 제작'], ['set', '⚙️ 설정']];
+let menuTab = 'inv';
+const bag = { cat: 'all', sel: null, qty: 1 };
+let armed = null; // 되돌릴 수 없는 버튼은 두 번 눌러야 실행
+function togglePanel(tab) {
+  if (uiOpen === 'menu' && menuTab === tab) { closeAll(); return; }
+  if (player.dead) return;
   closeAll(); cancelBuild();
-  uiOpen = id; $(id).classList.remove('hidden');
-  if (id === 'craft') renderCraft();
-  if (id === 'inv') renderInv();
+  uiOpen = 'menu'; attackHeld = false;
+  document.body.classList.add('menu-open');
+  $('menu').classList.remove('hidden');
+  openTab(tab);
+}
+function openTab(tab) {
+  menuTab = tab; armed = null; bag.sel = null; bag.qty = 1;
+  renderMenu();
+  $('menuBody').scrollTop = 0;
 }
 function closeAll() {
-  uiOpen = null;
-  ['craft', 'inv', 'dialog'].forEach(i => $(i).classList.add('hidden'));
+  uiOpen = null; armed = null;
+  document.body.classList.remove('menu-open');
+  ['menu', 'dialog'].forEach(i => $(i).classList.add('hidden'));
 }
-function renderInv() {
-  const list = $('invList'); list.innerHTML = '';
-  const items = [...state.items].sort((a, b) => (b.id === state.equipped) - (a.id === state.equipped) || b.rarity - a.rarity || b.dmg - a.dmg);
-  for (const w of items) {
-    const d = document.createElement('div'); d.className = 'item' + (w.id === state.equipped ? ' equipped' : '');
-    d.innerHTML = `<div class="info"><b style="color:${RARITY[w.rarity].css}">${w.name}</b> <small>[${RARITY[w.rarity].name}]</small><br>${weaponDesc(w)}</div>`;
-    const b = document.createElement('button');
-    b.textContent = w.id === state.equipped ? '장착 중' : '장착';
-    b.disabled = w.id === state.equipped;
-    b.onclick = () => { equip(w.id); renderInv(); };
-    d.appendChild(b); list.appendChild(d);
+function renderMenu() {
+  $('menuTabs').innerHTML = TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === menuTab ? 'on' : ''}">${name}</button>`).join('');
+  const top = $('menuBody').querySelector('.grid')?.scrollTop || 0; // 다시 그려도 목록 위치 유지
+  $('menuBody').classList.toggle('bagmode', menuTab === 'inv');
+  $('menuBody').innerHTML = { equip: equipHtml, inv: bagHtml, craft: craftHtml, set: setHtml }[menuTab]();
+  const grid = $('menuBody').querySelector('.grid'); if (grid) grid.scrollTop = top;
+}
+
+// ---------- 장비 ----------
+const WEAPON_ICON = { 검: '🗡️', 도끼: '🪓', 대검: '⚔️', 단검: '🔪' };
+const dps = w => (w.dmg + (state.level - 1) * 2) * w.spd / 0.55; // 초당 피해 (치명타 · 화염 제외)
+const STATS = [ // [이름, 값, 표시]
+  ['초당 피해', dps, v => v.toFixed(1)], ['공격력', w => w.dmg, v => v], ['공격 속도', w => w.spd, v => +v.toFixed(2)],
+  ['채집', w => w.gather, v => 'x' + v], ['화염', w => w.fire, v => v], ['흡혈', w => w.ls, v => v + '%'], ['체력', w => w.hp, v => v],
+];
+function statsHtml(w, cur) {
+  return '<div class="stats">' + STATS.map(([n, get, fmt]) => {
+    const v = get(w), c = cur ? get(cur) : v, d = v - c;
+    if (!v && !c) return '';
+    const diff = Math.abs(d) < 0.005 ? '' : `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}${fmt(Math.abs(d)).toString().replace('x', '')}</em>`;
+    return `<span>${n}</span><b>${fmt(v)}${diff}</b>`;
+  }).join('') + '</div>';
+}
+function equipHtml() {
+  const w = weapon(), k = state.kills;
+  return `<div class="card2"><div class="dhead"><i>${WEAPON_ICON[w.base] || '🗡️'}</i><div><b style="color:${RARITY[w.rarity].css}">${w.name}</b><small>${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}</small></div></div>${statsHtml(w)}
+      <button data-tab="inv">무기 바꾸기</button></div>
+    <div class="card2"><h3>캐릭터</h3><div class="stats"><span>레벨</span><b>${state.level}</b><span>경험치</span><b>${state.xp} / ${xpNeed()}</b><span>체력</span><b>${Math.ceil(state.hp)} / ${maxHp()}</b><span>활공 날개</span><b>${state.glider ? '🪂 보유' : '없음'}</b></div></div>
+    <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b></div></div>`;
+}
+
+// ---------- 가방 ----------
+const BAG_CAP = 30; // 무기 칸. 재료와 음식은 칸을 차지하지 않는다
+const bagFull = () => state.items.length >= BAG_CAP;
+const RES_INFO = {
+  potion: { cat: 'food', name: '회복 물약', price: 12, use: '마시기', desc: () => `체력을 ${60 + state.level * 8} 회복한다` },
+  berry: { cat: 'food', name: '열매', price: 3, use: '먹기', desc: () => '체력을 15 회복한다. 물약 재료' },
+  wood: { cat: 'mat', name: '나무', price: 2, desc: () => '건축과 제작의 기본 재료' },
+  stone: { cat: 'mat', name: '돌', price: 2, desc: () => '건축과 제작의 기본 재료' },
+};
+const CATS = [['all', '전체'], ['gear', '⚔️ 장비'], ['food', '🍓 음식'], ['mat', '🪵 재료']];
+const weaponPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2;
+const weaponScrap = w => ({ wood: 1 + w.rarity, stone: 1 + w.rarity * 2 });
+const addScrap = (sum, w) => { for (const [k, v] of Object.entries(weaponScrap(w))) sum[k] = (sum[k] || 0) + v; return sum; };
+// 피오 곁에서는 제값, 멀리서는 70%
+const sellRate = () => npcs.some(n => n.id === 'pio' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 6) ? 1 : 0.7;
+const isJunk = w => w.rarity < 2 && !w.lock && w !== weapon();
+function bagEntries() {
+  const cur = weapon();
+  const gear = [...state.items].sort((a, b) => (b === cur) - (a === cur) || b.rarity - a.rarity || dps(b) - dps(a))
+    .map(w => ({ key: w.id, cat: 'gear', icon: WEAPON_ICON[w.base] || '🗡️', name: w.name, n: 1, color: RARITY[w.rarity].css, w }));
+  const res = Object.entries(RES_INFO).filter(([k]) => state.res[k] > 0)
+    .map(([k, r]) => ({ key: 'r:' + k, cat: r.cat, icon: RES_ICON[k], name: r.name, n: state.res[k], res: k }));
+  return [...gear, ...res];
+}
+const sellPrice = (e, q) => Math.floor((e.w ? weaponPrice(e.w) : RES_INFO[e.res].price * q) * sellRate());
+const armBtn = (act, label, ask) => `<button data-bag="${act}" class="${armed === act ? 'danger' : 'ghost'}">${armed === act ? ask : label}</button>`;
+function bagHtml() {
+  const all = bagEntries(), list = bag.cat === 'all' ? all : all.filter(e => e.cat === bag.cat), cur = weapon();
+  const sel = list.find(e => e.key === bag.sel);
+  const chips = CATS.map(([id, n]) => `<button data-cat="${id}" class="${id === bag.cat ? 'on' : ''}">${n} <small>${id === 'all' ? all.length : all.filter(e => e.cat === id).length}</small></button>`).join('');
+  const tiles = list.map(e => `<button class="tile${e === sel ? ' on' : ''}${e.w && e.w === cur ? ' worn' : ''}" data-item="${e.key}"${e.color ? ` style="--rc:${e.color}"` : ''}><i>${e.icon}</i><span>${e.name}</span>${
+    e.n > 1 ? `<b class="cnt">${e.n}</b>` : ''}${e.w === cur && e.w ? '<b class="mark">장착</b>' : e.w?.fresh ? '<b class="mark new">새것</b>' : ''}${e.w?.lock ? '<b class="lock">🔒</b>' : ''}${
+    e.w && e.w !== cur && dps(e.w) > dps(cur) * 1.02 ? '<b class="better">▲</b>' : ''}</button>`).join('');
+  const full = bagFull();
+  return `<div class="baghead"><div class="cap"><span>⚔️ 장비 칸</span><div class="capbar"><i class="${full ? 'full' : ''}" style="width:${Math.min(100, state.items.length / BAG_CAP * 100)}%"></i></div><b>${state.items.length}/${BAG_CAP}</b><b class="gold">🪙 ${state.gold}</b></div>
+    <div class="chips">${chips}</div></div>
+    <div class="bagwrap"><div class="grid">${tiles || '<p class="none">비어 있다</p>'}</div><div class="detail">${sel ? detailHtml(sel, cur) : bulkHtml()}</div></div>`;
+}
+function bulkHtml() {
+  const junk = state.items.filter(isJunk), gold = junk.reduce((s, w) => s + Math.floor(weaponPrice(w) * sellRate()), 0);
+  return `<div class="dscroll"><p class="tip">물건을 누르면 자세히 볼 수 있다.</p>${junk.length ? `<h3>한 번에 정리</h3><p class="tip">일반 · 마법 무기 ${junk.length}개. 잠근 무기와 장착한 무기는 빠진다.</p></div>
+    <div class="acts">${armBtn('junkScrap', `🔨 모두 분해 <small>${costText(junk.reduce(addScrap, {}))}</small>`, '정말 모두 분해?')}${armBtn('junkSell', `💰 모두 팔기 <small>+${gold}🪙</small>`, '정말 모두 팔기?')}</div>` : '</div>'}`;
+}
+function detailHtml(e, cur) {
+  const w = e.w, r = RES_INFO[e.res], worn = w && w === cur, q = bag.qty = clamp(bag.qty, 1, e.n), price = sellPrice(e, q);
+  const keep = worn || w?.lock;
+  return `<div class="dscroll"><div class="dhead"><i>${e.icon}</i><div><b style="color:${e.color || '#fff'}">${e.name}</b><small>${w ? `${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}` : `${e.n}개 보유`}</small></div></div>
+    ${w ? statsHtml(w, cur) + (worn ? '' : '<p class="tip">▲▼ 지금 장착한 무기와 비교</p>') : `<p class="tip">${r.desc()}</p>`}
+    ${keep ? `<p class="tip">${worn ? '장착한' : '잠근'} 무기는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
+    ${e.n > 1 ? `<div class="qty"><button data-bag="-">−</button><b>${q}개</b><button data-bag="+">+</button><button data-bag="half">절반</button><button data-bag="max">전부</button></div>` : ''}
+    <div class="acts">${w ? (worn ? '<button disabled>장착 중</button>' : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
+    ${keep ? '' : `${w ? armBtn('scrap', `🔨 분해 <small>${costText(weaponScrap(w))}</small>`, '정말 분해?') : ''}
+      ${w?.rarity >= 2 ? armBtn('sell', `💰 팔기 <small>+${price}🪙</small>`, '정말 팔기?') : `<button data-bag="sell" class="ghost"${price ? '' : ' disabled'}>💰 팔기 <small>+${price}🪙</small></button>`}
+      ${armBtn('drop', '🗑️ 버리기', '정말 버리기?')}`}</div>`;
+}
+const removeWeapons = list => { state.items = state.items.filter(i => !list.includes(i)); };
+function bagAct(act) {
+  const risky = ['scrap', 'drop', 'junkScrap', 'junkSell'];
+  const e = bagEntries().find(x => x.key === bag.sel);
+  if ((risky.includes(act) || (act === 'sell' && e?.w?.rarity >= 2)) && armed !== act) { armed = act; return; }
+  armed = null;
+  if (act === 'junkScrap' || act === 'junkSell') {
+    const junk = state.items.filter(isJunk);
+    if (!junk.length) return;
+    if (act === 'junkSell') {
+      const g = junk.reduce((s, w) => s + Math.floor(weaponPrice(w) * sellRate()), 0);
+      state.gold += g; toast(`💰 무기 ${junk.length}개를 팔았다 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04);
+    } else {
+      const sum = junk.reduce(addScrap, {});
+      for (const [k, v] of Object.entries(sum)) addRes(k, v);
+      toast(`🔨 무기 ${junk.length}개를 분해했다 ${costText(sum)}`); sfx(260, 0.12, 'square', 0.05);
+    }
+    removeWeapons(junk); save();
+    return;
   }
-  const extra = document.createElement('div');
-  extra.className = 'item';
-  extra.innerHTML = `<div class="info">🪂 활공 날개: ${state.glider ? '보유' : '없음'} · 처치: 슬라임 ${state.kills.slime} / 해골 ${state.kills.skeleton || 0} / 골렘 ${state.kills.golem}</div>`;
-  const reset = document.createElement('button'); reset.textContent = '세이브 초기화';
-  reset.onclick = () => { if (confirm('정말 처음부터 다시 시작할까요?')) { try { localStorage.removeItem(SAVE_KEY); } catch {} location.reload(); } };
-  extra.appendChild(reset);
-  list.appendChild(extra);
+  if (!e) return;
+  const w = e.w, q = clamp(bag.qty, 1, e.n), safe = !w || (w !== weapon() && !w.lock);
+  if (act === '-') bag.qty = q - 1;
+  if (act === '+') bag.qty = q + 1;
+  if (act === 'half') bag.qty = Math.floor(e.n / 2);
+  if (act === 'max') bag.qty = e.n;
+  if (act === 'equip') { equip(w.id); sfx(700, 0.08, 'triangle', 0.05); }
+  if (act === 'lock') w.lock = !w.lock;
+  if (act === 'use') { if (e.res === 'potion') usePotion(); else eatBerry(); }
+  if (safe && ['sell', 'scrap', 'drop'].includes(act)) {
+    if (act === 'sell') { const g = sellPrice(e, q); state.gold += g; toast(`💰 ${e.name}${w ? '' : ` ${q}개`} 판매 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04); }
+    if (act === 'scrap') { for (const [k, v] of Object.entries(weaponScrap(w))) addRes(k, v); toast(`🔨 ${e.name} 분해 ${costText(weaponScrap(w))}`); sfx(260, 0.12, 'square', 0.05); }
+    if (act === 'drop') toast(`🗑️ ${e.name}${w ? '' : ` ${q}개`} 버림`);
+    if (w) removeWeapons([w]); else state.res[e.res] -= q;
+    bag.qty = 1;
+  }
+  save();
 }
+
+// ---------- 제작 ----------
+function craftHtml() {
+  return '<div id="craftList">' + RECIPES.map(r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<br><span class="cost">${costText(r.cost)}</span></div><button data-craft="${r.id}"${canAfford(r.cost) ? '' : ' disabled'}>${r.build ? '설치' : '제작'}</button></div>`).join('') + '</div>';
+}
+
+// ---------- 설정 ----------
+const TOUCH_HELP = [['왼쪽 화면', '이동'], ['오른쪽 드래그', '시점 회전'], ['두 손가락', '확대 · 축소'], ['⚔️', '공격 · 채집 (자동 조준)'], ['🌀', '회오리 베기'], ['💨', '구르기'], ['⬆️', '점프, 공중에서 길게 누르면 활공'], ['✋', '대화 · 상자 · 열매'], ['🧪', '물약']];
+function setHtml() {
+  const row = (name, desc, opts) => `<div class="item"><div class="info"><b>${name}</b><br>${desc}</div><div class="seg">${opts}</div></div>`;
+  const opt = (k, v, label) => `<button data-set="${k}:${v}" class="${String(settings[k]) === String(v) ? 'on' : ''}">${label}</button>`;
+  return row('소리', '효과음', opt('sound', true, '켜기') + opt('sound', false, '끄기'))
+    + row('화질', '느리면 낮추기', opt('quality', 'low', '낮음') + opt('quality', 'mid', '보통') + opt('quality', 'high', '높음'))
+    + row('자동 장착', '같은 종류의 더 강한 무기를 주우면 바로 장착', opt('autoEquip', true, '켜기') + opt('autoEquip', false, '끄기'))
+    + `<div class="card2"><h3>조작 방법</h3><div class="stats keys2">${TOUCH_HELP.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div></div>
+    <div class="card2"><h3>저장</h3><p class="tip">10초마다 자동으로 저장된다.</p><div class="acts"><button data-set="save">지금 저장</button></div></div>
+    <div class="card2 dangerbox"><h3>처음부터 다시 시작</h3><p class="tip">레벨, 무기, 건물이 모두 사라지고 되돌릴 수 없다.</p><div class="acts"><button data-set="reset" class="${armed === 'reset' ? 'danger' : 'ghost'}">${armed === 'reset' ? '정말 초기화? 한 번 더 누르기' : '저장 초기화'}</button></div></div>`;
+}
+function setAct(v) {
+  if (v === 'save') { toast(save() ? '💾 저장했다' : '⚠️ 이 브라우저에서는 저장할 수 없다'); return; }
+  if (v === 'reset') {
+    if (armed !== 'reset') { armed = 'reset'; return; }
+    started = false; // 새로고침 직전의 자동 저장이 지운 세이브를 되살리지 않게
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* 저장 불가 환경 */ }
+    location.reload();
+    return;
+  }
+  const [k, val] = v.split(':');
+  settings[k] = val === 'true' ? true : val === 'false' ? false : val;
+  saveSettings();
+  if (k === 'quality') applyQuality();
+}
+let menuPress = false; // 메뉴를 연 터치의 클릭이 새로 뜬 메뉴 버튼까지 누르지 않게
+$('menu').addEventListener('pointerdown', () => { menuPress = true; });
+$('menu').addEventListener('click', ev => {
+  const b = ev.target.closest('button'), pressed = menuPress || ev.detail === 0;
+  menuPress = false;
+  if (!b || b.disabled || !pressed) return;
+  const d = b.dataset, act = d.bag || d.set;
+  if (armed && act !== armed) armed = null;
+  if (b.id === 'menuClose') { closeAll(); return; }
+  sfx(620, 0.04, 'sine', 0.03);
+  if (d.tab) { openTab(d.tab); return; }
+  if (d.cat) { bag.cat = d.cat; bag.sel = null; bag.qty = 1; }
+  if (d.item) {
+    bag.sel = bag.sel === d.item ? null : d.item; bag.qty = 1;
+    const w = state.items.find(i => i.id === d.item); if (w) delete w.fresh;
+  }
+  if (d.bag) bagAct(d.bag);
+  if (d.craft) craft(RECIPES.find(r => r.id === d.craft));
+  if (d.set) setAct(d.set);
+  if (uiOpen === 'menu') renderMenu();
+});
 
 // ============================================================
 // 충돌 / 이동
@@ -2256,7 +2436,8 @@ function save() {
   try {
     const s = { ...state, pos: { x: player.pos.x, z: player.pos.z } };
     localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-  } catch { /* 저장 불가 환경 */ }
+    return true;
+  } catch { return false; /* 저장 불가 환경 */ }
 }
 function loadSave() {
   try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
@@ -2388,7 +2569,7 @@ function loop() {
   updateFloaters(dt);
   U.uTime.value = performance.now() / 1000;
   U.uPlayer.value.copy(player.pos);
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer && settings.quality === 'high') composer.render(); else renderer.render(scene, camera);
 }
 
 // ============================================================
@@ -2411,7 +2592,7 @@ function startGame(cont) {
   $('hud').classList.remove('hidden');
   started = true;
   golemTimer = 0;
-  if (!cont) setTimeout(() => toast('💬 마을 주민 모코에게 말을 걸어보자 (E)', '#ffd84a'), 800);
+  if (!cont) setTimeout(() => toast('💬 마을 주민 모코에게 말을 걸어보자', '#ffd84a'), 800);
   sfx(523, 0.1, 'triangle', 0.05); setTimeout(() => sfx(784, 0.15, 'triangle', 0.05), 100);
 }
 $('btnNew').onclick = () => startGame(false);
@@ -2424,4 +2605,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { state, player, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { state, player, settings, loot, pickupItem, makeWeapon, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
