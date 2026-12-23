@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>톡톡 성경</title>
-<meta name="claude:search" content="아이들이 글자를 찾아 톡 누르면 그림이 살아나는 성경 그림책. 천지창조, 노아의 배, 갈라진 바다, 다윗과 골리앗, 요나, 아기 예수님, 잔잔해진 호수, 잃어버린 양 여덟 이야기를 큰 글씨와 밝은 그림으로 읽는다. Interactive Korean children's Bible picture book, tap the word.">
+<meta name="claude:search" content="아이들이 글자를 찾아 톡 누르면 그림이 살아나는 성경 그림책. 천지창조와 처음 지은 죄부터 노아, 홍해, 다윗, 요나, 예수님의 탄생, 십자가와 부활까지 열 이야기를 큰 글씨와 밝은 그림으로 읽는다. Interactive Korean children's Bible picture book, tap the word.">
 <meta name="theme-color" content="#ffd84d">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
@@ -57,7 +57,8 @@ button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
 
 #yay{position:fixed;inset:0;z-index:10;background:var(--sun);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px;overflow:hidden}
 #yay h2{font-size:clamp(38px,7vw,64px);line-height:1.15}
-#yay .star{width:min(230px,34vh);animation:spin .9s cubic-bezier(.2,1.6,.5,1)}
+#yay figure{margin:0;max-width:760px;background:#fff;border-radius:26px;padding:18px 24px}#yay blockquote{margin:0;font-size:clamp(21px,2.9vw,29px);line-height:1.5}#yay figcaption{font-size:18px;margin-top:8px;color:#5c5a80}
+#yay .star{width:min(170px,22vh);animation:spin .9s cubic-bezier(.2,1.6,.5,1)}
 #yay .row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:10px}
 #yay .big:not(.go){background:#fff}
 #yay i{position:absolute;top:-40px;width:18px;height:26px;border-radius:5px;animation:rain 3.2s linear infinite}
@@ -106,7 +107,7 @@ button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
     <button class="big go" id="next" aria-disabled="true">다음<svg viewBox="0 0 30 30"><path d="M5 15h18M15 6l9 9-9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></div>
 </section>
 
-<section id="yay" hidden><svg class="star" id="bigStar" viewBox="0 0 100 100"></svg><h2 id="yt"></h2><p id="yr"></p><div class="row"><button class="big go" id="yn">다음 이야기</button><button class="big" id="yh">책 고르기</button></div></section>
+<section id="yay" hidden><svg class="star" id="bigStar" viewBox="0 0 100 100"></svg><h2 id="yt"></h2><figure><blockquote id="yv"></blockquote><figcaption id="yr"></figcaption></figure><div class="row"><button class="big go" id="yn">다음 이야기</button><button class="big" id="yh">책 고르기</button></div></section>
 
 <script>
 {
@@ -154,36 +155,54 @@ const rainFall=o=>put(`<g class="pour">${times(120,i=>{const x=(i%20)*110-700+(i
 const house=f=>r(-34,-60,68,60,f)+r(-40,-68,80,12,'#b98a5e',4)+r(-9,-32,20,32,'#7a4a33',8)+r(-25,-50,14,14,'#ffe36b',3)+r(14,-50,14,14,'#ffe36b',3);
 const bush=()=>c(-30,-22,26,'#3a9150')+c(0,-32,32,'#47a95f')+c(32,-20,25,'#3a9150')+r(-52,-14,104,14,'#3a9150',7);
 const lamb=()=>sheep();
-const JES={robe:'#fff',sash:'#e0503c',hair:'#6b4128',beard:'#6b4128'};
+/* 성부·성자·성령 하나님은 사람 모습으로 그리지 않는다(웨스트민스터 대요리문답 109문). 예수님이 계신 자리는 빛으로 나타낸다. */
+const LIGHT=c(0,-56,66,'#fff2b8','opacity=".5"')+c(0,-56,44,'#fff6cf','opacity=".8"')+c(0,-56,25,'#fffdf2');
 const crew=[{robe:'#4b8fd6',beard:'#4a2f27'},{robe:'#58a868',hair:'#2d2330'},{robe:'#e38a3c',beard:'#8a8590',hair:'#8a8590'}];
 const loves=o=>[[170,250],[400,190],[630,250]].map(([x,y],i)=>put(heart(['#f2553d','#ff8ab0','#ffb92e'][i]),x,y,{s:1.1,do:'bob',...o})).join('');
 const sea=['#2f9bd0','#2486bb','#1c74a8'];
 const storm=(a,b)=>all('#4a5578',{on:a,off:b})+put(cloud('#30395a'),200,150,{s:2.3,on:a,off:b})+put(cloud('#3b4568'),600,130,{s:2.5,on:a,off:b})+put(bolt(),150,320,{on:a,off:b,do:'twk'})+put(bolt(),660,300,{on:a,off:b,s:.8,do:'twk'});
 
-/* ───────── 여덟 이야기: 글은 아이 말로 쉽게 풀어 쓴 것 ───────── */
+const bare1={robe:SK,sash:SK}, ADAM=o=>man({...bare1,...o}), EVE=o=>{const q={...bare1,hair:'#6b3a22',veil:'#6b3a22',...o};return man(q)};
+const cross=(k=1)=>r(-9*k,-190,18*k,190,'#7a4a33',3)+r(-52*k,-150,104*k,17*k,'#7a4a33',3);
+const snake=()=>ln('M-44-6q14-30 30-8t30-6 20-26','#5a8f2f',13)+e(42,-50,15,10,'#5a8f2f')+c(46,-53,2.8,K)+ln('M56-48l12 3M56-48l11-4','#f2553d',3);
+/* ───────── 열 이야기: 글은 아이 말로 쉽게 풀어 쓴 것 ───────── */
 const BOOKS=[
-{n:'천지창조',ref:'창세기 1장',pages:[
-['처음에는 온통 깜깜했어요. 하나님이 말씀하셨어요. “빛이 있어라!”','빛이','빛','up'],
-['하나님이 하늘과 바다를 나누셨어요. 파란 물결이 찰랑찰랑!','바다를','바다','wet'],
-['땅이 쑥 올라왔어요. 풀과 나무와 꽃이 자랐어요.','나무와','나무','up'],
-['낮에는 해가, 밤에는 달과 별이 빛나게 하셨어요.','해가','해','bell'],
-['바다에는 물고기가 헤엄치고, 하늘에는 새가 날아요.','물고기가','물고기','wet'],
-['땅에는 동물들이 뛰어놀아요. 그리고 하나님을 닮은 사람을 만드셨어요.','사람을','사람','up'],
-['하나님이 보시니 참 좋았어요!','좋았어요','좋았어요','yay']],
+{n:'천지창조',ref:'창세기 1:1–2:3',v:['창세기 1:1','태초에 하나님이 천지를 창조하시니라'],pages:[
+['태초에 하나님이 하늘과 땅을 만드셨어요. 하나님이 말씀하셨어요. “빛이 있으라!”','빛이','빛','up'],
+['하나님이 말씀으로 하늘을 만드시고, 물을 한곳에 모아 바다라고 부르셨어요.','바다라고','바다','wet'],
+['하나님이 말씀하시자 땅에서 풀과 나무가 자라났어요.','나무가','나무','up'],
+['하나님이 낮에는 해가, 밤에는 달과 별이 빛나게 하셨어요.','해가','해','bell'],
+['하나님이 바다에는 물고기를, 하늘에는 새를 만드셨어요.','물고기를','물고기','wet'],
+['하나님이 동물들을 만드시고, 하나님의 형상대로 사람을 만드셨어요.','사람을','사람','up'],
+['하나님이 보시기에 아주 좋았어요! 하나님은 일곱째 날을 거룩하게 하시고 쉬셨어요.','좋았어요','좋았어요','yay']],
 art:()=>all('#1b1d3a')+put(times(3,i=>c(0,0,900-i*280,['#ffe08a','#ffeeb0','#fffbe6'][i])),400,250,{on:1,off:3})+all('#8fd6f2',{on:2})
 +put(cloud(),190,170,{on:2,do:'bob'})+put(cloud(),610,220,{on:2,s:.8,do:'bob'})+put(sun(),130,100,{on:4})+put(p('M10-34A36 36 0 1 0 34 14 30 30 0 0 1 10-34Z','#fff6cf'),670,95,{on:4})+[[600,60],[740,60],[735,150]].map(([x,y])=>put(star(10,'#fff6cf'),x,y,{on:4,do:'twk'})).join('')
 +wavy(350,sea[0],{on:2})+put(e(0,0,350,80,'#efd9a0')+e(0,-10,335,72,'#7cc464'),400,430,{on:3,fx:'rise'})
 +put(tree(),150,400,{on:3})+put(tree('#57b368'),650,400,{on:3,s:1.1})+put(tree('#2f9150'),235,385,{on:3,s:.8})+['#ff8ab0','#fff','#ffb92e','#b98af0'].map((f,i)=>put(flower(f),[290,480,560,345][i],[475,482,470,490][i],{on:3,do:'sway'})).join('')
-+put(giraf(),560,415,{on:6,s:1.1,do:'sway'})+put(eleph(),215,450,{on:6})+put(man({robe:'#58a868'}),370,455,{on:6,do:'bob'})+put(man({robe:'#ff8a3d',hair:'#6b3a22',veil:'#6b3a22'}),440,455,{on:6,do:'bob'})+put(lion(),610,470,{on:6})+put(sheep(),310,480,{on:6})
++put(giraf(),560,415,{on:6,s:1.1,do:'sway'})+put(eleph(),215,450,{on:6})+put(ADAM(),372,452,{on:6,do:'bob'})+put(EVE(),438,452,{on:6,do:'bob'})+put(bush(),405,462,{on:6,s:1.05})+put(lion(),610,470,{on:6})+put(sheep(),310,480,{on:6})
 +wavy(505,sea[1],{on:2})+put(fish(),260,545,{on:5,do:'jump'})+put(fish('#ff5f8a'),560,550,{on:5,s:.9,do:'jump'})+put(dove(),300,130,{on:5,fx:'fly',do:'bob'})+put(dove(),470,90,{on:5,fx:'fly',s:.8,do:'bob'})+loves({on:7})},
 
-{n:'노아의 커다란 배',ref:'창세기 6–9장',pages:[
-['노아는 하나님 말씀을 잘 들었어요. 뚝딱뚝딱 커다란 배를 만들었어요.','배를','배','knock'],
-['동물들이 둘씩 둘씩 배에 탔어요.','동물들이','동물','up'],
-['쏴아아! 비가 사십 일 동안 내렸어요.','비가','비','wet'],
-['온 땅이 물에 잠겼지만, 배는 둥실둥실 떠올랐어요.','둥실둥실','둥실둥실','wet'],
-['비가 그치고, 비둘기가 초록 잎을 물고 왔어요.','비둘기가','비둘기','up'],
-['하나님이 하늘에 무지개를 걸고 약속하셨어요. “다시는 온 땅을 물로 덮지 않을게.”','무지개를','무지개','yay']],
+{n:'처음 지은 죄',ref:'창세기 2–3장',v:['로마서 5:8','우리가 아직 죄인 되었을 때에 그리스도께서 우리를 위하여 죽으심으로 하나님께서 우리에게 대한 자기의 사랑을 확증하셨느니라'],pages:[
+['하나님이 에덴동산을 만드시고 아담과 하와를 살게 하셨어요.','에덴동산을','에덴동산','up'],
+['하나님이 말씀하셨어요. “다른 열매는 다 먹어도 된다. 하지만 이 나무의 열매는 먹지 말아라.”','나무의','나무','bell'],
+['그런데 뱀이 거짓말로 하와를 속였어요.','뱀이','뱀','gulp'],
+['하와와 아담은 그 열매를 먹었어요. 하나님 말씀을 어긴 것이 죄예요.','죄예요','죄','boom'],
+['하나님은 부끄러워하는 두 사람에게 가죽옷을 지어 입혀 주셨어요.','가죽옷을','가죽옷','up'],
+['두 사람은 동산을 떠나야 했어요. 그래도 하나님은 죄를 이기실 구원자를 약속하셨어요.','약속하셨어요','약속','yay']],
+art:()=>all('#a7def5')+put(sun(38),660,95,{off:4})+all('#8d86b0',{on:4})+put(cloud('#6f6a96'),200,120,{s:1.8,on:4})+put(cloud('#7b75a3'),600,110,{s:1.6,on:4})+put(c(0,0,150,'#fff2b8','opacity=".35"')+c(0,0,90,'#fff2b8','opacity=".5"')+star(34),640,150,{on:6,do:'twk'})
++band(400,'#7cc464')+put(tree(),90,420,{on:1,s:1.3})+put(tree('#57b368'),215,405,{on:1,s:1.1})+put(tree('#2f9150'),700,415,{on:1,s:1.3})+['#ff8ab0','#fff','#ffb92e','#b98af0','#ff8ab0'].map((f,i)=>put(flower(f),[60,180,320,600,730][i],[500,520,535,520,500][i],{on:1,do:'sway'})).join('')+put(lion(),110,510,{on:1,off:5})+put(sheep(),680,500,{on:1,off:5})
++put(c(0,-150,120,'#fff2b8','opacity=".55"'),500,440,{on:2,off:3,do:'twk'})+put(r(-13,-110,26,110,'#8a5a3b',8)+c(-44,-130,46,'#3a9150')+c(44,-130,46,'#3a9150')+c(0,-172,56,'#47a95f')+[[-50,-120],[-14,-150],[26,-116],[52,-146],[4,-196],[-34,-168]].map(a=>c(...a,9,'#f2553d')).join(''),500,440,{on:2})
++put(snake(),545,350,{on:3,off:5,s:1.15,do:'sway'})
++put(ADAM(),300,470,{on:1,off:4,s:1.15,do:'bob'})+put(EVE(),372,470,{on:1,off:4,s:1.15,do:'bob'})+put(ADAM({sad:1}),300,470,{on:4,off:5,s:1.15,do:'shake'})+put(EVE({sad:1}),372,470,{on:4,off:5,s:1.15,do:'shake'})+put(bush(),336,482,{on:1,off:5,s:1.25})
++put(man({robe:'#a8754a',sash:'#7a4a33'}),300,480,{on:5,s:1.15,do:'bob',at:{6:[150,510,1.15]}})+put(man({robe:'#c08a58',sash:'#7a4a33',hair:'#6b3a22',veil:'#6b3a22'}),372,480,{on:5,s:1.15,do:'bob',at:{6:[225,515,1.15]}})},
+
+{n:'노아의 방주',ref:'창세기 6–9장',v:['창세기 9:13','내가 내 무지개를 구름 속에 두었나니 이것이 나의 세상과의 언약의 증거니라'],pages:[
+['세상에 죄가 가득했어요. 하지만 노아는 하나님께 은혜를 입어, 말씀대로 방주를 만들었어요.','방주를','방주','knock'],
+['동물들이 둘씩 둘씩 방주로 들어갔어요.','동물들이','동물','up'],
+['쏴아아! 비가 밤낮으로 사십 일 동안 내렸어요.','비가','비','wet'],
+['온 땅이 물에 잠겼지만, 하나님이 방주 안의 노아 가족을 지켜 주셨어요.','지켜','지켜','wet'],
+['비가 그치고, 비둘기가 올리브 새 잎을 물고 왔어요.','비둘기가','비둘기','up'],
+['하나님이 무지개를 보이시며 언약하셨어요. “다시는 온 땅을 홍수로 멸하지 않겠다.”','무지개를','무지개','yay']],
 art:()=>all('#a7def5')+put(sun(38),660,95)+all('#6d7fa0',{on:3,off:5})+put(times(6,i=>ln(`M${-330+i*21} 0A${330-i*21} ${330-i*21} 0 0 1 ${330-i*21} 0`,['#f2553d','#ff9a3d','#ffd84d','#5fc06a','#4b8fd6','#8b6ad6'][i],22)),400,400,{on:6})
 +put(cloud('#4b5878'),190,140,{s:2,on:3,off:5})+put(cloud('#56648a'),560,120,{s:2.4,on:3,off:5})
 +put(hill(520,120,'#8fce7a'),120,440,{})+put(hill(560,90,'#7cc464'),720,440,{})+band(425,'#6cb857')
@@ -193,13 +212,13 @@ art:()=>all('#a7def5')+put(sun(38),660,95)+all('#6d7fa0',{on:3,off:5})+put(times
 +[[eleph(),290],[eleph(),365],[giraf(),440],[giraf(),500],[lion(),585],[lion(),665]].map(([a,x],i)=>put(a,x,500+i%2*16,{on:2,off:3,do:'bob'})).join('')
 +rainFall({on:3,off:5})+wavy(395,sea[0],{on:4})+wavy(450,sea[1],{on:4},22)+put(dove()+p('M34-18q12-14 22-4-8 12-22 4z','#3fa65a'),230,170,{on:5,fx:'fly',s:1.5,do:'bob'})},
 
-{n:'갈라진 바다',ref:'출애굽기 14–15장',pages:[
-['하나님의 백성이 이집트를 떠났어요. 터벅터벅 바닷가까지 걸어왔어요.','터벅터벅','터벅터벅','knock'],
-['큰일 났어요! 뒤에서 이집트 군대가 쫓아와요.','군대가','군대','boom'],
-['모세가 바다 위로 손을 내밀었어요.','손을','손','up'],
-['밤새 바람이 불더니 바다가 쫙 갈라졌어요!','갈라졌어요','갈라졌어요','boom'],
-['모두 마른 땅을 걸어서 바다를 건넜어요.','건넜어요','건넜어요','knock'],
-['“하나님이 우리를 구하셨어요!” 모두 기뻐 노래했어요.','노래했어요','노래했어요','yay']],
+{n:'갈라진 홍해',ref:'출애굽기 14–15장',v:['출애굽기 14:14','여호와께서 너희를 위하여 싸우시리니 너희는 가만히 있을지니라'],pages:[
+['하나님이 종살이하던 백성을 애굽에서 이끌어 내셨어요. 터벅터벅, 홍해 앞에 왔어요.','터벅터벅','터벅터벅','knock'],
+['큰일 났어요! 뒤에서 애굽 군대가 쫓아와요.','군대가','군대','boom'],
+['모세는 하나님 말씀대로 바다 위로 손을 내밀었어요.','손을','손','up'],
+['하나님이 밤새 큰 바람을 보내셨어요. 바다가 쫙 갈라졌어요!','갈라졌어요','갈라졌어요','boom'],
+['하나님의 백성은 마른 땅을 걸어서 바다를 건넜어요.','건넜어요','건넜어요','knock'],
+['“하나님이 우리를 구원하셨어요!” 모두 하나님을 찬양했어요.','찬양했어요','찬양했어요','yay']],
 art:()=>{const crowd=[{robe:'#e38a3c'},{robe:'#b96ad0',veil:'#8b4aa8'},{robe:'#58a868',beard:'#4a2f27'},{robe:'#e0503c',veil:'#ffcf3f'}];
 return all('#ffd9a0')+put(sun(40),650,100)+put(hill(300,110,'#e8b36a'),110,300)+put(hill(340,80,'#dca355'),660,300)+band(290,'#f0c67c')+put(p('M-60 0H60L190 280H-190Z','#e6b566'),400,285)+times(5,i=>put(e(0,0,9,5,'#c9924a'),[370,430,390,450,350][i],[330,350,390,410,440][i]))
 +[-1,1].map(k=>put(r(k<0?-2600:0,-90,2600,230,sea[0])+r(k<0?-2600:0,-90,2600,14,'#e4f6ff',7)+times(5,i=>ln(`M${k*(60+i*110)} ${-40+i%3*48}q18-14 36 0t36 0`,'#8fd3f0',6))+`<g class="el fade" data-on="4" data-off="6">${r(k<0?-16:0,-90,16,230,'#bfe8fa',8)}</g>`,400,350,{at:{4:[400+k*150,340,1.12],6:[400,350,1]}})).join('')
@@ -209,13 +228,13 @@ return all('#ffd9a0')+put(sun(40),650,100)+put(hill(300,110,'#e8b36a'),110,300)+
 +put(man({robe:'#e0503c',beard:'#e8e3dc',hair:'#e8e3dc',arms:'down'}),0,515,{off:3,s:1.2,at:{1:[590,515,1.2]}})+put(man({robe:'#e0503c',beard:'#e8e3dc',hair:'#e8e3dc',arms:'up'})+ln('M38 0V-122','#8a5a3b',7),590,515,{on:3,s:1.25})
 +[[240,330],[400,290],[560,335]].map(([x,y])=>put(note(),x,y,{on:6,s:1.2,do:'bob'})).join('')}},
 
-{n:'다윗과 골리앗',ref:'사무엘상 17장',pages:[
-['다윗은 양을 돌보는 소년이었어요.','양을','양','baa'],
-['어느 날 거인 골리앗이 쿵쿵 나타났어요.','골리앗이','골리앗','boom'],
-['모두 벌벌 떨었어요. 하지만 다윗은 하나님을 믿었어요.','다윗은','다윗','up'],
-['다윗은 냇가에서 매끄러운 돌 다섯 개를 골랐어요.','돌','돌','knock'],
-['돌을 넣고 빙빙 돌리다가 휙! 던졌어요.','휙','휙','up'],
-['골리앗이 쿵 쓰러졌어요. 하나님이 다윗을 도와주셨어요.','쿵','쿵','boom']],
+{n:'다윗과 골리앗',ref:'사무엘상 17장',v:['사무엘상 17:47','전쟁은 여호와께 속한 것인즉'],pages:[
+['다윗은 아버지의 양을 돌보는 소년이었어요.','양을','양','baa'],
+['어느 날 거인 골리앗이 나타나 하나님을 업신여겼어요.','골리앗이','골리앗','boom'],
+['모두 무서워 떨었어요. 다윗은 말했어요. “하나님이 나를 건져 주실 거예요!”','하나님이','하나님','up'],
+['다윗은 시냇가에서 매끄러운 돌 다섯 개를 골랐어요.','돌','돌','knock'],
+['“나는 하나님의 이름으로 나아간다!” 다윗이 돌을 휙! 던졌어요.','휙','휙','up'],
+['골리앗이 쿵 쓰러졌어요. 하나님이 이기게 하셨어요!','쿵','쿵','boom']],
 art:()=>all('#a7def5')+put(cloud(),620,120,{do:'bob'})+put(cloud(),330,90,{s:.8,do:'bob'})+put(hill(420,170,'#a9d98c'),90,430)+put(hill(460,140,'#93cc78'),720,430)+band(410,'#7cc464')
 +put(p('M-3000 0Q-300-20 0 0T3400 0V46Q300 30 0 46T-3000 46Z','#6cc4ea'),400,515)
 +[0,1,2].map(i=>put(man({robe:'#7f8cc0',hair:'#8b98b8',sad:1})+p('M-24-88Q0-124 24-88Z','#aab4cc'),60+i*58,430+i%2*10,{on:2,s:.85,do:i>=0?'shake':''})).join('')
@@ -224,69 +243,86 @@ art:()=>all('#a7def5')+put(cloud(),620,120,{do:'bob'})+put(cloud(),330,90,{s:.8,
 +put(c(0,-50,74,'#ffe36b','opacity=".6"'),200,480,{on:3,off:5,do:'twk'})+put(man({robe:'#f2553d',hair:'#a8552a'}),220,480,{off:5,at:{1:[220,480,1.1],3:[200,480,1.2]},do:'bob'})+put(man({robe:'#f2553d',hair:'#a8552a',arms:'up'}),200,480,{on:5,s:1.2,do:'bob'})
 +[0,1,2,3,4].map(i=>put(e(0,-8,14,10,'#8f96a8')+e(-4,-12,5,3,'#c4cad8'),250+i*38,535,{on:4,do:'bob'})).join('')+put(c(0,0,12,'#6d7386')+ln('M-20 6h-34M-20-6h-22','#fff',4),240,370,{on:5,off:6,at:{5:[560,250,1.2]}})+put(says('쿵!'),420,250,{on:6})},
 
-{n:'요나와 큰 물고기',ref:'요나 1–3장',pages:[
+{n:'요나와 큰 물고기',ref:'요나 1–3장',v:['요나 2:9','구원은 여호와께로서 말미암나이다'],pages:[
 ['하나님이 요나에게 말씀하셨어요. “니느웨로 가라!” 하지만 요나는 배를 타고 도망갔어요.','배를','배','wet'],
-['바다에 큰 폭풍이 불었어요. 배가 흔들흔들!','폭풍이','폭풍','boom'],
+['하나님이 바다에 큰 폭풍을 보내셨어요. 배가 흔들흔들!','폭풍을','폭풍','boom'],
 ['요나가 바다에 풍덩 빠지자, 바다가 잔잔해졌어요.','풍덩','풍덩','wet'],
-['큰 물고기가 요나를 꿀꺽 삼켰어요.','꿀꺽','꿀꺽','gulp'],
-['요나는 물고기 배 속에서 사흘 동안 기도했어요.','기도했어요','기도했어요','bell'],
-['물고기가 요나를 땅에 퉤! 뱉었어요. 이제 요나는 니느웨로 갔어요.','퉤','퉤','yay']],
+['하나님이 준비하신 큰 물고기가 요나를 꿀꺽 삼켰어요.','꿀꺽','꿀꺽','gulp'],
+['요나는 물고기 배 속에서 밤낮 사흘을 지내며 하나님께 기도했어요.','기도했어요','기도했어요','bell'],
+['하나님이 말씀하시자 물고기가 요나를 땅에 퉤! 뱉었어요. 요나는 니느웨로 가서 말씀을 전했어요.','퉤','퉤','yay']],
 art:()=>all('#a7def5')+put(sun(38),660,95)+put(cloud(),220,130,{do:'bob'})+storm(2,3)
 +wavy(330,sea[0])+put(`<g class="in">${sail()}${boat()}</g>`,-300,360,{at:{1:[380,360,1.1]},off:4,do:'bob'})
 +put(man({robe:'#58a868',beard:'#4a2f27',arms:'up'}),-220,340,{off:4,at:{1:[455,335,.95],3:[610,420,.95]},do:'bob'})+rainFall({on:2,off:3})
-+put(e(0,0,190,34,'#efd9a0')+e(0,-8,170,26,'#7cc464'),690,430,{on:6,fx:'rise'})+[0,1,2].map(i=>put(house(['#f0c67c','#e8b36a','#f5d79a'][i]),670+i*62,420-i%2*8,{on:6,s:.8})).join('')
+
 +put(splash(),610,400,{on:3,off:4,s:1.5})+wavy(400,sea[1],{},20)
 +put(whale(),360,500,{on:4,fx:'rise',s:1.45,do:'bob',at:{6:[300,500,1.35]}})+put(e(0,0,84,62,'#ffb3a0')+e(0,0,74,53,'#ff8f7d')+`<g transform="translate(0,46) scale(.85)">${man({robe:'#58a868',beard:'#4a2f27',arms:'pray',shut:1})}</g>`,340,420,{on:5,off:6,do:'bob'})
-+wavy(505,sea[2],{},18)+put(man({robe:'#58a868',beard:'#4a2f27',arms:'up'}),590,440,{on:6,s:1.1,do:'jump'})},
++wavy(505,sea[2],{},18)+put(e(0,0,190,34,'#efd9a0')+e(0,-8,170,26,'#7cc464'),690,430,{on:6,fx:'rise'})+[0,1,2].map(i=>put(house(['#f0c67c','#e8b36a','#f5d79a'][i]),670+i*62,420-i%2*8,{on:6,s:.8})).join('')+put(man({robe:'#58a868',beard:'#4a2f27',arms:'up'}),590,440,{on:6,s:1.1,do:'jump'})},
 
-{n:'아기 예수님',ref:'누가복음 2장, 마태복음 2장',pages:[
-['마리아와 요셉이 베들레헴에 왔어요. 그런데 잠잘 방이 없었어요.','베들레헴에','베들레헴','knock'],
-['그날 밤, 아기 예수님이 태어나 구유에 누우셨어요.','예수님이','예수님','bell'],
-['양을 치던 목자들에게 천사가 나타났어요.','천사가','천사','bell'],
-['목자들은 달려가 아기 예수님을 만났어요.','목자들은','목자들','knock'],
-['반짝이는 별 하나가 길을 알려 주었어요.','별','별','up'],
-['멀리서 온 박사들이 선물을 드리고 절했어요.','선물을','선물','yay']],
+{n:'아기 예수님',ref:'누가복음 2장, 마태복음 2장',v:['누가복음 2:11','오늘날 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라'],pages:[
+['성령으로 아기를 가진 마리아가 요셉과 함께 베들레헴에 왔어요. 그런데 머물 방이 없었어요.','베들레헴에','베들레헴','knock'],
+['하나님의 아들 예수님이 아기로 태어나, 구유에 누우셨어요.','예수님이','예수님','bell'],
+['양을 지키던 목자들에게 천사가 말했어요. “너희를 위해 구주가 나셨단다!”','천사가','천사','bell'],
+['목자들은 달려가 아기 예수님을 뵙고 하나님을 찬양했어요.','목자들은','목자들','knock'],
+['그 뒤에 별 하나가 동방의 박사들을 예수님이 계신 집으로 이끌었어요.','별','별','up'],
+['박사들은 아기 예수님께 엎드려 경배하고 예물을 드렸어요.','경배하고','경배','yay']],
 art:()=>all('#26346e')+times(16,i=>put(star(5+i%3*2,'#fff2b8'),(i*173)%820-10,30+(i*67)%210,{do:i%2?'twk':''}))+put(hill(480,110,'#3a4c8c'),120,440)+put(hill(460,90,'#33437f'),700,440)
 +[0,1,2,3].map(i=>put(house(['#c79f6d','#b98f62','#d3ad7c','#c0966a'][i]),[90,170,640,720][i],[415,395,400,418][i],{on:1})).join('')+band(420,'#4f6f5a')
-+put(r(-150,-14,300,16,'#d9b25c',8)+r(-150,-190,16,190,'#7a4a33')+r(134,-190,16,190,'#7a4a33')+p('M-190-176 0-268 190-176 176-158 0-240-176-158Z','#a8693f')+r(-134,-168,268,156,'#ffd98a',0,'opacity=".35"'),400,470,{on:2})
++put(r(-150,-14,300,16,'#d9b25c',8)+r(-150,-190,16,190,'#7a4a33')+r(134,-190,16,190,'#7a4a33')+p('M-190-176 0-268 190-176 176-158 0-240-176-158Z','#a8693f')+r(-134,-168,268,156,'#ffd98a',0,'opacity=".35"'),400,470,{on:2,off:5})+put(r(-120,-190,240,190,'#d3ad7c')+r(-134,-204,268,26,'#b98a5e',6)+r(-52,-136,104,136,'#ffe9a0',10)+r(74,-130,30,34,'#ffe36b',4)+r(-104,-130,30,34,'#ffe36b',4),400,470,{on:5})+put(LIGHT,425,462,{on:5,s:.8,do:'twk'})
 +put(star(38),400,175,{on:5,do:'twk'})+put(p('M-10-10H10L60 170H-60Z','#ffe36b','opacity=".35"'),400,170,{on:5,fx:'fade'})
-+put(donkey(),90,490,{at:{1:[215,470,1],2:[300,466,.85]}})+put(man({robe:'#4b8fd6',veil:'#7fb2ea'}),150,500,{at:{1:[290,485,1.05],2:[350,478,1]},do:'bob'})+put(man({robe:'#a8693f',beard:'#4a2f27'}),210,500,{at:{1:[350,488,1.1],2:[462,478,1.05]},do:'bob'})
-+put(c(0,-30,56,'#ffe9a0','opacity=".75"')+ln('M-32 2-18-16M32 2 18-16M-32-16-18 2M32-16 18 2','#7a4a33',6)+p('M-38-30H38L26-8H-26Z','#a8693f')+times(7,i=>ln(`M${-30+i*10}-30l${i%2?5:-5}-9`,'#f2cf5b',5))+e(0,-36,26,11,'#fff')+c(-14,-42,11,SK)+eyes(-14,-42,4,1.6)+ln('M-17-37q3 3 6 0',K,2),406,505,{on:2,s:1.15})
-+put(c(0,-70,92,'#fff2b8','opacity=".5"')+p('M-16-64Q-84-120-70-40-46-26-16-40ZM16-64Q84-120 70-40 46-26 16-40Z','#fff')+man({robe:'#fffdf0',hair:'#e8b84a',arms:'up',sash:'#ffd84d'})+`<ellipse cx="0" cy="-118" rx="20" ry="6" fill="none" stroke="#ffd84d" stroke-width="5"/>`,150,240,{on:3,do:'bob'})
-+[0,1].map(i=>put(man({robe:['#e38a3c','#58a868'][i],beard:i?0:'#4a2f27',arms:'down'})+ln('M34 0V-104q0-18 14-14','#8a5a3b',6),70+i*62,500,{on:3,do:'bob',at:{4:[215+i*62,528,1.05]}})).join('')+put(sheep(),30,530,{on:3,at:{4:[170,545,1.05]}})+put(sheep(),110,540,{on:3,s:.9,at:{4:[330,552,.95]}})
-+[['#8b4aa8','#f2553d'],['#c9a227','#4b8fd6'],['#2f8f8a','#ff8a3d']].map(([f,g],i)=>put(man({robe:f,beard:['#fff','#2d2330','#8a5a3b'][i],skin:[SK,'#8a5a3f',SK2][i],hair:K,arms:'pray'})+p('M-20-100-22-124-10-112 0-128 10-112 22-124 20-100Z','#ffd84d')+r(-13,-44,26,20,g,4)+r(-3,-44,6,20,'#fff')+c(0,-46,5,'#fff'),1000,520,{on:6,s:1.05,do:'bob',at:{6:[545+i*66,520+i%2*14,1.05]}})).join('')},
++put(donkey(),90,490,{off:5,at:{1:[215,470,1],2:[300,466,.85]}})+put(man({robe:'#4b8fd6',veil:'#7fb2ea'}),150,500,{at:{1:[290,485,1.05],2:[350,478,1],5:[378,472,1]},do:'bob'})+put(man({robe:'#a8693f',beard:'#4a2f27'}),210,500,{at:{1:[350,488,1.1],2:[462,478,1.05],5:[486,482,1.05]},do:'bob'})
++put(c(0,-30,56,'#ffe9a0','opacity=".75"')+ln('M-32 2-18-16M32 2 18-16M-32-16-18 2M32-16 18 2','#7a4a33',6)+p('M-38-30H38L26-8H-26Z','#a8693f')+times(7,i=>ln(`M${-30+i*10}-30l${i%2?5:-5}-9`,'#f2cf5b',5))+e(0,-36,27,12,'#fff')+c(0,-46,26,'#fff6cf','opacity=".75"')+c(0,-46,13,'#fffdf2'),406,505,{on:2,off:5,s:1.15})
++put(c(0,-70,92,'#fff2b8','opacity=".5"')+man({robe:'#fffdf0',hair:'#8a5a3b',arms:'up',sash:'#ffd84d'}),150,240,{on:3,off:5,do:'bob'})
++[0,1].map(i=>put(man({robe:['#e38a3c','#58a868'][i],beard:i?0:'#4a2f27',arms:'down'})+ln('M34 0V-104q0-18 14-14','#8a5a3b',6),70+i*62,500,{on:3,off:5,do:'bob',at:{4:[215+i*62,528,1.05]}})).join('')+put(sheep(),30,530,{on:3,off:5,at:{4:[170,545,1.05]}})+put(sheep(),110,540,{on:3,off:5,s:.9,at:{4:[330,552,.95]}})
++[['#8b4aa8','#f2553d'],['#c9a227'],['#2f8f8a','#4b8fd6'],['#b5533c','#ffb92e']].map(([f,g],i)=>put(man({robe:f,beard:['#fff','#2d2330','#8a5a3b','#4a2f27'][i],skin:[SK,'#8a5a3f',SK2,SK][i],hair:K,arms:'pray'})+e(0,-101,24,11,['#ffcf3f','#fff','#e38a3c','#7fb2ea'][i])+e(0,-109,15,9,['#f2b53a','#e6e9f5','#cf7a30','#6aa0dc'][i])+(g?r(-13,-44,26,20,g,4)+r(-3,-44,6,20,'#fff'):''),[60,125,190,255][i],522+i%2*12,{on:5,s:1.02,do:'bob',at:{6:[[215,285,560,630][i],525+i%2*12,1.02]}})).join('')},
 
-{n:'잔잔해진 호수',ref:'마가복음 4장 35–41절',pages:[
-['예수님과 제자들이 배를 타고 호수를 건넜어요.','배를','배','wet'],
-['예수님은 피곤해서 쿨쿨 주무셨어요.','쿨쿨','쿨쿨','bell'],
-['갑자기 바람이 불고 파도가 배를 덮쳤어요!','파도가','파도','boom'],
-['제자들이 예수님을 깨웠어요. “선생님, 살려 주세요!”','깨웠어요','깨웠어요','knock'],
-['예수님이 일어나 말씀하셨어요. “잠잠하라, 고요하라!”','고요하라','고요하라','bell'],
-['바람도 바다도 예수님 말씀을 들어요!','바다도','바다','yay']],
+{n:'잔잔해진 바다',ref:'마가복음 4:35–41',v:['마가복음 4:41','저희가 심히 두려워하여 서로 말하되 저가 뉘기에 바람과 바다라도 순종하는고 하였더라'],pages:[
+['예수님과 제자들이 배를 타고 갈릴리 바다를 건넜어요.','배를','배','wet'],
+['예수님은 배 뒤쪽에서 베개를 베고 주무셨어요.','주무셨어요','주무셨어요','bell'],
+['갑자기 큰 바람이 불고 파도가 배를 덮쳤어요!','파도가','파도','boom'],
+['제자들이 예수님을 깨웠어요. “선생님, 우리가 죽게 되었어요!”','깨웠어요','깨웠어요','knock'],
+['예수님이 바다에게 말씀하셨어요. “잠잠하라, 고요하라!”','고요하라','고요하라','bell'],
+['바람도 바다도 예수님께 순종해요. 예수님은 하나님의 아들이세요!','순종해요','순종해요','yay']],
 art:()=>{const w=(o,q)=>o.map(([k,x])=>[k,x]);const B=s=>`<g transform="translate(0,-26)">${s}</g>`;
 return all('#ffd9b0')+put(sun(40),650,110)+put(hill(420,130,'#b9a2d0'),130,340)+put(hill(440,100,'#a48dc2'),680,340)+storm(3,5)+all('#a7def5',{on:5})+put(sun(46),650,110,{on:5})+put(hill(420,130,'#8fce7a'),130,340,{on:5})+put(hill(440,100,'#7cc464'),680,340,{on:5})
 +wavy(335,sea[0])
 +put(sail(),-300,420,{s:1.3,at:{1:[400,420,1.3]},do:'sway'})
 +crew.map((o,i)=>put(B(man(o)),-380+i*52,430,{off:3,at:{1:[300+i*56,430,1.05]},do:'bob'})+put(B(man({...o,arms:'up',sad:1})),300+i*56,430,{on:3,off:5,s:1.05,do:'shake'})+put(B(man({...o,arms:'up'})),300+i*56,430,{on:5,s:1.05,do:'bob'})).join('')
-+put(B(man(JES)),-180,430,{off:2,at:{1:[495,430,1.1]},do:'bob'})+put(`<g transform="translate(-40,-46) rotate(82)">${man({...JES,shut:1})}</g>`,455,430,{on:2,off:4,s:1.05})+put(zz(),560,320,{on:2,off:3,do:'bob'})+put(B(man(JES)),500,430,{on:4,off:5,s:1.15})+put(B(c(0,-60,80,'#fff2b8','opacity=".6"')+man({...JES,arms:'up'})),500,430,{on:5,s:1.2})
++put(B(LIGHT),-180,430,{off:2,at:{1:[495,430,1.1]},do:'bob'})+put(B(e(0,-30,46,15,'#fff')+e(0,-34,40,10,'#dfe6f7')+LIGHT),495,430,{on:2,off:4,s:.95,do:'twk'})+put(zz(),560,320,{on:2,off:3,do:'bob'})+put(B(LIGHT),500,430,{on:4,off:5,s:1.2})+put(B(times(12,i=>`<rect x="-4" y="-112" width="8" height="26" rx="4" fill="#fff2b8" transform="translate(0,-56) rotate(${i*30})"/>`)+LIGHT),500,430,{on:5,s:1.2,do:'bob'})
 +put(boat('#c97a45'),-300,440,{s:1.6,at:{1:[400,440,1.6]},do:'sway'})+rainFall({on:3,off:5})
 +put(`<g class="wave">${p('M-1600 0'+times(30,()=>'q30-120 80-20t30 20')+'V900H-1600Z','#1f6d9e')}</g>`,0,480,{on:3,off:5,fx:'rise'})+wavy(465,sea[1],{},18)
 +put(fish(),190,540,{on:6,s:1.2,do:'jump'})+put(fish('#ff5f8a'),600,545,{on:6,s:1.2,do:'jump'})+put(fish('#ffcf3f'),400,555,{on:6,do:'jump'})+loves({on:6})}},
 
-{n:'잃어버린 양',ref:'누가복음 15장 3–7절',pages:[
-['목자에게 양이 백 마리나 있었어요.','양이','양','baa'],
-['그런데 한 마리가 사라졌어요. 어디 갔을까요?','사라졌어요','사라졌어요','gulp'],
-['목자는 산을 넘고 들을 지나 찾아다녔어요.','산을','산','knock'],
-['매애! 저기 덤불 뒤에 양이 있어요.','매애','매애','baa'],
-['목자는 양을 어깨에 메고 기뻐하며 돌아왔어요.','어깨에','어깨','up'],
-['하나님도 우리를 이렇게 찾고 기뻐하세요.','기뻐하세요','기뻐하세요','yay']],
+{n:'잃어버린 양',ref:'누가복음 15:3–7',v:['누가복음 19:10','인자의 온 것은 잃어버린 자를 찾아 구원하려 함이니라'],pages:[
+['예수님이 이야기를 들려주셨어요. 어떤 사람에게 양이 백 마리 있었어요.','양이','양','baa'],
+['그런데 한 마리를 잃어버렸어요. 어디 갔을까요?','잃어버렸어요','잃어버렸어요','gulp'],
+['주인은 찾을 때까지 산과 들을 찾아다녔어요.','산과','산','knock'],
+['매애! 드디어 잃은 양을 찾았어요.','매애','매애','baa'],
+['주인은 기뻐하며 양을 어깨에 메고 집으로 돌아왔어요.','어깨에','어깨','up'],
+['죄인 한 사람이 회개하면 하늘에서도 이렇게 기뻐해요. 예수님은 잃어버린 우리를 찾아 구원하세요.','기뻐해요','기뻐해요','yay']],
 art:()=>{const S={robe:'#e38a3c',beard:'#6b4128',hair:'#6b4128'};
 return all('#a7def5')+put(sun(40),130,95)+put(cloud(),420,110,{do:'bob'})+put(cloud(),680,150,{s:.8,do:'bob'})+put(hill(400,130,'#a9d98c'),150,400)+put(hill(420,100,'#93cc78'),660,400)
 +put(p('M-150 0-40-190Q0-230 40-190L150 0Z','#9a93b8')+p('M-52-168-40-190Q0-230 40-190L54-164 26-176 4-152-22-176Z','#fff'),560,400,{on:3,s:1.2})+put(p('M-130 0-34-150Q0-186 34-150L130 0Z','#857da8'),700,402,{on:3,s:1.2})
 +band(390,'#7cc464')+times(24,i=>put(sheep(),40+(i%8)*48+Math.floor(i/8)*16,420+Math.floor(i/8)*32,{on:1,s:.8+Math.floor(i/8)*.12,do:i%3===0?'bob':''}))
 +put(sheep(),330,535,{off:2,s:1.35,do:'jump'})+put(says('?'),330,500,{on:2,off:3,do:'bob'})
 +put(lamb(),660,470,{on:4,off:5,s:1.35,do:'jump'})+put(bush(),650,490,{on:3,s:1.3,do:'sway'})
-+put(man(S)+ln('M34 0V-104q0-18 14-14','#8a5a3b',6),460,530,{off:5,s:1.3,do:'bob',at:{3:[545,515,1.2]}})+put(man({...S,arms:'up'})+`<g transform="translate(-2,-104) scale(1.15)">${sheep()}</g>`,560,515,{on:5,s:1.2,do:'bob',at:{5:[480,535,1.35]}})+loves({on:6})}}];
++put(man(S)+ln('M34 0V-104q0-18 14-14','#8a5a3b',6),460,530,{off:5,s:1.3,do:'bob',at:{3:[545,515,1.2]}})+put(man({...S,arms:'up'})+`<g transform="translate(-2,-104) scale(1.15)">${sheep()}</g>`,560,515,{on:5,s:1.2,do:'bob',at:{5:[480,535,1.35]}})+loves({on:6})}},
+
+{n:'십자가와 부활',ref:'마태복음 27–28장',v:['요한복음 3:16','하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라'],pages:[
+['예수님은 죄가 하나도 없으세요. 그런데 우리 죄를 대신해 십자가를 지셨어요.','십자가를','십자가','knock'],
+['한낮인데 온 땅이 깜깜해졌어요. 예수님은 우리를 위해 죽으셨어요.','깜깜해졌어요','깜깜해졌어요','boom'],
+['예수님을 무덤에 모시고, 입구를 큰 돌로 막았어요.','돌로','돌','knock'],
+['사흘째 되는 날 새벽, 마리아와 다른 여자가 무덤을 보러 갔어요.','새벽','새벽','bell'],
+['큰 지진이 나고, 천사가 돌을 굴려 냈어요!','천사가','천사','boom'],
+['천사가 말했어요. “예수님은 여기 계시지 않는다. 말씀하신 대로 살아나셨다!”','살아나셨다','살아나셨다','yay'],
+['예수님은 정말 살아나셨어요! 예수님을 믿으면 죄를 용서받고 하나님의 자녀가 돼요.','믿으면','믿으면','yay']],
+art:()=>all('#c9dff0')+put(cloud(),200,120,{off:2,do:'bob'})+put(cloud(),620,140,{off:2,s:.8,do:'bob'})+all('#2b2b48',{on:2,off:4})+put(cloud('#1f1f38'),230,120,{s:2.2,on:2,off:3})+put(cloud('#24243f'),600,110,{s:2.4,on:2,off:3})+all('#ffd2a8',{on:4,off:6})+all('#ffe9b0',{on:6})+put(times(14,i=>p('M0 0L-26-900H26Z','#fff6d6',`opacity=".6" transform="rotate(${-91+i*14})"`)),560,420,{on:6,fx:'fade'})+put(sun(44),330,300,{on:4,fx:'rise'})
++put(hill(330,150,'#9ab07a'),400,440,{off:3})+put(cross(.8),285,350,{on:1,off:3,s:.8})+put(cross(.8),515,350,{on:1,off:3,s:.8})+put(cross(),400,305,{on:1,off:3,s:1.15})+put(hill(120,60,'#8ba36c'),120,425,{on:3})+put(cross(.8),90,378,{on:3,s:.24})+put(cross(),120,370,{on:3,s:.3})+put(cross(.8),150,378,{on:3,s:.24})
++band(415,'#86b56a')+put(p('M-190 0Q-200-150-90-190 0-240 110-185 200-140 190 0Z','#a39c94')+p('M-150-40Q-140-140-60-160','none','stroke="#b9b2aa" stroke-width="10" stroke-linecap="round"')+p('M-58 0V-66Q-58-122 0-122T58-66V0Z','#3a3340'),560,440,{on:3})+put(p('M-50 0V-64Q-50-112 0-112T50-64V0Z','#fff2b8'),560,440,{on:5,fx:'fade'})+put(r(-34,-24,68,12,'#d8d2c8',3)+r(-26,-32,40,8,'#fff',4),560,440,{on:5})
++put(c(0,-62,64,'#8b847c')+c(0,-62,50,'#9a938b')+ln('M-24-84q16-14 34-8M-14-40q18 10 34-4','#7a736c',5),560,448,{on:3,at:{5:[715,455,1,200]}})
++put(c(0,-60,86,'#fffbe6','opacity=".75"')+man({robe:'#fff',hair:'#8a5a3b',arms:'up',sash:'#ffd84d'}),452,470,{on:5,s:1.15,do:'bob'})
++[['#4b8fd6','#7fb2ea'],['#b96ad0','#d9a6e6']].map(([f,g],i)=>put(man({robe:f,veil:g}),-100+i*70,500,{on:4,off:6,s:1.15,do:'bob',at:{4:[215+i*72,505+i*8,1.15]}})+put(man({robe:f,veil:g,arms:'up'}),215+i*72,505+i*8,{on:6,s:1.15,do:'jump'})).join('')
++['#fff','#ff8ab0','#ffb92e','#fff','#b98af0'].map((f,i)=>put(flower(f),[60,370,480,620,750][i],[520,540,530,525,535][i],{on:4,do:'sway'})).join('')+loves({on:7})}];
+
 
 /* ───────── 그림을 단계에 맞춘다 ───────── */
 const box=s=>`<svg viewBox="0 0 800 560" aria-hidden="true">${s}</svg>`;
@@ -307,11 +343,11 @@ const hearUi=()=>$('hear').style.visibility=voice()||cl?'':'hidden';syn?.addEven
 window.claude?.use?.('tts').then(t=>{cl=t;hearUi()}).catch(()=>{});
 
 /* ───────── 책 고르기 ───────── */
-const KEY='toktok.v1';let done=[];try{const d=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(d))done=d.filter(n=>BOOKS.some(b=>b.n===n))}catch{}
+const KEY='toktok.v1';let done=[];try{const d=JSON.parse(localStorage.getItem(KEY)||'[]');const M={'노아의 커다란 배':'노아의 방주','갈라진 바다':'갈라진 홍해','잔잔해진 호수':'잔잔해진 바다'};if(Array.isArray(d))done=d.map(n=>M[n]||n).filter(n=>BOOKS.some(b=>b.n===n))}catch{}
 const STAR=p(starP(42,50,52),'#f2553d','stroke="#fff" stroke-width="7" stroke-linejoin="round"')+eyes(50,48,9,3.6)+ln('M41 57q9 9 18 0',K,4);
 $('bigStar').innerHTML=STAR;
 const drawHome=()=>{$('books').innerHTML=BOOKS.map((b,i)=>`<button class="book" data-i="${i}"><span class="pic still">${box(b.art()).replace('aria-hidden','preserveAspectRatio="xMidYMid slice" aria-hidden')}</span><b>${b.n}</b>${done.includes(b.n)?`<svg class="got" viewBox="0 0 100 100" role="img" aria-label="다 읽었어요">${STAR}</svg>`:''}</button>`).join('');
-$('books').querySelectorAll('.pic').forEach((q,i)=>setStep(q,[6,6,4,5,4,6,5,5][i]))};
+$('books').querySelectorAll('.pic').forEach((q,i)=>setStep(q,[6,2,6,4,5,4,4,6,5,6][i]))};
 let bi=0,pi=0,found=false,miss=0,timer;
 const home=()=>{quiet();clearTimeout(timer);$('play').hidden=$('yay').hidden=true;$('home').hidden=false;drawHome();$('books').children[bi].focus({preventScroll:true})};
 $('books').onclick=ev=>{const b=ev.target.closest('.book');if(b){sfx('up');start(+b.dataset.i)}};
@@ -334,7 +370,7 @@ $('x').onclick=home;
 /* 그림도 누르면 통통 튄다 */
 $('svg').addEventListener('click',ev=>{const g=ev.target.closest('.el');if(!g||g.classList.contains('fade')||g.classList.contains('rise')&&g.querySelector('.wave'))return;hop(g.querySelector('.in'),'boing');setTimeout(()=>g.querySelector('.in').classList.remove('boing'),520);sfx('tap')});
 const finish=()=>{const b=BOOKS[bi];quiet();if(!done.includes(b.n)){done.push(b.n);try{localStorage.setItem(KEY,JSON.stringify(done))}catch{}}
-$('play').hidden=true;$('yay').hidden=false;$('yt').textContent='끝까지 읽었어요!';$('yr').textContent=`성경에서 더 읽기: ${b.ref}`;$('yay').querySelectorAll('i').forEach(q=>q.remove());
+$('play').hidden=true;$('yay').hidden=false;$('yt').textContent='끝까지 읽었어요!';$('yv').textContent=b.v[1];$('yr').textContent=`${b.v[0]} (개역한글) · 이야기 본문은 ${b.ref}`;$('yay').querySelectorAll('i').forEach(q=>q.remove());
 for(let i=0;i<26;i++){const q=document.createElement('i');q.style.cssText=`left:${(i*37)%100}%;background:${['#f2553d','#4b8fd6','#fff','#58a868','#ff8ab0'][i%5]};animation-delay:${-(i*.41)%3.2}s`;$('yay').prepend(q)}sfx('yay');$('yn').focus({preventScroll:true})};
 $('yn').onclick=()=>start((bi+1)%BOOKS.length);$('yh').onclick=home;
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('home').hidden)home()});
