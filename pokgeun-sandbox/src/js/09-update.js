@@ -19,18 +19,19 @@ function update(dt) {
       if (scene === "dun") { const l = Math.hypot(ix, iy); if (P.dash <= 0) { P.dx = ix / l; P.dy = iy / l; } }
       else if (Math.abs(ix) >= Math.abs(iy)) { P.dx = Math.sign(ix); P.dy = 0; } else { P.dx = 0; P.dy = Math.sign(iy); }
     }
-    const len = Math.hypot(ix, iy) || 1, base = scene === "dun" ? (P.dash > 0 ? 340 : 120 * pstats().ms) : 120, tv = on ? base * (P.dash > 0 ? 1 : amag) : 0;
+    const len = Math.hypot(ix, iy) || 1, base = scene === "dun" ? (P.dash > 0 ? 340 : 120 * pstats().ms * (P.glide ? 1.5 : 1)) : 120, tv = on ? base * (P.dash > 0 ? 1 : amag) : 0;
     const k = P.dash > 0 ? 1 : Math.min(1, dt * (on ? 18 : 24));
     P.vx = (P.vx || 0) + ((on ? ix / len * tv : 0) - (P.vx || 0)) * k; P.vy = (P.vy || 0) + ((on ? iy / len * tv : 0) - (P.vy || 0)) * k;
     if (!on && Math.hypot(P.vx, P.vy) < 6) P.vx = P.vy = 0;
     const sx = P.vx * dt, sy = P.vy * dt;
-    if (sx) { if (!blocked(P.x + sx, P.y + 8, 9, 6)) P.x += sx; else if (Math.abs(sy) < Math.abs(sx) * .6) { for (const n of [5, -5, 9, -9]) if (!blocked(P.x + sx, P.y + 8 + n, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sx) * 1.1, Math.abs(n)); if (!blocked(P.x, P.y + 8 + d, 9, 6)) P.y += d; break; } } else P.vx *= .5; }
-    if (sy) { if (!blocked(P.x, P.y + 8 + sy, 9, 6)) P.y += sy; else if (Math.abs(sx) < Math.abs(sy) * .6) { for (const n of [5, -5, 9, -9]) if (!blocked(P.x + n, P.y + 8 + sy, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sy) * 1.1, Math.abs(n)); if (!blocked(P.x + d, P.y + 8, 9, 6)) P.x += d; break; } } else P.vy *= .5; }
+    if (sx) { if (!pBlocked(P.x + sx, P.y + 8, 9, 6)) P.x += sx; else if (Math.abs(sy) < Math.abs(sx) * .6) { for (const n of [5, -5, 9, -9]) if (!pBlocked(P.x + sx, P.y + 8 + n, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sx) * 1.1, Math.abs(n)); if (!pBlocked(P.x, P.y + 8 + d, 9, 6)) P.y += d; break; } } else P.vx *= .5; }
+    if (sy) { if (!pBlocked(P.x, P.y + 8 + sy, 9, 6)) P.y += sy; else if (Math.abs(sx) < Math.abs(sy) * .6) { for (const n of [5, -5, 9, -9]) if (!pBlocked(P.x + n, P.y + 8 + sy, 9, 6)) { const d = Math.sign(n) * Math.min(Math.abs(sy) * 1.1, Math.abs(n)); if (!pBlocked(P.x + d, P.y + 8, 9, 6)) P.x += d; break; } } else P.vy *= .5; }
+    jumpTick(dt);
   }
   if (WORLD && WORLD.vreg && started) {   // 한 맵: 지역 경계를 걸어서 넘으면 바로 이어짐
     const ftx = Math.floor(player.x / T), fty = Math.floor((player.y + 8) / T);
     if (scene === "out" && (ftx < 0 || fty < 0 || ftx >= W || fty >= H)) seamToWorld();
-    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (!VMERGE && ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
+    else if (scene === "dun" && dun && dun.kind === "world") { const v = WORLD.vreg, h = WORLD.hreg; if (!VMERGE && ftx >= v.x && ftx < v.x + W && fty >= v.y && fty < v.y + H) seamToLocal("village"); else if (!inAir() && ftx >= h.x && ftx < h.x + RW && fty >= h.y + 2 && fty < h.y + RH) seamToLocal("home"); }
   }
   if (scene === "dun") { updateDun(dt); if (VMERGE && dun && dun.kind === "world" && WORLD && WORLD.vreg) inVilFrame(() => villageTick(dt)); return; }
   if (scene === "home") { if (Math.floor((player.y + 8) / T) >= RH) leaveHome(); return; }

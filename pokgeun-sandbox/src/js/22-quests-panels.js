@@ -54,7 +54,7 @@ function drawWorldMap() {   // 끝없는 월드: 내 주변 480칸(발견한 곳
   const inW = scene === "dun" && dun && dun.kind === "world", cxp = inW ? player.x / T : W.vreg.x + 15, cyp = inW ? player.y / T : W.vreg.y + 10, bx0 = Math.floor(cxp / 4) - n / 2, by0 = Math.floor(cyp / 4) - n / 2;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const d = W.disc.has(DKEY(bx0 + i, by0 + j)); x.globalAlpha = d ? 1 : .22; x.fillStyle = BIO_CS[wb((bx0 + i) * 4 + 2, (by0 + j) * 4 + 2)]; x.fillRect(i * k, j * k, k, k); }   // 안 가 본 곳은 흐리게
   x.globalAlpha = 1;
-  for (const p of poisNear(bx0 * 4, by0 * 4, (bx0 + n) * 4, (by0 + n) * 4)) { const i = (p.x >> 2) - bx0, j = (p.y >> 2) - by0; if (i < 0 || j < 0 || i >= n || j >= n || !W.disc.has(DKEY(p.x >> 2, p.y >> 2))) continue; const c = { town: "#ffd34d", cave: "#7a5a9a", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", ruin: "#b8bcc8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (!c) continue; x.fillStyle = c; x.fillRect(i * k - 2, j * k - 2, 5, 5); }
+  for (const p of poisNear(bx0 * 4, by0 * 4, (bx0 + n) * 4, (by0 + n) * 4)) { const i = (p.x >> 2) - bx0, j = (p.y >> 2) - by0; if (i < 0 || j < 0 || i >= n || j >= n || !W.disc.has(DKEY(p.x >> 2, p.y >> 2))) continue; const c = { town: "#ffd34d", cave: "#7a5a9a", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", wruin: "#8fefff", summit: "#ff7a1a", ruin: "#b8bcc8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (!c) continue; x.fillStyle = c; x.fillRect(i * k - 2, j * k - 2, 5, 5); }
   { const i = Math.floor(cxp / 4) - bx0, j = Math.floor(cyp / 4) - by0; x.fillStyle = "#fff"; x.fillRect(i * k - 2, j * k - 2, 5, 5); }
   x.fillStyle = "#fff8"; x.font = "11px sans-serif"; x.fillText(`좌표 ${Math.round(cxp - WC0)}, ${Math.round(cyp - WC0)}`, 6, 352);
 }
@@ -92,7 +92,7 @@ function drawMiniWorld() {
     ctx.fillStyle = c === 1 ? "#2f6b2f" : c === 20 || c === 2 || c === 4 || (c >= 10 && c !== 13 && c !== 18) ? "#7a7e8c" : BIO_CS[wb(x, y)]; ctx.fillRect(ox + (i + hw) * k, oy + (j + hh) * k, k + .4, k + .4);
   }
   const dot = (x, y, col, r) => { const sx = ox + (x / T - px + hw) * k, sy = oy + (y / T - py + hh) * k; if (sx < ox || sy < oy || sx > ox + hw * 2 * k || sy > oy + hh * 2 * k) return; ctx.fillStyle = col; ctx.fillRect(sx - r, sy - r, r * 2, r * 2); };
-  for (const p of poisNear(px - hw, py - hh, px + hw, py + hh)) { const c = { town: "#ffd34d", cave: "#b58aff", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", ruin: "#d8dce8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (c) dot((p.x + .5) * T, (p.y + .5) * T, c, k * 1.2); }
+  for (const p of poisNear(px - hw, py - hh, px + hw, py + hh)) { const c = { town: "#ffd34d", cave: "#b58aff", maze: "#e0a040", shrine: "#6ee7ff", camp: "#e8505a", wruin: "#8fefff", summit: "#ff7a1a", ruin: "#d8dce8", lair: "#ff7a1a", portal: "#6ee7ff", demon: "#c03aff" }[p.type]; if (c) dot((p.x + .5) * T, (p.y + .5) * T, c, k * 1.2); }
   if (!loc) for (const m of dun.mons) dot(m.x, m.y, m.boss ? "#ff9f1c" : m.wild && !m.hostile ? "#7be07b" : "#ff5a5a", k * (m.boss ? 1.3 : .7));
   for (const o of NET.others.values()) dot(o.x, o.y + 8, "#8affb0", k * 1.1);
   dot(P.x, P.y + 8, "#ffffff", k * 1.1);

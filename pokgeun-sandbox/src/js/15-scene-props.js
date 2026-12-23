@@ -183,7 +183,7 @@ function updateMotes() {
   if (!n || !mode) { g.visible = false; return; } g.visible = true;
   if (motes.mode !== mode) { motes.mode = mode; for (let i = 0; i < MOTE_N; i++) { motes.p[i * 3] = camT.x + (Math.random() - .5) * 34; motes.p[i * 3 + 1] = Math.random() * 4; motes.p[i * 3 + 2] = camT.z + (Math.random() - .5) * 24; motes.ph[i] = Math.random() * 6.28; } }
   const pa = g.geometry.attributes.position, ca = g.geometry.attributes.color, p = motes.p, sp = mode === "ember" ? [0, .9, 0] : mode === "dust" ? [.05, .03, .04] : [.25, .08, .12];
-  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.position.set(bx, 0, bz);   // 버퍼에는 카메라 근처 기준 좌표만(32비트 정밀도)
+  const bx = Math.round(camT.x), bz = Math.round(camT.z); g.position.set(bx, camT.y || 0, bz);   // 버퍼에는 카메라 근처 기준 좌표만(32비트 정밀도)
   for (let i = 0; i < n; i++) {
     const ph = motes.ph[i]; let x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     x += (sp[0] + Math.sin(vtime * .7 + ph) * .25) * DT; y += (sp[1] + Math.cos(vtime * .9 + ph) * .12) * DT; z += (sp[2] + Math.sin(vtime * .5 + ph * 2) * .2) * DT;
@@ -198,7 +198,7 @@ function updateMotes() {
 function drawParts() {
   const g = groups(), pa = g.pts.geometry.attributes.position, ca = g.pts.geometry.attributes.color;
   const bx = Math.round(camT.x), bz = Math.round(camT.z); g.pts.position.set(bx, 0, bz);
-  parts.forEach((p, i) => { pa.setXYZ(i, p.x - bx, p.h, p.z - bz); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
+  parts.forEach((p, i) => { pa.setXYZ(i, p.x - bx, p.h + wy(p.x, p.z), p.z - bz); ca.setXYZ(i, p.c.r, p.c.g, p.c.b); });
   g.pts.geometry.setDrawRange(0, parts.length); pa.needsUpdate = true; ca.needsUpdate = true;
 }
 function darkness() {

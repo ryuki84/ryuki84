@@ -80,7 +80,7 @@ function genWild() {
 }
 function enterDungeon(depth, keepHp, kind, ret) {
   cancelFish(); scene = "dun"; dun = kind === "arena" ? genArena(depth) : kind === "wild" ? genWild() : genDun(depth); dun.ret = ret || null; camInit = false; sfx("portal"); if (kind === "demon") { dun.demon = true; if (depth >= DEMON_TOP) finalizeDemon(); }
-  const P = player; P.x = (dun.exit.x + 1.5) * T; P.y = (dun.exit.y + .5) * T; P.dx = 1; P.dy = 0; P.mounted = false;
+  const P = player; landReset(); P.x = (dun.exit.x + 1.5) * T; P.y = (dun.exit.y + .5) * T; P.dx = 1; P.dy = 0; P.mounted = false;
   P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0;
   if (!keepHp) P.hp = pstats().maxhp;
   dun.pet = activePet() ? { x: P.x - 20, y: P.y, cd: 0 } : null;
@@ -171,14 +171,15 @@ const HIT_AT = .14;   // 공격 버튼 뒤 실제 타격까지(초). 칼이 앞�
 let hitStop = 0;      // 타격 순간 아주 잠깐 멈칫(히트스톱)
 function swingHit(h) {
   const P = player; let n = 0;
-  for (const m of [...dun.mons]) { const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy); if (d < 58 + (dun.arena ? 12 * (dun.run.perk.multi || 0) : 0) + (m.boss ? 12 : 0) && (dx * h.dx + dy * h.dy) / (d || 1) > .1) { hitMon(m, 1); n++; } }
+  for (const m of [...dun.mons]) { const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy); if (d < 58 + (h.reach || 0) + (dun.arena ? 12 * (dun.run.perk.multi || 0) : 0) + (m.boss ? 12 : 0) && (dx * h.dx + dy * h.dy) / (d || 1) > (h.cone || .1)) { hitMon(m, h.mul || 1); n++; } }
+  if (h.quake) { shake = Math.max(shake, 2.5); burst(P.x + h.dx * 34, P.y + 8 + h.dy * 34, 12, ["#d9cfbb", "#a89f92"], 80, .4, 0); }
   if (n) shake = Math.max(shake, 1.5);
 }
 function attack(held) {
   if (scene !== "dun" || modal) return; const P = player, st = pstats();
   if (dun.kind === "world") { if (!held && worldAct()) return; if (buildSel) return; }
-  if (P.atkCd > 0) return; P.atkCd = .42 / st.as; sfx("swing"); P.swingD = -(P.swingD || 1); pAnim(S.eq.weapon && S.eq.weapon.e === "🔨" ? "2H_Melee_Attack_Chop" : S.eq.weapon && S.eq.weapon.e === "🪓" ? "1H_Melee_Attack_Chop" : (P.swingN = (P.swingN || 0) + 1) % 2 ? "1H_Melee_Attack_Slice_Diagonal" : "1H_Melee_Attack_Slice_Horizontal", Math.max(.3, P.atkCd + .05)); dun.arcs.push({ a: Math.atan2(P.dy, P.dx), t: .26, t0: .26, r: 58, whirl: false, dir: P.swingD || 1, yaw: Math.atan2(P.dx, P.dy) });
-  P.pendHit = { t: Math.min(HIT_AT, P.atkCd * .45), dx: P.dx, dy: P.dy };   // 휘두르는 동작이 닿는 순간에 판정해요
+  if (P.atkCd > 0) return; P.atkCd = .42 / st.as; sfx("swing"); P.swingD = -(P.swingD || 1); const sw = nextSwing(); pAnim(sw[0], Math.max(.3, P.atkCd + .05)); dun.arcs.push({ a: Math.atan2(P.dy, P.dx), t: .26, t0: .26, r: 58, whirl: false, dir: P.swingD || 1, yaw: Math.atan2(P.dx, P.dy) });
+  P.pendHit = { t: Math.min(HIT_AT, P.atkCd * .45), dx: P.dx, dy: P.dy, mul: sw[1], reach: sw[2] || 0, cone: sw[3] || .1, quake: sw[4] };   // 휘두르는 동작이 닿는 순간에 판정해요
   if (dun.kind === "wild") gatherNode(); else if (dun.kind === "world") worldGather();
 }
 function whirl() {
@@ -262,6 +263,7 @@ function updateDun(dt) {
     m.flash = Math.max(0, m.flash - dt); m.cd = Math.max(0, m.cd - dt); if (m.demon) demonAI(m, dt);
     const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
     if (m.kb > 0) { m.kb -= dt; m.wind = 0; m.cw = 0; m.sx = m.sy = 0; tryMove(m, m.kx * dt, m.ky * dt); continue; }
+    if (m.golem && golemAI(m, dt, d, dx, dy)) continue; if (world && !(m.wild && !m.hostile) && fireAI(m, dt, dx, dy, d)) continue;
     if (m.elite && eliteAI(m, dt, d, dx, dy, st)) continue;
     if (m.wild && !m.hostile) {
       m.wt -= dt;
@@ -273,7 +275,7 @@ function updateDun(dt) {
     if (d < 32 && m.cd <= 0 && !(m.wind > 0)) { m.wind = MON_WIND; m.cd = 1 + MON_WIND; }
     if (m.wind > 0 && (m.wind -= dt) <= 0) {
       m.wind = 0;
-      if (d < 40 && P.inv <= 0) { const n = Math.max(1, Math.round(m.dmg * (100 / (100 + st.armor)) * (.9 + Math.random() * .2))); P.hp -= n; P.inv = .35; P.flash = .15; shake = Math.max(shake, 4); burst(P.x, P.y, 6, ["#e8505a", "#a8323c"], 80, .35); sfx("hurt"); fx(P.x, P.y - 20, "-" + n, "#ff6b6b"); }
+      if (d < 40 && P.inv <= 0 && !(P.air > 1.1)) { const n = Math.max(1, Math.round(m.dmg * (100 / (100 + st.armor)) * (.9 + Math.random() * .2))); P.hp -= n; P.inv = .35; P.flash = .15; shake = Math.max(shake, 4); burst(P.x, P.y, 6, ["#e8505a", "#a8323c"], 80, .35); sfx("hurt"); fx(P.x, P.y - 20, "-" + n, "#ff6b6b"); }
     }
   }
   if (P.hp <= 0) return leaveDungeon(true);

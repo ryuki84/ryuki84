@@ -221,7 +221,7 @@ function vilVRM(v) {
   return slot.inst || null;
 }
 function mkVilEnt(v) {
-  if (v.cb) { if (!KAY.ready) return mkHeroFromLook({ sk: 1, tp: 2 }, 0, null); const e = mkChibi(v.cb, null, false); e.walk = "Walking_A"; return e; }
+  if (v.cb) { if (!KAY.ready) return mkHeroFromLook({ sk: 1, tp: 2 }, 0, null); const e = mkChibi(v.cb, null, false); e.walk = "Walking_A"; if (v.sc) e.g.scale.setScalar(v.sc); return e; }
   const c = vilVRM(v); if (!c) return mkVilModel(v.e);
   const g = new THREE.Group(); g.add(c.body); c.mixer.stopAllAction();
   return { g, body: c.body, root: c.vrm.scene, la: new THREE.Group(), ra: new THREE.Group(), legs: [], h: 2.0, kay: true, man: true, vrm: c.vrm, armed: false, mixer: c.mixer, act: c.act, base: null, baseA: null, one: null, walk: "Walk_Loop", seed: Math.random() * 10 };

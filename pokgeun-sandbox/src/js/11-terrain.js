@@ -41,7 +41,7 @@ function terrainGroup(w, h, at, kind) {
   const cliff = new THREE.Color(kind === "dun" ? 0x5b5478 : 0x8a7d62), dirt = new THREE.Color(0x8a6a44), wcol = new THREE.Color(0x4a94d8);
   const NB = [[-1, -1], [0, -1], [-1, 0], [0, 0]], tvc = (x, y) => { const v = new THREE.Color(0, 0, 0); let n = 0; for (const [dx, dy] of NB) { const q = at(x + dx, y + dy); if (q === undefined || q === "#") continue; const w = COZY && q === "p" ? 3 : 1; v.add(tileCol(kind, q, x + dx, y + dy).multiplyScalar(w)); n += w; } return n ? v.multiplyScalar(1 / n) : tileCol(kind, at(x, y) || "g", x, y); };
   const tvw = (x, y) => { const v = [0, 0, 0, 0, 0, 0]; let n = 0; for (const [dx, dy] of NB) { const q = at(x + dx, y + dy); if (q === undefined) continue; v[GLAY[q] ?? 0]++; n++; } if (!n) v[0] = 1; else for (let i = 0; i < 6; i++) v[i] /= n; return v; };
-  const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], tufts = [], F1 = new THREE.Color(1, 0, 0), F0 = new THREE.Color(0, 0, 0), ld = (xx, yy) => { const q = at(xx, yy); return q !== undefined && q !== "w"; }, fc = (X, Y) => ld(X - 1, Y - 1) || ld(X, Y - 1) || ld(X - 1, Y) || ld(X, Y) ? F1 : F0;
+  const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], tufts = [], F1 = COZY ? new THREE.Color(.1, 0, 0) : new THREE.Color(1, 0, 0), F0 = COZY ? new THREE.Color(.42, 0, 0) : new THREE.Color(0, 0, 0), ld = (xx, yy) => { const q = at(xx, yy); return q !== undefined && q !== "w"; }, fc = (X, Y) => ld(X - 1, Y - 1) || ld(X, Y - 1) || ld(X - 1, Y) || ld(X, Y) ? F1 : F0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const c = at(x, y); if (c === undefined) continue; const H = hh(c);
     const GV = (GRD || COZY) && kind !== "dun";
@@ -59,7 +59,7 @@ function terrainGroup(w, h, at, kind) {
   grp.add(top.build(GRD && kind !== "dun" ? groundMat() : VMAT(detailTex())));
   if (side.p.length) grp.add(side.build(GRD && kind !== "dun" ? toonPatch(TOON({ vertexColors: true, map: GRD.RK, normalMap: GRD.RKN, color: new THREE.Color(2.6, 2.5, 2.3) })) : VMAT()));
   if (brick.p.length) { const m = brick.build(TOON({ map: getBrick(), gradientMap: gradTex })); grp.add(m); }
-  if (water.p.length) { const m = water.build(WATERMAT, false); m.userData.water = 1; grp.add(m); grp.userData.water = m; }
+  if (water.p.length) { const m = water.build(COZY ? czWaterMat() : WATERMAT, false); m.userData.water = 1; grp.add(m); grp.userData.water = m; }
   if (COZY && kind !== "dun") {
     const L = { g: [], f: [] }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = at(x, y); if (c === "." || c === "g") czCell(L, x, y, x, hh(c), y, tileCol(kind, c, x, y)); }
     for (const im of czGrassMeshes(L)) grp.add(im);

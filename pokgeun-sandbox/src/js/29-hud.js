@@ -7,7 +7,7 @@ const M2 = TOUCHY || matchMedia("(max-width:760px)").matches;
 document.body.classList.toggle("m2", M2);
 
 /* ---- 월드 행동 안내: 바라보는 칸에 무엇이 있는지 ---- */
-const POI_ACT = { shop: "🏪 상점 열기", inn: "🛏️ 여관에서 쉬기", board: "📋 의뢰 게시판", shrine: "🔷 이동석", portal: "🌀 마을로 돌아가기", cave: "🕳️ 동굴 들어가기", chest: "🎁 상자 열기", castle: "🏰 성", demon: "😈 마왕성" };
+const POI_ACT = { shop: "🏪 상점 열기", inn: "🛏️ 여관에서 쉬기", board: "📋 의뢰 게시판", shrine: "🔷 이동석", portal: "🌀 마을로 돌아가기", cave: "🕳️ 동굴 들어가기", chest: "🎁 상자 열기", crystal: "💎 수정 밝히기", altar: "🪽 제단 살펴보기", castle: "🏰 성", demon: "😈 마왕성" };
 const CELL_ACT = { 1: "🪓 나무 베기", 2: "⛏️ 바위 캐기", 3: "🌿 덤불 채집", 4: "⛏️ 광석 캐기", 5: "🌵 선인장 채집" };
 function ctxWorld() {
   const P = player, fx = P.x + P.dx * 26, fy = P.y + 8 + P.dy * 26, tx = Math.floor(fx / T), ty = Math.floor(fy / T);
@@ -53,10 +53,10 @@ const ACT = document.createElement("div"); ACT.id = "act2"; ACT.innerHTML = '<di
 const SUBS = {
   out: [["🍙", "먹기", "eat"], ["🎒", "가방", "inv"], ["🌱", "심기", "plant"]],
   home: [["✋", "집기", "KeyX"]],
-  dun: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
-  wild: [["🍙", "먹기", "eat"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
-  world: [["🍙", "먹기", "eat"], ["🌱", "심기", "plant"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
-  more: [["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
+  dun: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
+  wild: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
+  world: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🏗️", "건설", "build"], ["⋯", "더보기", "more"]],
+  more: [["🌱", "심기", "plant"], ["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   building: [["🔄", "돌리기", "rot"], ["🗑️", "철거", "KeyX"], ["✅", "건설 끝", "KeyB"]],
 };
 let subMore = false;

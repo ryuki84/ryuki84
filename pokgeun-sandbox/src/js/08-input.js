@@ -8,6 +8,7 @@ function press(code) {
   if (code === "Escape" && !$("keys").hidden) return toggleKeys();
   if (code === "Escape" && modal && gearTab !== "perk") closeShop();
   else if (code === "Space" || code === "KeyZ") act();
+  else if (scene === "dun" && JKEYS.includes(code)) jump();
   else if (scene === "dun" && code === "KeyQ") whirl();
   else if (scene === "dun" && code === "KeyE") dash();
   else if (scene === "dun" && code === "KeyF") drinkPotion();

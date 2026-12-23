@@ -7,7 +7,7 @@ const cnoise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i
 const czMix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), clamp(k, 0, 1)), czStep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /* ----- 땅 색: 칸마다 다른 색 대신 넓게 번지는 두 초록 ----- */
-const CZGR = { 2: [0x93c250, 0x6da544], 3: [0x7fb04a, 0x578f3f], 6: [0x86a05c, 0x5f7f4a], 7: [0xa9a596, 0x8a8c8a], 8: [0xa8cf62, 0x82b84c], 1: [0xf4dda8, 0xead09a], 4: [0xf2dca0, 0xe2c684], 5: [0xf4f8fb, 0xdfeaf4], 9: [0xdcb47c, 0xcfa066] };
+const CZGR = { 2: [0x93c250, 0x6da544], 3: [0x7fb04a, 0x578f3f], 6: [0x86a05c, 0x5f7f4a], 7: [0x9db866, 0x7f9a58], 8: [0xa8cf62, 0x82b84c], 1: [0xf4dda8, 0xead09a], 4: [0xf2dca0, 0xe2c684], 5: [0xf4f8fb, 0xdfeaf4], 9: [0xdcb47c, 0xcfa066] };
 const czGround = (b, x, y) => { const c = CZGR[b]; return c && czMix(c[0], c[1], cnoise(x * .21, y * .21) * .75 + cnoise(x * .6 + 31, y * .6) * .35 - .05); };
 
 /* ----- 조각 만들기 ----- */
@@ -104,8 +104,9 @@ const czDens = () => gfxLv === "low" ? 2 : TOUCHDEV || gfxLv === "mid" ? 3 : 5; 
 // 풀 한 칸: 뭉친 곳과 빈 곳이 자연스럽게 섞이게. (x, y)는 무늬용 좌표, (px, pz)는 놓을 자리
 function czCell(list, x, y, px, h, pz, col, k = 1) {
   const n = Math.round(czDens() * k * clamp((cnoise(x * .23, y * .23) - .16) * 2.1, .12, 1.15));
-  for (let i = 0; i < n; i++) list.g.push([px + crn(x, y, 20 + i), h, pz + crn(x, y, 40 + i), .6 + crn(x, y, 60 + i) * .55, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]);
-  if (crn(x, y, 7) < (cnoise(x * .17 + 60, y * .17) > .56 ? .2 : .02) * k) list.f.push([px + crn(x, y, 8), h, pz + crn(x, y, 9), .8 + crn(x, y, 10) * .5, crn(x, y, 11) * 6.283, CZFC[Math.floor(crn(x, y, 12) * 4)], 1]);
+  const at = typeof h === "function" ? h : () => h;   // 언덕에서는 포기마다 땅 높이가 달라요(null이면 심지 않음)
+  for (let i = 0; i < n; i++) { const X = px + crn(x, y, 20 + i), Z = pz + crn(x, y, 40 + i), Y = at(X, Z); if (Y !== null) list.g.push([X, Y, Z, .6 + crn(x, y, 60 + i) * .55, crn(x, y, 80 + i) * 6.283, col, .96 + crn(x, y, 90 + i) * .18]); }
+  if (crn(x, y, 7) < (cnoise(x * .17 + 60, y * .17) > .56 ? .2 : .02) * k) { const X = px + crn(x, y, 8), Z = pz + crn(x, y, 9), Y = at(X, Z); if (Y !== null) list.f.push([X, Y, Z, .8 + crn(x, y, 10) * .5, crn(x, y, 11) * 6.283, CZFC[Math.floor(crn(x, y, 12) * 4)], 1]); }
 }
 function czGrassMeshes(list) {
   const p = czGrassParts(), mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), out = [];
@@ -113,3 +114,27 @@ function czGrassMeshes(list) {
     L.forEach((t, i) => { q.setFromAxisAngle(up, t[4]); mm.compose(pv.set(t[0], t[1], t[2]), q, sv.setScalar(t[3])); im.setMatrixAt(i, mm); im.setColorAt(i, c.copy(t[5]).multiplyScalar(t[6])); }); im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); out.push(im); }
   return out;
 }
+
+/* ----- 물: 꼭짓점 색 r = (수심 / 3 + .1), 0.1이 물가 ----- */
+const CZWU = { t: { value: 0 }, day: { value: new THREE.Color(1, 1, 1) }, hor: { value: new THREE.Color(0xc6e6f6) }, top: { value: new THREE.Color(0x7fc0ea) }, sun: { value: new THREE.Vector3(-.4, .8, .4) }, spec: { value: 1 } };
+let CZWM = null;
+function czWaterMat() {
+  if (CZWM) return CZWM;
+  CZWM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexColors: true, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...CZWU },
+    vertexShader: "varying vec3 vW; varying float vD;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vD = (color.r - .1) * 3.0; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}",
+    fragmentShader: `uniform float t, spec; uniform vec3 day, hor, top, sun; varying vec3 vW; varying float vD;
+#include <fog_pars_fragment>
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){ vec2 p = vW.xz; float d = vD, a = n(p * 1.1 + vec2(t * .25, t * .1)), b = n(p * 2.6 - vec2(t * .2, -t * .3)), e = n(p * 5.0 + t * .3);
+  vec3 N = normalize(vec3((a - .5) * .35 + (b - .5) * .25, 1.0, (b - .5) * .35 - (a - .5) * .2)), E = normalize(cameraPosition - vW), L = reflect(-E, N);
+  vec3 ws = vec3(.23, .69, .70), wd = vec3(.045, .27, .52), c = mix(ws, wd, smoothstep(.02, 1.5, d + (a - .5) * .25)) * day;
+  float fr = pow(1.0 - max(dot(N, E), 0.0), 3.0); c = mix(c, mix(hor, top, clamp(L.y * 1.4, 0.0, 1.0)), .1 + fr * .5);
+  c += ws * day * smoothstep(.42, .5, abs(a - b) + e * .12) * .14; c += vec3(1.0, .95, .82) * pow(max(dot(L, normalize(sun)), 0.0), 160.0) * 1.1 * spec;
+  float s1 = smoothstep(.1 + .05 * b, .03, d), wv = fract(d * 2.4 + t * .16 + a * .35), s2 = smoothstep(.84, .93, wv) * smoothstep(1.0, .96, wv) * smoothstep(.62, .1, d) * smoothstep(.3, .5, e + b * .3);
+  c = mix(c, mix(vec3(1.0), hor, .3) * day, clamp(s1 * .85 + s2 * .8, 0.0, 1.0)); gl_FragColor = vec4(c, mix(.6, .96, smoothstep(0.0, .9, d)));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}` }); for (const k in CZWU) CZWM.uniforms[k] = CZWU[k]; return CZWM;
+}
+function czWaterTick(dk) { const n = clamp(dk / .55, 0, 1), u = CZWU; u.t.value = vtime % 3600; u.day.value.setRGB(1 - n * .8, 1 - n * .72, 1 - n * .5); if (S3.background && S3.background.isColor) { u.hor.value.copy(S3.background); u.top.value.copy(S3.background).lerp(new THREE.Color(n > .5 ? 0x0c1a48 : 0x5aa6e0), .6); } u.sun.value.set(-9, 17, 7); u.spec.value = 1 - n * .6; }

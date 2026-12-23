@@ -38,10 +38,12 @@ function fbm(x, y, s, o = 4) { let a = .5, f = 1, t = 0, n = 0; for (let i = 0; 
 /* ----- 월드 생성 (시드 고정: 항상 같은 대륙) ----- */
 /* ===== 무한(사실상) 월드: 1,048,576칸 정사각형, 64칸 구역을 다가갈 때 좌표로 생성 ===== */
 const WSEED = 4242, REG = 64, WC0 = WN / 2;
+const PEAKS = [];   // 시작 마을 둘레에 손으로 놓은 산·언덕 { x, y, r, e }. genWorld가 채워요
+function landE(x, y) { const s = WSEED; let e = fbm(x / 70, y / 70, s) * .58 + fbm(x / 460, y / 460, s + 3) * .8 - .2; for (const p of PEAKS) { let d = Math.hypot(x - p.x, y - p.y) / p.r; if (d > 1.4) continue; d = Math.max(0, d + (fbm(x / 17, y / 17, s + 61, 3) - .5) * .8 * Math.min(1, d * 2)); if (d < 1) { const k = 1 - d * d * (3 - 2 * d); e += ((p.e > .3 ? Math.max(e, p.e + (fbm(x / 13, y / 13, s + 67, 2) - .5) * .16) : Math.min(e, p.e)) - e) * k; } } return e; }
 function bioBase(x, y) {
-  const s = WSEED, e = fbm(x / 70, y / 70, s) * .58 + fbm(x / 460, y / 460, s + 3) * .8 - .2, m = fbm(x / 55 + 100, y / 55 + 100, s + 7);
+  const s = WSEED, e = landE(x, y), m = fbm(x / 55 + 100, y / 55 + 100, s + 7);
   const t = clamp(fbm(x / 340, y / 340, s + 13) * 1.5 - .25 + (fbm(x / 80, y / 80, s + 17) - .5) * .35, 0, 1);
-  if (e < .3) return 0; if (e < .335) return 1; if (e > .74) return e > .85 ? 17 : 7;   // 17 = 고원 절벽
+  if (e < .3) return 0; if (e < .335) return 1; if (e > .74) return e > .85 && !COZY ? 17 : 7;   // 17 = 고원 절벽
   const nearS = SPAWN0 && Math.hypot(x - SPAWN0.x, y - SPAWN0.y) < 75;   // 시작 마을 둘레는 눈밭·사막이 바로 붙지 않게(2026-11-29: 마을 남쪽이 하얗게 보이던 문제)
   if (t < .27 && !nearS) return 5; if (t > .68 && m < .5 && !nearS) return 4; if (m > .66 && e < .52) return 6; if (m > .5) return 3; return 2;
 }
@@ -56,7 +58,7 @@ function cellBase(x, y, b) {
     case 4: return r < .03 * cl ? 5 : r < .04 ? 2 : r < .046 ? 1 : 0;
     case 5: { const t = .14 * cl * sp; return r < t ? 1 : r < t + .015 ? 2 : r < t + .025 ? 3 : 0; }
     case 6: { const t = .16 * cl * sp; return r < t ? 1 : r < t + .05 ? 3 : r < t + .06 ? 2 : 0; }
-    case 7: return r < .07 ? 2 : r < .095 ? 4 : r < .105 ? 1 : 0;
+    case 7: return COZY ? (r < .034 ? 2 : r < .05 ? 4 : r < .064 ? 1 : 0) : r < .07 ? 2 : r < .095 ? 4 : r < .105 ? 1 : 0;
     case 1: return r < .004 ? 2 : r < .02 ? 3 : 0;
   }
   return 0;
@@ -155,9 +157,14 @@ const interAt = (x, y) => { const R = regAt(x, y); return R.inter.get((y - Math.
 function genWorld() {
   if (S.wver !== 2) { S.wver = 2; S.wedits = {}; S.crops = {}; S.wpos = null; S.wspawn = null; S.disc = ""; S.disc2 = ""; S.wp = {}; S.wcl = {}; S.wopen = {}; S.wreg = {}; }
   S.wedits = S.wedits || {};
-  let sx = WC0, sy = WC0;
+  let sx = WC0, sy = WC0; PEAKS.length = 0;
   for (let r = 0, found = false; r < 3000 && !found; r += 6) for (let a = 0; a < 16 && !found; a++) { const px = Math.round(WC0 + Math.cos(a * .3927) * r), py = Math.round(WC0 + Math.sin(a * .3927) * r); if ([2, 3].includes(bioBase(px, py)) && [2, 3].includes(bioBase(px, py + 25)) && [2, 3].includes(bioBase(px - 40, py + 20)) && [2, 3].includes(bioBase(px + 40, py)) && okAreaB(px, py, 14) && okAreaB(px, py - 12, 8) && okAreaB(px, py + 25, 14)) { sx = px; sy = py; found = true; } }
   SPAWN0 = { x: sx, y: sy };
+  if (COZY) {   // 북동쪽 바람산, 서쪽 달호수, 남동쪽 언덕. 이미 뭔가 지어 둔 자리에는 만들지 않아요(처음 한 번 정해서 S.land에 저장)
+    const L = [{ x: sx + 62, y: sy - 50, r: 45, e: 1.13 }, { x: sx + 38, y: sy - 34, r: 20, e: .8 }, { x: sx - 64, y: sy + 2, r: 35, e: .1 }, { x: sx - 58, y: sy + 30, r: 20, e: .2 }, { x: sx + 56, y: sy + 44, r: 26, e: .9 }];
+    S.land ??= L.map(p => Object.entries(S.wedits || {}).some(([k, c]) => c >= CELL.WALL && c !== CELL.CLIFF && Math.hypot(k % WN - p.x, Math.floor(k / WN) - p.y) < p.r + 3) ? 0 : 1);
+    PEAKS.push(...L.filter((p, i) => S.land[i] !== 0));
+  }
   const W = { N: WN, pois: [], towns: [], guard: [], byId: new Map(), plans: new Map(), regs: new Map(), spec: [], spawn: { x: sx, y: sy }, ed: NET.on ? NET.ed : S.wedits, chunks: new Map(), disc: new Set(), regrow: [], first: true };
   const spec = W.spec, add = p => { W.pois.push(p); W.byId.set(p.id, p); return p; }, struct = (x, y, w, h, poi, code = CELL.STRUCT) => spec.push({ k: "struct", x, y, w, h, poi, code });
   const VOX = sx - 15, VOY = sy + 15, HOX = VOX - 15, HOY = VOY + 1; W.vreg = { x: VOX, y: VOY }; W.hreg = { x: HOX, y: HOY };
@@ -180,7 +187,8 @@ function genWorld() {
     const d = add({ id: "demon", type: "demon", name: "마왕성", x: dx - 4, y: dy - 6, w: 9, h: 4, tier: 4 }); struct(d.x, d.y, 9, 4, d); W.guard.push(d); W.demon = d; d.dist = Math.hypot(d.x - sx, d.y - sy);
     const wp = add({ id: "demonwp", type: "shrine", name: "마왕성 입구 이동석", x: dx, y: dy + 5, w: 1, h: 1, tier: 4, wp: true, keepName: true }); struct(wp.x, wp.y, 1, 1, wp, CELL.PILLAR);
     for (let k = 0; k < 14; k++) { const y = sy - 12 - k * 12; spec.push({ k: "disc", x: sx + Math.round(k * 30 / 14), y, r: 3, b: null }); } }   // 마왕성으로 가는 길목은 막히지 않게
-  W.fixed = W.pois.slice();
+  isleSites(W, add, struct, spec);
+  W.fixed = W.pois.slice(); landInit(W);
   for (const k of (S.disc2 || "").split(",")) if (k) W.disc.add(+k);
   for (const k in S.wreg) W.regrow.push({ k: +k, t: S.wreg[k] });
   return W;

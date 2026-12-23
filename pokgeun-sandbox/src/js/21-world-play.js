@@ -61,8 +61,8 @@ function enterWorld(pos, msg) {
   const W = getWorld(); cancelFish(); scene = "dun"; dun = newWorldDun(); W.first = true; camInit = false; sfx("portal");
   if (!S.wspawn) S.wspawn = { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
   const P = player, p = pos || S.wpos || { x: (W.spawn.x + .5) * T, y: (W.spawn.y + 4.5) * T };
-  P.x = p.x; P.y = p.y; P.dx = 0; P.dy = 1; P.mounted = false; P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0; P.hp = Math.max(P.hp, 1);
-  if (wsolid(Math.floor(P.x / T), Math.floor((P.y + 8) / T))) { for (let r = 1; r < 8; r++) { let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = Math.floor(P.x / T + Math.cos(a * .785) * r), y = Math.floor((P.y + 8) / T + Math.sin(a * .785) * r); if (!wsolid(x, y)) { P.x = (x + .5) * T; P.y = (y + .5) * T - 8; ok = true; } } if (ok) break; } }
+  landReset(); P.x = p.x; P.y = p.y; P.dx = 0; P.dy = 1; P.mounted = false; P.atkCd = P.qCd = P.eCd = P.fCd = P.rCd = P.dash = P.inv = 0; P.hp = Math.max(P.hp, 1);
+  if (wsolid(Math.floor(P.x / T), Math.floor((P.y + 8) / T))) { for (let r = 1; r < 48; r++) { let ok = false; for (let a = 0; a < 16 && !ok; a++) { const x = Math.floor(P.x / T + Math.cos(a * .3927) * r), y = Math.floor((P.y + 8) / T + Math.sin(a * .3927) * r); if (!wsolid(x, y)) { P.x = (x + .5) * T; P.y = (y + .5) * T - 8; ok = true; } } if (ok) break; } }
   W.towns.forEach((t, i) => { if (!t.capital && !t.castleTown) townVil(t, i); });   // 시작 마을은 마을 주민이, 포근성은 경비병이 있어요
   { const c = W.towns[0], mkv = (nm, model, ox, oy, lines, e) => { const x = (c.x + ox + .5) * T, y = (c.y + oy + .5) * T - 8; dun.vil.push({ name: nm, e, model, fixed: true, lines, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 0, talk: 0, line: 0 }); };
     mkv(FEAT.story ? "국왕 폰드" : "촌장 폰드", "king", 0, -7, FEAT.story ? [] : ["허허, 포근 마을에 온 걸 환영하오.", "주민들이 집을 짓고 밭을 가꾸는 모습이 보기 좋구려.", "북쪽 길을 따라가면 포근성이 있다오. 멀리 나가면 귀한 재료가 많다 하오."], "👑");
@@ -81,7 +81,7 @@ function spawnNear() {
   const tier = wTier(x, y), night = darkness() > .25, tb = BIOSPAWN[b] || BIOSPAWN[2], list = night ? tb.n : tb.d, [kind, idx] = list[ri(list.length)], px = (x + .5) * T, py = (y + .5) * T - 8;
   // 마을 근처(40칸 안)에서는 낮에도 약한 새 몬스터(슬라임·말벌·버섯돌이)가 자주 나와요 — 시작하자마자 전투를 맛볼 수 있게
   const v = WORLD.vreg, nearV = v && Math.hypot(x - (v.x + W / 2), y - (v.y + H / 2)) < 40;
-  const m = nearV && Math.random() < .7 ? mkMonT(ri(3), 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
+  const m = nearV && Math.random() < .7 ? mkMonT(ri(3), 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); if (fireAt(px, py, FIRE_R * 1.4)) return; m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
 }
 function spawnGuards(p) {
   if (p.type === "maze") { const tier = p.tier, x0 = p.x - 16, y0 = p.y - 16, n = 7 + tier * 2; let k = 0;
@@ -172,7 +172,7 @@ function winteract(tx, ty) {
   if (c === CELL.BED) { sleepAt({ x: (tx + .5) * T, y: (ty + 1.5) * T }, "내 침대"); return true; }
   if (c === CELL.FARM) { farmAct(tx, ty); return true; }
   if (c === CELL.BENCH) { sfx("ui"); togglePanel("craft"); return true; }
-  if (c === CELL.FIRE) { say("🔥 모닥불 — 가까이 있으면 체력이 천천히 회복돼요.", 2200); return true; }
+  if (c === CELL.FIRE) { say("🔥 모닥불 — 가까이 있으면 체력이 천천히 회복되고, 몬스터도 다가오지 못해요.", 2600); return true; }
   return false;
 }
 function openChest(p) {

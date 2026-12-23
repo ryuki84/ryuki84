@@ -60,7 +60,7 @@ const PV = { g: null, ms: [] };
   if (!PV.g) { PV.g = new THREE.Group(); PV.mat = [new THREE.MeshBasicMaterial({ color: 0x8cff8c, transparent: true, opacity: .45, depthWrite: false }), new THREE.MeshBasicMaterial({ color: 0xff6a6a, transparent: true, opacity: .55, depthWrite: false })]; PV.geo = new THREE.PlaneGeometry(.92, .92); S3.add(PV.g); }
   const cs = presetCells(sel); PV.g.visible = true;
   while (PV.ms.length < cs.length) { const m = new THREE.Mesh(PV.geo, PV.mat[0]); m.rotation.x = -HALF; PV.g.add(m); PV.ms.push(m); }
-  PV.ms.forEach((m, i) => { const q = cs[i]; m.visible = !!q; if (!q) return; m.position.set(q.x + .5, q.c === CELL.FLOOR ? .05 : .08, q.y + .5); m.material = PV.mat[cellFree(q.x, q.y) ? 0 : 1]; m.scale.setScalar(q.c === CELL.FLOOR ? .9 : 1); });
+  PV.ms.forEach((m, i) => { const q = cs[i]; m.visible = !!q; if (!q) return; m.position.set(q.x + .5, (q.c === CELL.FLOOR ? .05 : .08) + wy(q.x + .5, q.y + .5), q.y + .5); m.material = PV.mat[cellFree(q.x, q.y) ? 0 : 1]; m.scale.setScalar(q.c === CELL.FLOOR ? .9 : 1); });
   PV.g.children.forEach(m => m.material.opacity = (m.material === PV.mat[0] ? .4 : .5) + .15 * Math.sin(vtime * 5));
 }; }
 /* 건설 창: 완성형 건물 · 블록 조각 · 가구 놓기 */
