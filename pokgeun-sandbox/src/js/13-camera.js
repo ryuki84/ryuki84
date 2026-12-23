@@ -1,8 +1,8 @@
 /* ----- 3인칭 카메라 ----- */
 let lookYaw = .3, lookManT = -99, camYaw = 0, camManT = -99, TPV_ON = true, camZoom = 1; try { camZoom = clamp(+localStorage.getItem("pokgeun-zoom") || 1, .55, 1.7); } catch (e) {} try { TPV_ON = localStorage.getItem("pokgeun-tpv") !== "0"; } catch (e) {}
 const TPV = () => TPV_ON && started && !lookMode() && (scene === "out" || (scene === "home" && WORLD && WORLD.vreg) || (scene === "dun" && dun && (dun.kind === "world" || dun.kind === "wild") && !dun.arena));
-const lookSig = () => { const L = cbOf(S.cb), q = S.eq; return [KAY.ready, JSON.stringify(L), q.armor ? q.armor.id : 0, q.ring ? q.ring.id : 0, q.weapon ? q.weapon.e : 0, q.armor ? q.armor.e + q.armor.rar : 0].join(","); };
-const mkPlayer = o => { const armed = o === PK.d; const e = KAY.ready ? mkChibi(S.cb, S.eq, armed) : mkHeroFromLook(S.look, 0, S.eq); e.sig = lookSig() + (armed ? "A" : ""); return e; };
+const lookSig = () => { const L = cbOf(S.cb), q = S.eq; return [KAY.ready, S.job, JSON.stringify(L), q.armor ? q.armor.id : 0, q.ring ? q.ring.id : 0, q.weapon ? q.weapon.e : 0, q.armor ? q.armor.e + q.armor.rar : 0].join(","); };
+const mkPlayer = o => { const armed = o === PK.d; const J = JOBS[S.job], eq = J && J.shot && S.eq.weapon && !TITLE.on ? { ...S.eq, weapon: { ...S.eq.weapon, e: J.wpn.e } } : S.eq;   /* 마법사·사냥꾼은 어떤 무기를 껴도 지팡이·석궁을 들어요 */ const e = KAY.ready ? mkChibi(S.cb, eq, armed) : mkHeroFromLook(S.look, 0, S.eq); e.sig = lookSig() + (armed ? "A" : ""); return e; };
 let curPE = null;
 function refreshLook(e) {
   curPE = e; const armed = e.key0 === PK.d, sig = lookSig() + (armed ? "A" : "");

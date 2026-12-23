@@ -71,7 +71,7 @@ function mkHeroFromLook(look, col, eq) {
 }
 /* ----- 3D 캐릭터 에셋: KayKit Adventurers (Kay Lousberg, CC0) — 뼈대 애니메이션 ----- */
 const KCLS = [["knight", "기사"], ["barbarian", "바바리안"], ["mage", "마법사"], ["rogue", "도적"], ["rogue_hooded", "후드 도적"]];
-const KW = { "🗡️": "sword_1handed", "🪓": "axe_1handed" }, KSH = ["shield_round", "shield_square", "shield_badge", "shield_spikes", "shield_badge_color"];
+const KW = { "🗡️": "sword_1handed", "🪓": "axe_1handed", "🪄": "staff", "🏹": "crossbow_1handed" }, KSH = ["shield_round", "shield_square", "shield_badge", "shield_spikes", "shield_badge_color"];
 const KEXT = "glb";            // 아티팩트 사본은 json(glTF) 로 바뀜
 const KAY = { ready: false, failed: false, started: false, src: {}, clips: {}, wpn: {}, sc: 1 };
 const KOUT = new THREE.MeshBasicMaterial({ color: SOFT ? 0x4a3040 : RSTYLE === "cel" ? 0x3e2a44 : INK, side: THREE.BackSide });
@@ -80,7 +80,7 @@ KOUT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#inclu
 KOUT.customProgramCacheKey = () => "kout";
 function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
-  const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "staff", "wand", "dagger", "crossbow_1handed"];
+  const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "wand", "dagger"];
   const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = CM ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
   Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`))]).then(r => {
     kitBuild();   // 자체 제작 부위(코드로 만들어요, 12-chibi-kit.js)

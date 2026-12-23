@@ -22,7 +22,8 @@ function serve() {
     }).listen(0, () => { port = srv.address().port; srv.unref(); res(); });
   });
 }
-async function routes(p) {
+async function routes(p, title) {
+  if (!title) await p.addInitScript(() => { window.__AUTO = 1; });   // 시작 화면 없이 바로(시작 화면 시험은 open({ title: true }))
   await p.route('**/npm/three@0.187.0/**', r => r.fulfill({ path: path.join(THREE_DIR, r.request().url().split('/npm/three@0.187.0/')[1].split('?')[0]), contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route('**/npm/@pixiv/three-vrm@3.5.5/**', r => r.fulfill({ path: path.join(ROOT, 'node_modules', '@pixiv', 'three-vrm', r.request().url().split('/npm/@pixiv/three-vrm@3.5.5/')[1].split('?')[0]), contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
@@ -36,10 +37,10 @@ function watchErrors(p) {
 async function open(opts = {}) {
   await serve();
   const b = await chromium.launch({ args: BROWSER_ARGS });
-  const { qs, ...ctx } = opts;
+  const { qs, title, ...ctx } = opts;
   const p = await b.newPage(Object.assign({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 }, ctx));
   p.setDefaultTimeout(120000);   // 소프트웨어 렌더링은 느려서 기본 30초로는 부족해요
-  const errs = watchErrors(p); await routes(p);
+  const errs = watchErrors(p); await routes(p, title);
   await p.goto(`http://localhost:${port}/index.html` + (qs || process.env.QS || ''));
   await p.waitForFunction(() => window.__game, null, { timeout: 60000 }).catch(() => {});
   return { b, p, errs, port };

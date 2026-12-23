@@ -22,7 +22,7 @@ function statTxt(st) {
   return Object.entries(st).filter(([, v]) => v).map(([k, v]) => `${L[k]} +${r1(v)}${["crit", "as", "ms", "ls"].includes(k) ? "%" : ""}`).join(" · ");
 }
 const activePet = () => S.pets[S.petA] || null;
-const skLv = k => S.sk[k] || 0;
+const skLv = k => (S.sk[k] || 0) + (S.job && JOBS[S.job] && JOBS[S.job].sk[k] || 0);   // 직업 덤 포함
 function setCounts() { const c = {}; for (const it of Object.values(S.eq)) if (it?.set) c[it.set] = (c[it.set] || 0) + 1; return c; }
 function pstatsBase() {
   const t = { dmg: 0, hp: 0, armor: 0, crit: 0, as: 0, ms: 0, ls: 0 }, cnt = setCounts();
@@ -77,7 +77,7 @@ function bodyChar() {
   const STAT = [["str", "💪 힘", "공격력 +2"], ["dex", "🏹 민첩", "치명타 +0.4% · 공속 +0.5%"], ["vit", "❤️ 체력", "체력 +8 · 방어 +1"]];
   return `<h2>📜 Lv.${S.lv} 캐릭터 <small>· ${rankName()}</small></h2><div>능력치 포인트 <b>${S.pts}</b> · 스킬 포인트 <b>${S.sp}</b> <small>(레벨업마다 +5 / +1)</small></div>
     <h3>능력치</h3>${STAT.map(([k, n, d]) => row(`${n} <b>${S.st[k]}</b> <small>${d} / pt</small>`, btn(`data-stat="${k}"`, S.pts > 0))).join("")}
-    <h3>스킬</h3>${Object.entries(SKILLS).map(([k, [e, n, d]]) => row(`${e} ${n} <b>Lv.${S.sk[k]}</b>/10<br><small>${d}</small>`, btn(`data-skill="${k}"`, S.sp > 0 && S.sk[k] < 10 && (k !== "fire" || S.lv >= 3)))).join("")}
+    <h3>스킬</h3>${Object.entries(SKILLS).map(([k, [e, n, d]]) => row(`${e} ${n} <b>Lv.${S.sk[k]}</b>/10${skLv(k) > S.sk[k] ? ` <small>직업 +${skLv(k) - S.sk[k]}</small>` : ""}<br><small>${d}</small>`, btn(`data-skill="${k}"`, S.sp > 0 && S.sk[k] < 10 && (k !== "fire" || S.lv >= 3)))).join("")}
     <h3>동료 (${S.pets.length}/4)</h3>${S.pets.map((p, i) => { const b = DINOS[p.idx]; return row(`${b.e} ${b.n} Lv.${p.lv} <small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? " · 탈것" : ""}</small>`, btn(`data-pet="${i}"`, true, S.petA === i ? "동행 중" : "동행")); }).join("") || "<div><small>야생 지대에서 공룡에게 V키로 먹이(🫐/🥩)를 주면 길들일 수 있어요.</small></div>"}`;
 }
 function bodyCraft() {

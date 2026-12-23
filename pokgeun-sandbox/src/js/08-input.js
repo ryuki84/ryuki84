@@ -54,7 +54,7 @@ $("tinv").onclick = () => started && togglePanel("bag");
 let resetArmed = false;
 $("reset").onclick = () => {
   if (!resetArmed) { resetArmed = true; $("reset").textContent = "정말 지울까요? 한 번 더 누르세요"; setTimeout(() => { resetArmed = false; $("reset").textContent = "새로 시작"; }, 4000); return; }
-  save(); backupNow(true); resetting = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload();
+  startOver();
 };
 addEventListener("visibilitychange", () => { if (document.hidden) save(); });
 addEventListener("pagehide", save);

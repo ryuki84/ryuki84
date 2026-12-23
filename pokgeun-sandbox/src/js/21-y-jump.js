@@ -1,6 +1,6 @@
 /* ===== 점프 · 활공 ("떠돌이 섬"과 합치기, 2026-12-23) =====
    player.air = 발밑 땅에서 떠 있는 높이(칸), player.vz = 위아래 속도, player.ay = 절대 높이.
-   판정은 여전히 칸 단위 평면이고, 떠 있는 동안에는 낮은 것(물·바위·모닥불…)을 넘어갈 수 있어요.
+   이동 판정은 32-move.js(좌표 방식)이고, 떠 있는 동안에는 낮은 것(물·바위·모닥불…)을 넘어갈 수 있어요.
    활공 날개(S.wing)는 잊혀진 유적의 수정 퍼즐 보상이에요. 공중에서 점프를 계속 누르면 펼쳐져요. */
 const JUMP_V = 8.5, GRAV = 24, GLIDE_G = 6, GLIDE_FALL = 1.6;
 const JKEYS = ["ShiftLeft", "ShiftRight", "KeyU"], jumpHeld = () => JKEYS.some(k => keys.has(k));
@@ -17,16 +17,11 @@ const cellTop = (x, y) => {   // 떠 있을 때 넘어갈 수 있는 높이
   if (inVreg(x, y)) { const vx = x - WORLD.vreg.x, vy = y - WORLD.vreg.y; if (treeAt(vx, vy)) return 2.4; }
   const c = wc(x, y); return c === CELL.ROCK || c === CELL.ORE || c === CELL.CHEST || c === CELL.BED ? .8 : c === CELL.FIRE ? .4 : c === CELL.FENCE || c === CELL.LOW ? .7 : c === CELL.HEDGE ? .62 : c === CELL.CACT ? 1.3 : c === CELL.TREE || c === CELL.PILLAR ? 2.4 : c === CELL.WALL || c === CELL.SWALL ? 1.5 : c === CELL.STRUCT ? 4.4 : 1.1;
 };
-function pBlocked(cx, cy, hw, hh) {   // 플레이어 전용: 떠 있으면 낮은 칸은 지나가요
-  if (!inAir() || scene !== "dun") return blocked(cx, cy, hw, hh);
-  for (const [ox, oy] of [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]]) { const x = Math.floor((cx + ox) / T), y = Math.floor((cy + oy) / T); if (solidTile(x, y) && player.air < cellTop(x, y)) return true; }
-  return false;
-}
 function touchDown(v) {
   const P = player, x = Math.floor(P.x / T), y = Math.floor((P.y + 8) / T), hard = v < -11;
   landReset();
-  if (dun.kind === "world" && wsolid(x, y)) {
-    if (wb(x, y) === 0 || (inVreg(x, y) && terrain[y - WORLD.vreg.y][x - WORLD.vreg.x] === "w")) {   // 물에 빠지면 마지막으로 서 있던 땅으로
+  const wet = mvWet(P.x / T, (P.y + 8) / T); if (dun.kind === "world" && (wet || mvInside(P.x / T, (P.y + 8) / T))) {
+    if (wet) {   // 물에 빠지면 마지막으로 서 있던 땅으로
       burst(P.x, P.y + 8, 16, ["#ffffff", "#bfe8f2", "#7cc4e0"], 90, .6); sfx("drop"); if (P.safe) { P.x = P.safe.x; P.y = P.safe.y; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, .8); camT.x = P.x / T; say("풍덩! 물가로 다시 나왔어요 💦", 1600); return;
     }
     out: for (let r = 1; r < 7; r++) for (let a = 0; a < 12; a++) { const nx = Math.floor(P.x / T + Math.cos(a * .524) * r), ny = Math.floor((P.y + 8) / T + Math.sin(a * .524) * r); if (!wsolid(nx, ny)) { P.x = (nx + .5) * T; P.y = (ny + .5) * T - 8; break out; } }   // 나무·지붕 위에 내리면 옆으로 미끄러져요
@@ -36,7 +31,7 @@ function touchDown(v) {
 function jumpTick(dt) {
   const P = player; if (scene !== "dun" || !dun) { if (inAir()) landReset(); return; }
   P.jbuf = Math.max(0, (P.jbuf || 0) - dt); const g = wy(P.x / T, (P.y + 8) / T);
-  if (!inAir()) { const x = Math.floor(P.x / T), y = Math.floor((P.y + 8) / T); if (dun.kind !== "world" || !wsolid(x, y)) { P.safe ??= {}; P.safe.x = P.x; P.safe.y = P.y; } return; }
+  if (!inAir()) { if (dun.kind !== "world" || !mvWet(P.x / T, (P.y + 8) / T)) { P.safe ??= {}; P.safe.x = P.x; P.safe.y = P.y; } return; }
   const gl = !!S.wing && P.vz < 0 && jumpHeld() && !P.mounted && P.dash <= 0; if (gl && !P.glide) sfx("whirl"); P.glide = gl;
   P.vz -= (gl ? GLIDE_G : GRAV) * dt; if (gl) P.vz = Math.max(P.vz, -GLIDE_FALL); P.ay += P.vz * dt; const a = P.ay - g;
   if (a <= 0 && P.vz <= 0) { const v = P.vz, b = P.jbuf; touchDown(v); if (b > 0 && !inAir()) jump(); } else P.air = Math.max(.001, a);

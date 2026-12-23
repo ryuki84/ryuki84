@@ -37,7 +37,7 @@ function openSaveBox(msg = "") {   // 저장 관리: 내보내기·가져오기�
 }
 $("keys").addEventListener("click", e => {
   const b = e.target.closest("[data-sv]"); if (!b) return; e.stopPropagation(); const a = b.dataset.sv;
-  if (a === "reset") { if (b.dataset.arm) { save(); backupNow(true); resetting = true; try { localStorage.removeItem(SAVE_KEY); } catch (_) {} return location.reload(); } b.dataset.arm = 1; b.textContent = "정말 지울까요? 한 번 더 누르세요 (백업은 남아요)"; return; }
+  if (a === "reset") { if (b.dataset.arm) return startOver(); b.dataset.arm = 1; b.textContent = "정말 지울까요? 한 번 더 누르세요 (백업은 남아요)"; return; }
   if (a === "copy") { const t = exportSave(); $("svtext").value = t; try { navigator.clipboard.writeText(t).then(() => say("📋 저장 데이터를 복사했어요.", 1800), () => say("아래 칸의 내용을 직접 복사해 주세요.", 2500)); } catch (_) { say("아래 칸의 내용을 직접 복사해 주세요.", 2500); } }
   else if (a === "dl") { const t = exportSave(), u = URL.createObjectURL(new Blob([t], { type: "application/json" })), l = document.createElement("a"); l.href = u; l.download = `pokgeun-save-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); $("svtext").value = t; }
   else if (a === "imp") { const f = $("svfile").files && $("svfile").files[0]; const go = t => { const m = importSave(t); if (m) openSaveBox("⚠️ " + m); else say("📂 저장을 가져왔어요. 다시 불러오는 중…", 2000); }; if (f) f.text().then(go); else go($("svtext").value); }

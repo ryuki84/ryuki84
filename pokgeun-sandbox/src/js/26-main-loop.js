@@ -1,8 +1,10 @@
 /* ---------- 메인 루프 ---------- */
 let last = performance.now(), hudT = 0, rpgT = 0, hintT = 0;
+let dtAvg = 1 / 60, dtOwe = 0;   // 화면 간격이 들쭉날쭉해도 걸음 폭이 고르게(밀린 시간은 조금씩 갚아요)
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, .05); last = now;
-  update(dt); netTick(dt); stepParts(dt); draw();
+  const raw = clamp((now - last) / 1000, 0, .1); last = now; dtAvg += (raw - dtAvg) * (Math.abs(raw - dtAvg) > .012 ? .5 : .12); dtOwe += raw - dtAvg; const pay = dtOwe * .1; dtOwe = clamp(dtOwe - pay, -.05, .05); const dt = clamp(dtAvg + pay, 0, .1);
+  if (dt > .034) { const n = Math.ceil(dt / .034); for (let i = 0; i < n; i++) update(dt / n); } else update(dt);   // 느린 기기에서도 느려지지 않고 나눠 움직여요
+  netTick(dt); stepParts(dt); draw();
   if ((hudT += dt) > .5) { hudT = 0; $("clock").textContent = clockText(); }
   if ((hintT += dt) > .15) { hintT = 0; updHint(); renderBar(); }
   if (scene === "dun" && (rpgT += dt) > .1) { rpgT = 0; renderRpg(); }

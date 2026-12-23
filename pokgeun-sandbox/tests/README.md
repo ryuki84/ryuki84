@@ -40,6 +40,9 @@ npm test -- save_system bag    # 이름으로 골라 실행
 | seamless_regions(_real) | 마을↔월드↔집 걸어서 이동 (툰 / 실사) |
 | ui_dock | 메뉴 독, 닫기 버튼, 스킬 바 클릭 |
 | drag_drop | 장비 착용·거부·해제, 상점 판매, 가구 배치 |
+| title_job | 시작 화면·직업 고르기·이어하기·새로 시작 |
+| title_old | 예전 저장에 직업만 정하기(모습·장비 유지) |
+| move_coord | 좌표 방식 이동(나무·물가·분수를 따라 미끄러지기) |
 | isle_walk | 광장에서 모든 장소까지 걸어서·주민 자리·그림 지도 |
 | isle_move | 예전 저장을 새 섬으로 옮기기(재료·가구 환급, 원본 보관) |
 | dino_models | 공룡 모델 배치 |

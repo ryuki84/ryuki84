@@ -104,3 +104,10 @@ const VILLAGERS = [   // 직업 주민(치비 캐릭터 셋, src/js/12-chibi.js)
   { name: "꿀비", job: "요리사", e: "🍳", square: [-10, 9], cb: { head: 5, body: 4, legs: 2, hat: 0, cape: 0, hr: 4, sk: 0 }, lines: ["열매는 그냥 먹어도 맛있지만, 요리하면 더 든든해요.", "모닥불 옆에 있으면 몸이 따뜻해져요.", "오늘 저녁은 버섯 수프 어때요?"] },
   { name: "솔", job: "탐험가", e: "🧭", square: [-7, -14], cb: { head: 4, body: 0, legs: 1, hat: 4, cape: 2, cc: 5, hr: 3, sk: 1, prop: "crossbow_1handed" }, lines: ["이동석을 찾아 두면 다음엔 순식간에 갈 수 있어요.", "다리를 건너 숲길을 쭉 따라가면 오래된 유적이 나와요.", "지도(N)에 가 본 곳이 기록돼요."] },
 ];
+/* 직업(2026-12-23): cb 옷차림, wpn 첫 무기, hp·armorUp·crit·ms 능력치, sk 덤으로 붙는 스킬 레벨, shot 원거리 기본 공격, gather 채집 덤 */
+const JOBS = {
+  knight: { n: "기사", e: "🛡️", d: "방패를 들고 앞장서는 든든한 수호자예요. 처음 하는 분께 좋아요.", perk: ["최대 체력 +20%", "방어 +6", "🌀 회전베기 +1"], hello: "마을을 지켜 주세요.", hp: 1.2, armorUp: 6, sk: { whirl: 1 }, cb: { head: 3, body: 3, legs: 0, hat: 1, cape: 1, cc: 1, hr: 0, sk: 0 }, wpn: { e: "🗡️", n: "수습 기사의 검", st: { dmg: 3 } }, armor: { e: "🛡️", n: "나무 방패", st: { armor: 2 } } },
+  mage: { n: "마법사", e: "🪄", d: "멀리서 마법 구슬을 쏘아요. 몸은 약하지만 화염구를 처음부터 쓸 수 있어요.", perk: ["멀리서 마법 공격", "🔥 화염구 +1", "최대 체력 -10%"], hello: "지팡이 끝에 빛이 모여요.", hp: .9, sk: { fire: 1 }, cb: { head: 2, body: 2, legs: 2, hat: 2, cape: 0, hr: 4, sk: 0 }, wpn: { e: "🪄", n: "견습 지팡이", st: { dmg: 3 } }, shot: { kind: "orb", clip: "Spellcast_Shoot", v: 330, m: .95, col: 0x8fa8ff, sz: .85 } },
+  ranger: { n: "사냥꾼", e: "🏹", d: "석궁을 쏘며 재빠르게 움직여요. 동물과 금방 친해져요.", perk: ["멀리서 화살 공격", "이동 속도 +8%", "치명타 +6%", "🐾 조련술 +1"], hello: "바람을 읽어 봐요.", ms: 1.08, crit: 6, sk: { tamer: 1 }, cb: { head: 4, body: 0, legs: 3, hat: 4, cape: 2, hr: 3, sk: 1 }, wpn: { e: "🏹", n: "숲지기 석궁", st: { dmg: 3 } }, shot: { kind: "arrow", clip: "1H_Ranged_Shoot", v: 520, m: .85 } },
+  pioneer: { n: "개척자", e: "🪓", d: "도끼 하나로 숲을 일구는 살림꾼이에요. 짓고 만드는 걸 좋아한다면 추천해요.", perk: ["채집할 때 재료 +1", "돌도끼·돌곡괭이로 시작", "최대 체력 +10%"], hello: "무엇부터 지어 볼까요?", hp: 1.1, gather: 1, tools: 1, sk: {}, cb: { head: 0, body: 1, legs: 1, hat: 3, cape: 0, hr: 0, sk: 1 }, wpn: { e: "🪓", n: "개척자 도끼", st: { dmg: 3 } } },
+};

@@ -116,11 +116,12 @@ function finish(D, dim) {
   if (tp) {
     const P = player; if (P.mv && P.rawF && vtime - camManT > 1.2) { let d = Math.atan2(-P.dx, -P.dy) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 2.2) camYaw += clamp(d, -DT * 1.6, DT * 1.6); }
     const tx = P.x / T, tz = (P.y + 8) / T;   // 카메라가 캐릭터를 살짝 늦게 따라가서 걸림·모서리 비켜가기가 덜 튀어요
-    if (!CAMF.on || Math.hypot(CAMF.x - tx, CAMF.z - tz) > 4) { CAMF.x = tx; CAMF.z = tz; CAMF.on = true; } else { const k = Math.min(1, DT * 12); CAMF.x += (tx - CAMF.x) * k; CAMF.z += (tz - CAMF.z) * k; }
+    if (!CAMF.on || Math.hypot(CAMF.x - tx, CAMF.z - tz) > 4) { CAMF.x = tx; CAMF.z = tz; CAMF.on = true; } else { const k = 1 - Math.exp(-DT * 11); CAMF.x += (tx - CAMF.x) * k; CAMF.z += (tz - CAMF.z) * k; }
     const px = CAMF.x, pz = CAMF.z, R = 9.6 * camZoom, pt = .36 + (camZoom - 1) * .12, sy = Math.sin(camYaw), cy = Math.cos(camYaw);
     cam.position.set(px + sy * R * Math.cos(pt) + sh, 1.4 + R * Math.sin(pt) + sv, pz + cy * R * Math.cos(pt)); cam.position.y += Y; camClear(); cam.lookAt(px - sy * 3, 1.15 + Y, pz - cy * 3);
   } else { D *= camZoom * 1.12; cam.position.set(camT.x + sh, D * (REAL ? .58 : .82) + sv, camT.z + D * (REAL ? .86 : .574)); cam.position.y += Y; cam.lookAt(camT.x + sh, Y, camT.z); }
   if (lookMode() && curPE) { const hp = curPE.g.position; if (innerWidth >= 700) { const ox = .95; cam.position.set(hp.x + ox, hp.y + 1.5, hp.z + 6.2); cam.lookAt(hp.x + ox, hp.y + .95, hp.z); } else { const fv = 2 * Math.atan(Math.tan(15 * Math.PI / 180) * 1.5 / Math.max(.4, cam.aspect)) * 180 / Math.PI; if (Math.abs(cam.fov - fv) > .01) { cam.fov = fv; cam.updateProjectionMatrix(); } cam.position.set(hp.x, hp.y + 1.0, hp.z + 4.3); cam.lookAt(hp.x, hp.y - .5, hp.z); } if (vtime - lookManT > 2.5) lookYaw += DT * .5; curPE.g.rotation.y = lookYaw; }
+  titleCam(Y);
   PPOS.value.set(GKIND === "village" || GKIND === "wild" ? player.x / T : 1e4, Y, (player.y + 8) / T); if (TPV()) CPOS.value.copy(cam.position); else CPOS.value.set(PPOS.value.x, Y, PPOS.value.z + 1.8); PPOS.value.add(S3.position); CPOS.value.add(S3.position);
   if (G && G.physSky) skyTick(); else if (G && G.sky) { const out = GKIND === "village" || GKIND === "wild", nd = clamp(darkness() / .55, 0, 1); G.sky.visible = out; if (out) { G.sky.position.copy(cam.position); const u = G.sky.material.uniforms; u.top.value.setHex(0x5d9fe0).lerp(new THREE.Color(0x070b20), nd); u.hor.value.copy(S3.background); } }
   if (G && G.physSky) sun.position.set(camT.x + SUND.x * 30, Y + SUND.y * 30, camT.z + SUND.z * 30); else sun.position.set(camT.x - 9, 17 + Y, camT.z + 7); sun.target.position.set(camT.x, Y, camT.z); sun.target.updateMatrixWorld();

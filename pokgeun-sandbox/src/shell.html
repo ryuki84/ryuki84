@@ -12,6 +12,7 @@
 </style>
 </head>
 <body>
+<div id="title"><div class="card"><div id="tbody"><h1>포근 마을</h1><p class="sub">탐험 · 채집 · 제작 · 마을살이</p></div><div class="tl"><p id="tload">섬을 불러오는 중…</p><div class="track"><i id="tbar"></i></div></div></div></div>
 <div id="wrap">
   <div id="stage">
   <canvas id="c"></canvas>
@@ -65,7 +66,7 @@
 </div>
 
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js" } }</script>
-<script>setTimeout(() => { if (!window.__game) { const h = document.getElementById("help"); if (h) h.insertAdjacentHTML("afterbegin", '<p style="color:#c0392b;font-weight:700">⚠️ 3D 엔진(three.js)을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'); } }, 12000);</script>
+<script>setTimeout(() => { if (!window.__game) { const h = document.querySelector("#title .tl"); if (h) h.insertAdjacentHTML("afterbegin", '<p style="color:#ffd9d2;font-weight:700">⚠️ 3D 엔진(three.js)을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'); } }, 12000);</script>
 <script type="module">
 @@JS@@
 </script>

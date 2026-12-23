@@ -5,7 +5,9 @@ const SAVE = { from: "new", error: null, failT: -1e9, lastBak: 0, corrupt: false
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const parseSave = raw => { if (!raw) return null; try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
 let S = parseSave(lsGet(SAVE_KEY));
+const FRESH_KEY = SAVE_KEY + ".fresh";   // 일부러 새로 시작한 표시: 이때는 백업에서 되살리지 않아요(첫 저장 때 지워요)
 if (S) SAVE.from = "main";
+else if (lsGet(FRESH_KEY)) SAVE.fresh = true;
 else {
   if (lsGet(SAVE_KEY)) { SAVE.corrupt = true; try { localStorage.setItem(SAVE_KEY + ".corrupt", lsGet(SAVE_KEY)); } catch (e) {} }   // 깨진 원본은 따로 보관
   for (const k of BAK_KEYS) { const b = parseSave(lsGet(k)); if (b) { S = b; SAVE.from = k; break; } }
@@ -18,22 +20,25 @@ function migrateSave(o) {   // 저장 형식 변경 이력 (버전이 없던 저
   o.sv = SAVE_VER; return o;
 }
 migrateSave(S);
-let resetting = false;
+let resetting = false, saveHold = false;   // saveHold: 새로 시작해서 직업을 고르기 전에는 저장하지 않아요
 function capDisc() { const d = WORLD && WORLD.disc; if (d && d.size > 40000) { let n = d.size - 30000; for (const k of d) { if (n-- <= 0) break; d.delete(k); } } }   // 발견 지도는 최근 3만 칸까지
 function backupNow(force) {
   const now = Date.now(); if (!force && now - SAVE.lastBak < BAK_EVERY) return; const cur = lsGet(SAVE_KEY); if (!cur || !parseSave(cur)) return;
   try { for (let i = BAK_KEYS.length - 1; i > 0; i--) { const prev = lsGet(BAK_KEYS[i - 1]); if (prev) localStorage.setItem(BAK_KEYS[i], prev); } localStorage.setItem(BAK_KEYS[0], cur); SAVE.lastBak = now; } catch (e) {}
 }
 function save() {
-  if (resetting) return false;
+  if (resetting || saveHold) return false;
   let json; try { if (WORLD) { capDisc(); S.disc2 = [...WORLD.disc].join(","); } S.sv = SAVE_VER; S.savedAt = Date.now(); json = JSON.stringify(S); } catch (e) { SAVE.error = e; return false; }
   backupNow(false);
   for (let tryN = 0; tryN < 2; tryN++) {
-    try { localStorage.setItem(SAVE_KEY, json); SAVE.error = null; return true; }
+    try { localStorage.setItem(SAVE_KEY, json); if (SAVE.fresh) { SAVE.fresh = false; localStorage.removeItem(FRESH_KEY); } SAVE.error = null; return true; }
     catch (e) { SAVE.error = e; if (tryN === 0) for (const k of [BAK_KEYS[2], BAK_KEYS[1], SAVE_KEY + ".corrupt"]) { try { localStorage.removeItem(k); } catch (_) {} } }   // 공간이 모자라면 오래된 백업부터 비우고 한 번 더
   }
   const now = Date.now(); if (now - SAVE.failT > 60000) { SAVE.failT = now; if (typeof say === "function") say("⚠️ 저장에 실패했어요 (브라우저 저장 공간 부족 또는 차단). ⚙️ 설정 → 저장 관리에서 내보내기로 백업해 두세요.", 6000); }
   return false;
+}
+function startOver() {   // 처음부터: 지금 기록은 백업에 남기고 새 저장으로 다시 열기
+  save(); backupNow(true); resetting = true; try { localStorage.setItem(FRESH_KEY, "1"); localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload();
 }
 function exportSave() { save(); return lsGet(SAVE_KEY) || JSON.stringify(S); }
 function importSave(text) {
