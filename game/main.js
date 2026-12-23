@@ -359,7 +359,7 @@ const A = { chars: {}, props: {}, clips: {} };
     ...['Knight', 'Barbarian', 'Mage', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'anims'].map(n => ['chars', n]),
     ...['sword_1handed', 'axe_1handed', 'dagger', 'sword_2handed', 'staff', 'shield_round', 'skel_blade', 'skel_axe', 'skel_shield',
       'home_A', 'home_B', 'well', 'windmill', 'tavern', 'market', 'blacksmith', 'fence_wood', 'crate', 'barrel', 'chest', 'chest_gold',
-      'pillar', 'pillar_deco', 'rubble', 'torch', 'keg', 'banner'].map(n => ['props', n]),
+      'pillar', 'pillar_deco', 'rubble', 'torch', 'keg', 'banner', 'nature'].map(n => ['props', n]),
   ];
   let done = 0;
   // 배포 환경에 따라 모델을 하나의 JS 묶음(base64)으로 받을 수도 있음
@@ -471,53 +471,126 @@ const GEO = {
   rock2: new THREE.IcosahedronGeometry(1, 0),
   box: new THREE.BoxGeometry(1, 1, 1),
 };
-// 나무 종류별 형태 (본체 / 외곽선)
-const TREE_SHAPES = (() => {
-  const trunk = c => [new THREE.CylinderGeometry(0.18, 0.3, 2.0, 8), c, 0, 1.0, 0];
-  const blob = (c1, c2) => [trunk(0x8a5a36),
-    [S(1.15), c1, 0, 2.7, 0], [S(0.85), c2, 0.75, 2.35, 0.35], [S(0.9), c2, -0.7, 2.45, -0.25],
-    [S(0.8), c1, 0.15, 3.35, -0.1], [S(0.7), c2, -0.2, 2.3, 0.75]];
-  const pine = [trunk(0x7a4f30),
-    [new THREE.ConeGeometry(1.45, 1.8, 10), 0x2f8a58, 0, 2.1, 0], [new THREE.ConeGeometry(1.15, 1.6, 10), 0x379a62, 0, 2.95, 0],
-    [new THREE.ConeGeometry(0.8, 1.4, 10), 0x45ac6e, 0, 3.75, 0]];
-  const out = {};
-  for (const [k, parts] of Object.entries({ green: blob(0x74c24a, 0x5fb043), lime: blob(0xa6d44e, 0x8cc443), blossom: blob(0xf7b3cf, 0xf29cc0), autumn: blob(0xf2b04a, 0xe8933a), pine }))
-    out[k] = { geo: mergeParts(parts), out: mergeParts(parts, 0.06) };
-  return out;
-})();
-const TREE_MAT = addWind(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad }), 0.05, 1.6);
-const TREE_OUT_MAT = addWind(new THREE.MeshBasicMaterial({ color: 0x2a2233, side: THREE.BackSide }), 0.05, 1.6);
-const BUSH_SHAPE = mergeParts([[S(0.6, 12, 8), 0x4f9e3f, 0, 0.5, 0], [S(0.5, 12, 8), 0x5aad48, 0.45, 0.42, 0.1], [S(0.48, 12, 8), 0x5aad48, -0.4, 0.45, -0.1], [S(0.42, 12, 8), 0x67b852, 0.05, 0.85, 0.05]]);
-const BUSH_OUT = mergeParts([[S(0.6, 12, 8), 0, 0, 0.5, 0], [S(0.5, 12, 8), 0, 0.45, 0.42, 0.1], [S(0.48, 12, 8), 0, -0.4, 0.45, -0.1], [S(0.42, 12, 8), 0, 0.05, 0.85, 0.05]], 0.05);
 const BERRY_SHAPE = mergeParts(Array.from({ length: 9 }, (_, i) => {
   const a = i / 9 * Math.PI * 2;
   return [S(0.1, 8, 6), 0xff3355, Math.cos(a) * 0.62, 0.45 + Math.sin(i * 2.3) * 0.25, Math.sin(a) * 0.62];
 }));
 const VC_MAT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad });
 
-function buildTree(kind) {
-  const variant = kind === 'pine' ? 'pine' : srand() < 0.12 ? 'blossom' : srand() < 0.1 ? 'autumn' : srand() < 0.4 ? 'lime' : 'green';
-  const shape = TREE_SHAPES[variant];
-  const m = new THREE.Mesh(shape.geo, TREE_MAT);
-  m.castShadow = true; m.receiveShadow = true;
-  if (!COARSE) { const o = new THREE.Mesh(shape.out, TREE_OUT_MAT); o.userData.isOutline = true; m.add(o); }
+// ---------- 나무 · 바위 · 덤불 (Quaternius Stylized Nature, CC0) ----------
+// 같은 모델은 구역(40m)마다 InstancedMesh 하나로 그려서 화면 밖 구역은 통째로 건너뜀
+const NORMAL_NO_FLIP = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''); // 양면 잎 뒷면이 검게 보이지 않게
+// 잎/바위 색 보정 (원본 재질의 색조 + 게임 톤에 맞춤)
+const NAT_TINT = { PineTree_Leaves: [0.42, 0.6, 0.32], NormalTree_Leaves: [0.7, 0.86, 0.6], Bush_Leaves: [0.7, 0.86, 0.6],
+  BirchTree_Leaves: [0.85, 0.85, 0.55], Rocks: [2.1, 2.1, 2.15], NormalTree_Bark: [1.1, 1.0, 0.95] };
+function natureMat(src, leaves, opacity = 1) {
+  const t = NAT_TINT[src.name];
+  const m = new THREE.MeshToonMaterial({ map: src.map, gradientMap: toonGrad, color: t ? new THREE.Color().setRGB(t[0], t[1], t[2], THREE.SRGBColorSpace) : 0xffffff, alphaTest: leaves ? 0.45 : 0,
+    side: leaves ? THREE.DoubleSide : THREE.FrontSide, transparent: opacity < 1, opacity });
+  const amp = leaves ? 0.035 : 0.02;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uTime = U.uTime;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float hh = max(position.y - 1.2, 0.0);
+        #ifdef USE_INSTANCING
+          vec4 wp0 = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        #else
+          vec4 wp0 = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        #endif
+        float ph = uTime * 1.5 + wp0.x * 0.35 + wp0.z * 0.2;
+        transformed.x += sin(ph) * hh * ${amp.toFixed(3)};
+        transformed.z += cos(ph * 0.8 + 1.3) * hh * ${(amp * 0.7).toFixed(3)};
+        ${leaves ? 'transformed += objectNormal * sin(uTime * 3.2 + position.x * 2.1 + position.z * 1.7 + wp0.x) * 0.018 * hh;' : ''} }`);
+    if (leaves) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NORMAL_NO_FLIP);
+  };
+  m.customProgramCacheKey = () => 'nat' + leaves;
   return m;
+}
+const NAT = {};
+{
+  const root = A.props.nature.scene;
+  root.updateMatrixWorld(true);
+  for (const node of root.children) {
+    const parts = [];
+    node.traverse(o => {
+      if (!o.isMesh) return;
+      const leaves = /Leaves|Flowers/.test(o.material.name);
+      const geo = o.geometry.clone().applyMatrix4(new THREE.Matrix4().copy(node.matrixWorld).invert().multiply(o.matrixWorld));
+      parts.push({ geo, leaves, src: o.material, mat: natureMat(o.material, leaves) });
+    });
+    const bb = new THREE.Box3();
+    for (const p of parts) { p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); }
+    const size = bb.getSize(new THREE.Vector3());
+    NAT[node.name] = { parts, h: size.y, w: Math.max(size.x, size.z) };
+  }
+}
+const natItems = [];
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+function natPlace(key, obj, targetH, jitter = 1) {
+  const def = NAT[key], sc = targetH / def.h * jitter;
+  obj.scale.setScalar(sc);
+  const it = { key, obj, hidden: false, refs: [] };
+  natItems.push(it);
+  obj.userData.nat = it; obj.userData.h = def.h * sc; obj.userData.w = def.w * sc * 0.5;
+  return it;
+}
+function natSync(it) {
+  if (!it) return;
+  it.obj.updateMatrix();
+  const m = it.obj.visible && !it.hidden ? it.obj.matrix : ZERO_M;
+  for (const [im, i] of it.refs) { im.setMatrixAt(i, m); im.instanceMatrix.needsUpdate = true; }
+}
+function natBuild() {
+  const CH = 40, groups = new Map();
+  for (const it of natItems) {
+    const k = `${it.key}|${Math.floor((it.obj.position.x + WORLD / 2) / CH)}|${Math.floor((it.obj.position.z + WORLD / 2) / CH)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  for (const list of groups.values()) {
+    const def = NAT[list[0].key];
+    def.parts.forEach((p, pi) => {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, list.length);
+      im.castShadow = true; im.receiveShadow = true;
+      list.forEach((it, i) => { it.refs[pi] = [im, i]; });
+      scene.add(im);
+    });
+    list.forEach(natSync);
+    for (const [im] of list[0].refs) im.computeBoundingSphere();
+  }
+}
+// 카메라를 가리는 나무: 인스턴스를 숨기고 반투명 복제본으로 대신 그림
+function natFadeObj(it, opacity) {
+  const g = new THREE.Group();
+  for (const p of NAT[it.key].parts) g.add(new THREE.Mesh(p.geo, natureMat(p.src, p.leaves, opacity)));
+  it.obj.updateMatrix();
+  g.matrixAutoUpdate = false; g.matrix.copy(it.obj.matrix);
+  return g;
+}
+
+const TREE_KINDS = {
+  pine: [['tree_pine_a', 5.2, 0.4], ['tree_pine_c', 4.9, 0.35], ['tree_pine_b', 3.4, 0.25]],
+  round: [['tree_round_a', 4.4, 0.74], ['tree_birch', 5.6, 0.13], ['tree_maple', 5.4, 0.13]],
+};
+function buildTree(kind) {
+  const list = TREE_KINDS[kind === 'pine' ? 'pine' : 'round'];
+  let r = srand(), pickK = list[0];
+  for (const k of list) { if (r < k[2]) { pickK = k; break; } r -= k[2]; }
+  const g = new THREE.Group();
+  natPlace(pickK[0], g, pickK[1], rand(0.85, 1.25));
+  return g;
 }
 function buildRock(big) {
   const g = new THREE.Group();
-  const m = mesh(srand() < 0.5 ? GEO.rock : GEO.rock2, mat(big ? 0x8d93a0 : 0xa8adb5), 0, 0.35, 0, g);
-  m.scale.set(rand(0.8, 1.3) * (big ? 1.4 : 1), rand(0.55, 0.85) * (big ? 1.4 : 1), rand(0.8, 1.3));
-  m.rotation.set(rand(-0.2, 0.2), rand(0, 6), rand(-0.2, 0.2));
-  if (srand() < 0.5) { const s = mesh(GEO.rock2, mat(0x9aa0aa), rand(0.6, 0.9), 0.15, rand(-0.5, 0.5), g); s.scale.setScalar(0.35); }
-  if (srand() < 0.6) { const moss = mesh(S(0.5, 10, 6), mat(0x6fae4a), 0, 0.55 * (big ? 1.4 : 1), 0, g); moss.scale.set(1.1, 0.25, 1.0); }
-  if (!COARSE) outline(g);
+  natPlace(pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']), g, big ? rand(1.5, 2.0) : rand(0.8, 1.1));
   return g;
 }
 function buildBush() {
   const g = new THREE.Group();
-  const leaf = mesh(BUSH_SHAPE, VC_MAT, 0, 0, 0, g);
-  if (!COARSE) { const o = new THREE.Mesh(BUSH_OUT, OUTLINE_MAT); o.userData.isOutline = true; leaf.add(o); }
-  const berries = mesh(BERRY_SHAPE, VC_MAT, 0, 0, 0, g);
+  natPlace('bush', g, 1.05);
+  const berries = new THREE.Mesh(BERRY_SHAPE, VC_MAT);
+  berries.scale.setScalar(1.25 / g.scale.x); berries.position.y = 0.05 / g.scale.x;
+  g.add(berries);
   g.userData.berries = berries;
   return g;
 }
@@ -912,7 +985,7 @@ function placeResources() {
     if (!type) continue;
     if (resources.some(o => near(x, z, o.x, o.z, 2.2))) continue;
     let m, hp, rad;
-    if (type === 'tree') { m = buildTree(h > 7 || srand() < 0.5 ? 'pine' : 'round'); hp = 4; rad = 0.5; m.scale.setScalar(rand(0.85, 1.3)); }
+    if (type === 'tree') { m = buildTree(h > 7 || srand() < 0.5 ? 'pine' : 'round'); hp = 4; rad = 0.5; }
     if (type === 'rock') { const big = srand() < 0.3; m = buildRock(big); hp = big ? 6 : 4; rad = big ? 1.3 : 0.9; }
     if (type === 'bush') { m = buildBush(); hp = 1; rad = 0.6; }
     m.position.set(x, h - 0.05, z);
@@ -924,6 +997,20 @@ function placeResources() {
   }
 }
 placeResources();
+// 장식용 꽃덤불 (채집 불가)
+{
+  let n = 0, tries = 0;
+  while (n < (COARSE ? 50 : 130) && tries++ < 4000) {
+    const x = (srand() - 0.5) * WORLD * 0.85, z = (srand() - 0.5) * WORLD * 0.85, h = heightAt(x, z);
+    if (h < 1.1 || h > 11 || Math.hypot(x, z) < 12 || Math.hypot(x - SHRINE.x, z - SHRINE.z) < 9) continue;
+    if (statics.some(o => Math.abs(o.x - x) < 1.5 && Math.abs(o.z - z) < 1.5)) continue;
+    const g = new THREE.Group();
+    natPlace(srand() < 0.55 ? 'bush_flowers' : 'bush', g, rand(0.6, 0.95));
+    g.position.set(x, h - 0.05, z); g.rotation.y = srand() * 6;
+    n++;
+  }
+}
+natBuild();
 
 // 마을
 const villageProps = [];
@@ -1559,7 +1646,7 @@ function hitResource(r) {
   if (r.type === 'tree') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(200, 0.08, 'square', 0.05); }
   else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(700, 0.05, 'square', 0.04); }
   if (r.hp <= 0) {
-    r.alive = false; r.mesh.visible = false; r.regrow = rand(50, 90);
+    r.alive = false; r.mesh.visible = false; natSync(r.mesh.userData.nat); r.regrow = rand(50, 90);
     if (r.type === 'tree') { addRes('wood', 2 * g); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
     else { addRes('stone', 2 * g); if (Math.random() < 0.08) dropGold(r.mesh.position, randi(5, 15)); }
   }
@@ -2213,25 +2300,20 @@ function updateTreeFade(dt) {
       const t = ((r.x - cx) * _seg.x + (r.z - cz) * _seg.y) / len2;   // 시선 위 위치 (0=카메라, 1=캐릭터)
       if (t > 0 && t < 1.08) {
         const lx = cx + _seg.x * t, lz = cz + _seg.y * t;
-        const sc = r.mesh.scale.x;
         const sightY = cy + (py - cy) * t;
-        if (Math.hypot(r.x - lx, r.z - lz) < 1.9 * sc && sightY < r.mesh.position.y + 4.3 * sc) target = 0.25;
+        if (Math.hypot(r.x - lx, r.z - lz) < r.mesh.userData.w + 0.6 && sightY < r.mesh.position.y + r.mesh.userData.h) target = 0.25;
       }
     }
-    if (target === 1 && !r.fadeMat) continue;
+    if (target === 1 && !r.fadeObj) continue;
     r.fade = (r.fade ?? 1) + (target - (r.fade ?? 1)) * Math.min(1, dt * 8);
+    const it = r.mesh.userData.nat;
+    if (!r.alive && r.fadeObj) r.fade = 1; // 베어진 나무는 즉시 정리
     if (r.fade < 0.98) {
-      if (!r.fadeMat) {
-        r.fadeMat = addWind(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, transparent: true }), 0.05, 1.6);
-        r.mesh.material = r.fadeMat;
-        r.mesh.castShadow = true;
-      }
-      r.fadeMat.opacity = r.fade;
-      for (const c of r.mesh.children) c.visible = r.fade > 0.9;   // 외곽선은 숨김
-    } else if (r.fadeMat) {
-      r.mesh.material = TREE_MAT;
-      r.fadeMat.dispose(); r.fadeMat = null; r.fade = 1;
-      for (const c of r.mesh.children) c.visible = true;
+      if (!r.fadeObj) { r.fadeObj = natFadeObj(it, r.fade); scene.add(r.fadeObj); it.hidden = true; natSync(it); }
+      for (const c of r.fadeObj.children) c.material.opacity = r.fade;
+    } else if (r.fadeObj) {
+      scene.remove(r.fadeObj); for (const c of r.fadeObj.children) c.material.dispose();
+      r.fadeObj = null; r.fade = 1; it.hidden = false; natSync(it);
     }
   }
 }
@@ -2252,12 +2334,12 @@ function updateWorld(dt) {
     fireflyGeo.attributes.position.needsUpdate = true;
   }
   for (const r of resources) {
-    if (r.shake > 0) { r.shake -= dt; r.mesh.rotation.z = Math.sin(r.shake * 60) * 0.06; if (r.shake <= 0) r.mesh.rotation.z = 0; }
+    if (r.shake > 0) { r.shake -= dt; r.mesh.rotation.z = Math.sin(r.shake * 60) * 0.06; if (r.shake <= 0) r.mesh.rotation.z = 0; natSync(r.mesh.userData.nat); }
     if (!r.alive || (r.type === 'bush' && !r.ripe)) {
       r.regrow -= dt;
       if (r.regrow <= 0) {
         if (r.type === 'bush') { r.ripe = true; r.mesh.userData.berries.visible = true; }
-        else if (Math.hypot(r.x - player.pos.x, r.z - player.pos.z) > 3) { r.alive = true; r.hp = r.maxHp; r.mesh.visible = true; }
+        else if (Math.hypot(r.x - player.pos.x, r.z - player.pos.z) > 3) { r.alive = true; r.hp = r.maxHp; r.mesh.visible = true; natSync(r.mesh.userData.nat); }
       }
     }
   }
@@ -2342,4 +2424,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { state, player, enemies, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { state, player, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };

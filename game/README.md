@@ -58,7 +58,10 @@ GitHub Pages(저장소 Settings → Pages)로 배포해 그 주소로 접속하�
 - `main.js`: 게임 전체 (월드 생성, 전투, 루트, 제작, NPC, 퀘스트, 저장)
 - `assets/chars/`: 캐릭터 모델(기사·바바리안·마법사·해골 3종)과 공용 애니메이션 `anims.glb`
 - `assets/props/`: 무기, 방패, 마을 건물, 보물상자, 유적 기둥 등
+- `assets/props/nature.glb`: 나무 6종 · 바위 4종 · 덤불 2종 (인스턴싱으로 그림)
 
 ## 에셋 출처
 
-캐릭터·애니메이션·건물·소품 모델은 [Kay Lousberg](https://www.kaylousberg.com)의 KayKit 팩(Adventurers, Skeletons, Medieval Hexagon, Dungeon Remastered)을 사용했습니다. 라이선스는 CC0(퍼블릭 도메인)이며 `assets/LICENSE-KayKit.txt`에 있습니다. 게임에서 쓰는 애니메이션만 남기고, 모든 캐릭터가 같은 뼈대를 쓰는 점을 이용해 애니메이션을 한 파일로 합쳐 용량을 줄였습니다.
+캐릭터·애니메이션·건물·소품 모델은 [Kay Lousberg](https://www.kaylousberg.com)의 KayKit 팩(Adventurers, Skeletons, Medieval Hexagon, Dungeon Remastered)을 사용했습니다. 라이선스는 CC0(퍼블릭 도메인)이며 `assets/LICENSE-KayKit.txt`에 있습니다. 나무·바위·덤불은 [Quaternius](https://quaternius.com)의 Ultimate Stylized Nature 팩(CC0)을 [Godot용으로 정리한 저장소](https://github.com/walterpalladino/godot-quaternius-ultimate-stylized-nature)(MIT, `assets/LICENSE-stylized-nature-port.txt`)에서 가져와 GLB로 변환하고 텍스처를 웹용으로 줄였습니다.
+
+게임에서 쓰는 애니메이션만 남기고, 모든 캐릭터가 같은 뼈대를 쓰는 점을 이용해 애니메이션을 한 파일로 합쳐 용량을 줄였습니다.
