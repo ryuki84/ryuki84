@@ -80,14 +80,13 @@ KOUT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#inclu
 KOUT.customProgramCacheKey = () => "kout";
 function loadKay() {
   if (KAY.started || !R3) return; KAY.started = true;
-  const L = new THREE.GLTFLoader(), WS = [...Object.values(KW), ...KSH, "wand", "dagger"];
+  const L = new THREE.GLTFLoader();
   const raw = sc => { sc.traverse(o => { if (o.isMesh && o.material && o.material.map) o.material.map.colorSpace = CM ? THREE.SRGBColorSpace : THREE.NoColorSpace; }); return sc; };
-  Promise.all([...KCLS.map(c => L.loadAsync(`assets/chars/${c[0]}.${KEXT}`)), L.loadAsync(`assets/anims.${KEXT}`), ...WS.map(w => L.loadAsync(`assets/weapons/${w}.${KEXT}`))]).then(r => {
+  Promise.all([L.loadAsync(`assets/chars/rogue.${KEXT}`), L.loadAsync(`assets/anims.${KEXT}`)]).then(r => {
     kitBuild();   // 자체 제작 부위(코드로 만들어요, 12-chibi-kit.js)
-    KCLS.forEach((c, i) => { KAY.src[c[0]] = raw(r[i].scene); });
-    r[KCLS.length].animations.forEach(a => { KAY.clips[a.name] = a; });
-    WS.forEach((w, i) => { KAY.wpn[w] = raw(r[KCLS.length + 1 + i].scene); });
-    const bb = new THREE.Box3().setFromObject(KAY.src.rogue); KAY.sc = 1.9 / Math.max(.5, bb.max.y - bb.min.y); KAY.ready = true;
+    KAY.src.rogue = raw(r[0].scene);   // 뼈대로만 써요(모양은 전부 자체 제작)
+    r[1].animations.forEach(a => { KAY.clips[a.name] = a; });
+    const bb = new THREE.Box3().setFromObject(KAY.src.rogue); KAY.sc = 1.9 / Math.max(.5, bb.max.y - bb.min.y); wpMotions(); KAY.ready = true;
   }).catch(err => { KAY.failed = true; console.warn("캐릭터 모델을 불러오지 못해 기본 캐릭터로 표시해요.", err); });
 }
 function kMat(m) { const t = toonPatch(TOON({ map: m.map || null, color: m.color ? m.color.clone() : 0xffffff, gradientMap: gradTex })); t.userData.own = 1; return t; }
@@ -104,7 +103,7 @@ function kAttach(par, src) {
   const w = src.clone(true); w.traverse(o => { if (o.isMesh) { o.material = kMat(o.material); o.castShadow = true; } }); par.add(w); return w;
 }
 function mkKay(look, eq, armed) {
-  const L = lookOf(look), root = THREE.SkeletonUtils.clone(KAY.src[KCLS[L.c][0]]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(KAY.sc);
+  const L = lookOf(look), root = THREE.SkeletonUtils.clone(KAY.src.rogue), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(KAY.sc);
   const bones = {}, meshes = []; root.traverse(o => { bones[o.name] = o; if (o.isMesh) meshes.push(o); });
   for (const m of meshes) {
     m.material = kMat(m.material); m.castShadow = true; m.frustumCulled = false;
@@ -112,8 +111,8 @@ function mkKay(look, eq, armed) {
     if (/Cape/.test(m.name) && L.cc) { m.material.map = null; m.material.color.setHex(LOOK.out[L.cc - 1]); }
   }
   const hr = bones.handslotr, hl = bones.handslotl, wp = armed && eq && eq.weapon ? eq.weapon.e : null;
-  if (wp && hr) { if (KW[wp]) kAttach(hr, KAY.wpn[KW[wp]]); else { const w = weaponModel(wp), k = 1 / KAY.sc; w.children[0].rotation.x = 0; w.children[0].position.set(0, -.12, 0); w.scale.setScalar(k * .9); w.traverse(o => { if (o.isMesh) o.material = Mu(o.material.color.getHex()); }); hr.add(w); } }
-  if (armed && eq && eq.armor && eq.armor.e === "🛡️" && hl) kAttach(hl, KAY.wpn[KSH[Math.min(4, eq.armor.rar | 0)]]);
+  if (wp && hr) { hr.add(wpModel(wp, eq.weapon.rar | 0)); }
+  if (armed && eq && eq.armor && eq.armor.e === "🛡️" && hl) hl.add(wpShield(eq.armor.rar | 0));
   kOutline(root);
   if (eq && eq.ring && bones.handl) { const r = new THREE.Mesh(geo("kring", () => new THREE.TorusGeometry(.07, .018, 6, 14)), HDR(0xf5d142, 2)); r.rotation.x = HALF; r.userData.ol = 1; bones.handl.add(r); }
   const mixer = new THREE.AnimationMixer(root), acts = {};
@@ -133,7 +132,7 @@ function kayPlay(e, n, dur) {
 }
 function kayTick(e, mv) {
   if (e.one && (!e.one.isRunning() || e.one.time >= (e.oneEnd || e.one.getClip().duration) - .02)) { e.one.fadeOut(.16); e.one = null; }
-  const want = e.pose || (mv ? e.walk || "Running_A" : e.armed ? "Idle" : "Unarmed_Idle");
+  const want = e.pose || (mv ? e.walk || (e.armed && e.runC) || "Running_A" : e.armed ? e.stance || "Idle" : "Unarmed_Idle");
   if (!e.one && e.base !== want) { const a = e.act(want); if (a) { if (e.baseA && e.baseA !== a) e.baseA.fadeOut(.2); a.reset().setEffectiveWeight(1).fadeIn(.2).play(); e.baseA = a; e.base = want; } }
   if (e.baseA) e.baseA.timeScale = e.base === "Running_A" ? 1.05 : 1;
   e.mixer.update(Math.min(DT, .1)); if (e.vrm) e.vrm.update(Math.min(DT, .1));   // 애니 캐릭터: 머리카락·옷 흔들림, 표정
@@ -229,8 +228,8 @@ function mkVilEnt(v) {
 function mkVrmEnt(armed) {
   const c = VRMS.cur, g = new THREE.Group(); g.add(c.body); c.mixer.stopAllAction();
   c.holdR.clear(); c.holdL.clear(); const eq = S.eq || {}, wp = armed && eq.weapon ? eq.weapon.e : null;
-  if (wp && KAY.ready) { if (KW[wp]) kAttach(c.holdR, KAY.wpn[KW[wp]]).scale.setScalar(.6); else { const ww = weaponModel(wp); ww.children[0].rotation.x = 0; ww.children[0].position.set(0, -.1, 0); c.holdR.add(ww); } }
-  if (armed && eq.armor && eq.armor.e === "🛡️" && KAY.ready) kAttach(c.holdL, KAY.wpn[KSH[Math.min(4, eq.armor.rar | 0)]]).scale.setScalar(.55);
+  if (wp && KAY.ready) { { const ww = weaponModel(wp); ww.children[0].rotation.x = 0; ww.children[0].position.set(0, -.1, 0); c.holdR.add(ww); } }
+  if (armed && eq.armor && eq.armor.e === "🛡️" && KAY.ready) c.holdL.add(wpShield(eq.armor.rar | 0)).scale.setScalar(.55);
   return { g, body: c.body, root: c.vrm.scene, la: new THREE.Group(), ra: new THREE.Group(), legs: [], h: 2.0, kay: true, man: true, vrm: c.vrm, armed: !!armed, mixer: c.mixer, act: c.act, base: null, baseA: null, one: null, seed: Math.random() * 10 };
 }
 function attachAt(root, bone, obj) { root.updateMatrixWorld(true); obj.updateMatrix(); const m = new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(obj.matrix); m.decompose(obj.position, obj.quaternion, obj.scale); bone.add(obj); return obj; }
@@ -267,7 +266,7 @@ function mkMan(look, eq, armed) {
   const hr = bones["DEF-handR"], hl = bones["DEF-handL"], wp = armed && eq && eq.weapon ? eq.weapon.e : null, P = new THREE.Vector3();
   if (wp && hr && KAY.ready) {
     const w = new THREE.Group(); hr.getWorldPosition(P); w.position.copy(P).add(new THREE.Vector3(.02, -.03, .02)); w.rotation.set(HALF, 0, 0);
-    if (KW[wp]) kAttach(w, KAY.wpn[KW[wp]]).scale.setScalar(.6); else { const ww = weaponModel(wp); ww.children[0].rotation.x = 0; ww.children[0].position.set(0, -.1, 0); w.add(ww); }
+    { const ww = weaponModel(wp); ww.children[0].rotation.x = 0; ww.children[0].position.set(0, -.1, 0); w.add(ww); }
     attachAt(root, hr, w);
   }
   if (armed && eq && eq.armor && eq.armor.e === "🛡️" && hl && KAY.ready) { const s = new THREE.Group(); hl.getWorldPosition(P); s.position.copy(P).add(new THREE.Vector3(.04, 0, .06)); s.rotation.set(0, HALF, 0); kAttach(s, KAY.wpn[KSH[Math.min(4, eq.armor.rar | 0)]]).scale.setScalar(.55); attachAt(root, hl, s); }

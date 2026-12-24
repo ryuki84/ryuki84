@@ -8,7 +8,7 @@
 | 저장소·브랜치 | `ryuki84/ryuki84`, 브랜치 `claude/chatgpt-share-link-k3f3we` |
 | 코드 | `src/`에서 편집 → `npm run build` → `index.html`(생성 파일, 커밋함) |
 | 저장 | `localStorage` 키 `pokgeun-sandbox`(+`.bak1~3`), 형식은 기존 v3 그대로 |
-| 테스트 | `npm test` — 시나리오 35개(빌드 최신 확인 후 실행). 묶음 병렬 실행은 `TEST_PORT=3101 npm test -- 이름…`, 시간에 민감한 `player_anim camera_move combat_feel perf_budget feel`은 마지막에 따로. 이 컨테이너는 1초에 몇 장만 그려서 실제 시간을 기다리면 게임 시간이 거의 안 흘러요 → 움직임 시험은 `__game.sim(1/60, 횟수)`로 게임 시간을 직접 흘리기(`feel`이 계속 실패하던 원인이었고 고침) |
+| 테스트 | `npm test` — 시나리오 37개(빌드 최신 확인 후 실행). 묶음 병렬 실행은 `TEST_PORT=3101 npm test -- 이름…`, 시간에 민감한 `player_anim camera_move combat_feel perf_budget feel`은 마지막에 따로. 이 컨테이너는 1초에 몇 장만 그려서 실제 시간을 기다리면 게임 시간이 거의 안 흘러요 → 움직임 시험은 `__game.sim(1/60, 횟수)`로 게임 시간을 직접 흘리기(`feel`이 계속 실패하던 원인이었고 고침) |
 | 작업 순서 | `docs/WORK_QUEUE.md` |
 | 좌표 | 월드 좌표는 50만 칸대. 그릴 때는 `recenter()`(16-weather.js)가 `S3.position`으로 원점 근처에 옮겨요 → 셰이더의 월드 좌표·투영·레이캐스트는 `S3.position`을 더하고, 구역 메시는 구역 안 좌표(0~16)로 저장 |
 | 땅 높이 | `gy(x, z)`(월드 칸) · `wy(x, z)`(지금 장면 좌표, 물에서는 수면) — 19-y-land.js. **게임 판정은 여전히 칸 단위 평면**이고 높이는 그리기·점프·활공에만 써요. `G.dyn`에 넣은 것은 y = 0 기준으로 놓으면 `liftAll()`이 렌더 직전에 한 번에 땅 위로 올려요(직접 더하지 말 것). 장소 둘레는 `landZones`가 평평하게 다져요(`ZR`에 종류별 반지름). 플레이어가 놓은 벽·바닥 밑도 `plats()`가 덩어리마다 평평하게 만들어요(저장 안 함, `setCell`이 `platDirty`로 적어 두면 다음 그리기 때 한 번에 처리). 먼 산은 `farLand()`의 성긴 격자 한 장. `S.land`는 이미 지은 집이 있으면 새 산·호수를 만들지 않으려고 처음 한 번 정한 값 |
@@ -34,6 +34,14 @@
 - **시작 화면** `src/js/33-title.js`: 불러오는 진행률 → 제목(이어하기·새로 시작) → 직업. 떠 있는 동안 게임은 멈춰요. 시험은 `window.__AUTO = 1`로 건너뛰고, 시작 화면 시험만 `open({ title: true })`.
 - **직업** `JOBS`(01-data.js) 기사·마법사·사냥꾼·개척자. `S.job`, 첫 무기는 직업마다 한 번(`S.jobGift`). 캐릭터 창에서 바꿀 수 있어요. 예전 저장은 모습·장비 그대로 직업만 정해요.
 - **처음부터 버그 수정**: 저장을 지워도 자동 백업에서 되살아나 초기화가 안 됐어요. `startOver()`가 `pokgeun-sandbox.fresh` 표시를 남겨 이때만 복구를 건너뛰어요(백업은 남아요).
+
+## 몬스터 · 무기 · 새 캐릭터 (2026-12-24 사용자 요청)
+- **몬스터** `src/js/14-z-monsters.js`: 20종(일반 15 · 정예 5) 모두 자체 제작. 모양은 `MOB[이름].make(p)`, 움직임은 `mobTick`(걷는 모양 `mv`, 때리는 모양 `atk`). 새로 만들 때는 `MOB` → `MONK`(이모지) → `MONS`(01-data.js, **뒤에만** 추가) → `BIOSPAWN`(19-world-gen.js) 순서.
+  - 특기 `ai`(charge·shoot·slam·spore·blink)는 정예와 같은 `eliteAI`를 쓰고 더 약하게(간격 1.5배, 피해 .8배). 다니는 버릇 `way`(hop·zig·orbit·keep)는 `mobWay`.
+- **무기** `src/js/12-w-weapons.js`: 표 `WP` 하나에 간격·3단 동작·범위·맞는 순간·효과·색. 검·도끼·망치·창·쌍단검·지팡이·석궁. 동작은 자세 표(`WMO`)를 손 위치 풀이(IK)로 구워 `Attack_*`·`Idle_*`·`Run_*` 클립으로 만들고, 궤적(`WTRAIL`)도 같은 자료에서 나와 날 끝과 꼭 맞아요. 달리며 때리면 윗몸만(`~u`) 움직여요.
+  - **공격 방식은 직업이 아니라 든 무기가 정해요.** 예전 저장의 마법사·사냥꾼은 든 무기를 한 번만 지팡이·석궁으로 바꿔요(`S.wpK`).
+- **캐릭터** `src/js/12-chibi-kit.js`(모양) · `12-chibi.js`(고르기·조립): 다리가 길어진 2.4등신, 머리 8·옷 7·바지 5·모자 8·망토 5·눈 색 8. KayKit에서는 뼈대(`rogue.glb`)와 기본 동작만 읽고, 예전 무기·몬스터 모델은 불러오지 않아요.
+- 시험: `weapons`, `monster_ai`, `monster_models`.
 
 ## 달호수 · 바람산 · 남쪽 해변 (2026-12-24 "순차 진행")
 - **파일**: 놓는 자리 `19-isle-zones.js`(상승기류 `GUSTS`, 조개 `SHELLS`), 모양 `15-v-zones.js`, 하는 일 `35-zones.js`.

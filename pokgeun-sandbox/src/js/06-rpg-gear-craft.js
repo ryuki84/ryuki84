@@ -8,13 +8,13 @@ function genGear(ilvl, boost = 0, opt = {}) {
     slot = opt.slot || ["weapon", "weapon", "armor", "armor", "ring"][ri(5)];
     const r0 = Math.random() + boost * .15; rar = opt.rar ?? (r0 > .98 ? 3 : r0 > .88 ? 2 : r0 > .6 ? 1 : 0);
   }
-  const sd = SLOTS[slot], m = RARITY[rar].m, bi = ri(sd.es.length), st = {};
+  const jw = slot === "weapon" && JOBS[S.job] ? SLOTS.weapon.es.indexOf(JOBS[S.job].wpn.e) : -1, sd = SLOTS[slot], m = RARITY[rar].m, bi = setId && slot === "weapon" ? (setId === "tamer" ? 5 : 3) : jw >= 0 && Math.random() < .4 ? jw : ri(sd.es.length), st = {};
   if (slot === "weapon") st.dmg = Math.round((3 + ilvl * 2) * (.85 + Math.random() * .3) * m);
   if (slot === "armor") { st.armor = Math.round((2 + ilvl * 1.5) * (.85 + Math.random() * .3) * m); st.hp = Math.round((6 + ilvl * 3) * m); }
   if (slot === "ring") st.crit = Math.round(1 + ilvl * .2);
   const pool = AFFIX.slice().sort(() => Math.random() - .5), na = [0, 1, 2 + ri(2), 4, 3][rar];
   for (let i = 0; i < na; i++) { const a = pool[i]; st[a.k] = (st[a.k] || 0) + Math.max(1, Math.round(a.f(ilvl) * (.7 + Math.random() * .6) * (rar === 3 ? 1.4 : 1))); }
-  const n = setId ? SETS[setId].names[slot] : opt.pre ? `${opt.pre} ${sd.base[bi]}` : rar === 3 ? LEG[slot][ri(LEG[slot].length)] : rar === 2 ? `${RPRE[ri(4)]} ${sd.base[bi]}` : rar === 1 ? `${MPRE[ri(4)]} ${sd.base[bi]}` : `낡은 ${sd.base[bi]}`;
+  const n = setId ? SETS[setId].names[slot] : opt.pre ? `${opt.pre} ${sd.base[bi]}` : rar === 3 ? slot === "ring" ? LEG.ring[ri(2)] : LEG[slot][bi] : rar === 2 ? `${RPRE[ri(4)]} ${sd.base[bi]}` : rar === 1 ? `${MPRE[ri(4)]} ${sd.base[bi]}` : `낡은 ${sd.base[bi]}`;
   return { id: uid(), slot, e: sd.es[bi], n, rar, ilvl, st, set: setId, price: Math.round((8 + ilvl * 6) * [1, 3, 8, 25, 40][rar]) };
 }
 function statTxt(st) {
@@ -98,7 +98,7 @@ $("gear").addEventListener("click", e => {
   const t = e.target, d = t.dataset || {};
   if (t.id === "closeGear" || t.id === "closeX") return closeShop();
   if (t.closest("[data-lookrand]")) { const R = n => Math.floor(Math.random() * n); S.look = { h: R(6), hc: R(7), sk: R(5), ey: R(5), tp: R(8), pc: R(6), bc: R(4), ot: R(4), bd: R(4), br: Math.random() < .7 ? 0 : 1 + R(2), hat: Math.random() < .6 ? 0 : R(5), cc: Math.random() < .5 ? 0 : 1 + R(8), c: 0 }; sfx("ui"); save(); netLook(); return renderGear(); }
-  if (t.closest("[data-cbrand]")) { const R = n => Math.floor(Math.random() * n); S.cb = { head: R(CB_HEAD.length), body: R(CB_BODY.length), legs: R(CB_LEGS.length), hat: Math.random() < .6 ? 0 : R(CB_HAT.length), cape: R(CB_CAPE.length), cc: R(CB_COL.length), hc: R(CB_COL.length), hr: R(CB_HAIR.length), sk: R(CB_SKIN.length), tc: Math.random() < .5 ? 0 : R(CB_COL.length), pc: Math.random() < .5 ? 0 : R(CB_COL.length), v: 2 }; save(); netLook(); return renderGear(); }
+  if (t.closest("[data-cbrand]")) { const R = n => Math.floor(Math.random() * n); S.cb = { head: R(CB_HEAD.length), body: R(CB_BODY.length), legs: R(CB_LEGS.length), hat: Math.random() < .6 ? 0 : R(CB_HAT.length), cape: R(CB_CAPE.length), cc: R(CB_COL.length), hc: R(CB_COL.length), hr: R(CB_HAIR.length), sk: R(CB_SKIN.length), ey: R(CB_EYE.length), tc: Math.random() < .5 ? 0 : R(CB_COL.length), pc: Math.random() < .5 ? 0 : R(CB_COL.length), v: 2 }; save(); netLook(); return renderGear(); }
   if (d.cbpre) { S.cb = { ...CB_PRESET[+d.cbpre], v: 2 }; delete S.cb.n; save(); netLook(); return renderGear(); }
   if (d.cb) { const [k, v] = d.cb.split(":"); S.cb = { ...cbOf(S.cb), [k]: +v, v: 2 }; save(); netLook(); return renderGear(); }
   if (d.look) { const [k, v] = d.look.split(":"); S.look = { ...lookOf(S.look), [k]: +v }; save(); netLook(); return renderGear(); }

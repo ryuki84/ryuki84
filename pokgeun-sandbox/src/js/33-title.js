@@ -19,15 +19,20 @@ function shotTarget() {   // 쏠 상대: 덤비는 몬스터는 어느 쪽이든
   for (const m of dun.mons) { const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy) || 1, cos = (dx * P.dx + dy * P.dy) / (d * l), calm = m.wild && !m.hostile; if (d > (calm ? 150 : 270) || calm && cos < .85) continue; const s = d * (1.6 - .6 * cos); if (s < bs) { bs = s; best = m; } }
   return best;
 }
-{ const a0 = attack; attack = function (held) {
-  const J = jobNow(), P = player; if (!J || !J.shot || scene !== "dun" || modal || !dun || buildSel || fishing) return a0.call(this, held);
+{ const a0 = attack; attack = function (held) {   // 지팡이·석궁: 가까운 상대를 자동으로 겨눠요
+  const P = player, w = wpNow(); if (!w.shot || scene !== "dun" || modal || !dun || buildSel || fishing) return a0.call(this, held);
   const m = shotTarget(); if (!m || Math.hypot(m.x - P.x, m.y - P.y) > 128 && dun.kind === "world" && feelTarget()) return a0.call(this, held);   // 쏠 상대가 없거나 멀면 채집·말 걸기가 먼저
-  if (P.atkCd > 0) return; const st = pstats(), dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1; P.dx = dx / l; P.dy = dy / l; P.atkCd = .5 / st.as; pAnim(J.shot.clip, .45); sfx(J.shot.kind === "arrow" ? "swing" : "fire"); P.shotT = .13; P.shotM = m;
+  if (P.atkCd > 0) return; const st = pstats(), dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, s = nextSwing(), dur = Math.max(.28, w.cd / st.as + .05); P.dx = dx / l; P.dy = dy / l; P.atkCd = w.cd / st.as; pAnim(s.c, dur); sfx(w.shot.kind === "arrow" ? "swing" : "orb");
+  dun.arcs.push({ clip: s.c, w, t: dur, t0: dur, r: 58, whirl: false, yaw: Math.atan2(P.dx, P.dy) }); P.shotT = s.hit * dur; P.shotM = m; P.shotS = s;
 }; }
 { const u0 = updateDun; updateDun = function (dt) {
-  const P = player, J = jobNow(); if (P.shotT > 0 && (P.shotT -= dt) <= 0 && J && J.shot) { const m = P.shotM, q = J.shot; if (m && dun.mons.includes(m)) { const l = Math.hypot(m.x - P.x, m.y - P.y) || 1; P.dx = (m.x - P.x) / l; P.dy = (m.y - P.y) / l; } P.shotM = null;
-    dun.proj.push({ x: P.x + P.dx * 14, y: P.y + P.dy * 14, vx: P.dx * q.v, vy: P.dy * q.v, m: q.m, life: 300 / q.v, pierce: false, hit: new Set(), kind: q.kind, col: q.col, sz: q.sz }); }
+  const P = player, w = wpNow(); if (P.shotT > 0 && (P.shotT -= dt) <= 0 && w.shot) { const m = P.shotM, q = w.shot, s = P.shotS || w.combo[0], big = s === w.combo[2]; if (m && dun.mons.includes(m)) { const l = Math.hypot(m.x - P.x, m.y - P.y) || 1; P.dx = (m.x - P.x) / l; P.dy = (m.y - P.y) / l; } P.shotM = null; const l = Math.hypot(P.dx, P.dy) || 1, a0 = Math.atan2(P.dy / l, P.dx / l), yaw = Math.atan2(P.dx, P.dy);
+    const fire = (a, k, o) => dun.proj.push({ x: P.x + Math.cos(a) * 14, y: P.y + Math.sin(a) * 14, vx: Math.cos(a) * q.v, vy: Math.sin(a) * q.v, m: q.m * k, life: 300 / q.v, pierce: false, hit: new Set(), kind: q.kind, col: q.col, sz: q.sz, ...o });
+    if (q.kind === "arrow") { if (big) { fire(a0, .9, { pierce: true }); fire(a0 - .24, .55); fire(a0 + .24, .55); } else fire(a0, 1); for (let i = 0; i < (big ? 3 : 1); i++) wfx("puff", P.x + Math.cos(a0) * 26, P.y + Math.sin(a0) * 26, { c: 0xc8f090, r: big ? .7 : .45, yaw: yaw + (i ? (i > 1 ? .24 : -.24) : 0), h: .95 }); }
+    else { fire(a0, big ? 1.3 : 1, big ? { sz: 1.45, boom: 52, col: 0xc89aff } : {}); wfx("rune", P.x + Math.cos(a0) * 30, P.y + Math.sin(a0) * 30, { c: big ? 0xc89aff : 0x8fa8ff, r: big ? .85 : .5, yaw, h: 1 }); if (big) burst(P.x + Math.cos(a0) * 30, P.y + Math.sin(a0) * 30, 12, ["#e6d0ff", "#8fa8ff", "#fff"], 90, .5, -20, 1); } }
   return u0.call(this, dt); }; }
+/* 예전 저장: 마법사·사냥꾼은 어떤 무기든 지팡이·석궁으로 보였어요. 이제 무기 종류대로 싸우니, 끼고 있던 무기를 직업 무기로 한 번 바꿔 줘요 */
+if (S.job && !S.wpK) { const J = JOBS[S.job], q = S.eq.weapon; S.wpK = 1; if (J && (J.wpn.e === "🪄" || J.wpn.e === "🏹") && q && !WP[q.e]?.shot) { q.e = J.wpn.e; q.n = q.n.replace(/검|도끼|망치|칼/, WP[J.wpn.e].n); } }
 /* 캐릭터 창: 직업 바꾸기 */
 { const b0 = bodyChar; bodyChar = function () { const J = jobNow(); return b0.call(this).replace("<h3>능력치</h3>", `<h3>직업</h3><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${J ? `${J.e} <b>${J.n}</b><br><small>${J.perk.join(" · ")}</small>` : "아직 고르지 않았어요"}</span><button style="margin:0;padding:3px 12px" data-jobopen="1">${J ? "바꾸기" : "고르기"}</button></div><h3>능력치</h3>`); }; }
 $("gear").addEventListener("click", e => { if (e.target.closest("[data-jobopen]")) { closeShop(); titleShow("job", false); } });

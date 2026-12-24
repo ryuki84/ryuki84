@@ -1,11 +1,11 @@
-/* ----- 몬스터 모델: Quaternius Ultimate Monsters (CC0) — 대기·걷기·달리기·공격·피격·죽음 ----- */
+/* ----- 몬스터는 자체 제작(14-z-monsters.js). 여기서는 닭·소·돼지(Kenney, CC0)만 불러와요 ----- */
 const MONK = { "🐀": "slime", "🦇": "bee", "🕷️": "mushnub", "💀": "ghost", "🧟": "orc", "👹": "bluedemon", "🐲": "dragon" };
-const MTGT = { slime: .95, bee: 1.15, mushnub: 1.05, ghost: 1.5, orc: 1.95, bluedemon: 2.3, dragon: 2.1, spikyslime: 1.15, hornet: 1.35, mushking: 1.35, skullghost: 1.65, skullorc: 2.15, "p/dog": .75, "p/cat": .7, "p/bunny": .75, "p/chick": .55, "p/cow": 1.05, "p/pig": .85 };
+const MTGT = { "p/dog": .75, "p/cat": .7, "p/bunny": .75, "p/chick": .55, "p/cow": 1.05, "p/pig": .85 };
 const MONCLIP = { Idle: [/^Idle$/i, /Flying_Idle/, /Idle/], Walk: [/^Walk$/i, /^Flying$/, /Fast_Flying/, /Walk/], Run: [/^Run$/i, /^Gallop$/, /Fast_Flying/, /^Walk$/i, /Flying/], Attack: [/Bite_Front/, /Headbutt/, /^Punch$/, /Weapon/, /Bite/, /Punch/, /Attack/], Hit: [/Hit/], Death: [/Death/], Wave: [/^Wave$/, /^Victory$/, /^Yes$/, /gesture-positive/, /Dance/i, /Idle/i], Yes: [/^Yes$/, /^Wave$/, /Idle/] };
 const MONM = { ready: false, started: false, src: {}, clips: {}, sc: {}, map: {} };
 function loadMonsters() {
   if (MONM.started || !R3) return; MONM.started = true; const L = new THREE.GLTFLoader(), ks = Object.keys(MTGT);
-  Promise.all(ks.map(k => L.loadAsync(k.startsWith("p/") ? `assets/pets/animal-${k.slice(2)}.${KEXT}` : `assets/monsters/${k}.${KEXT}`))).then(r => { ks.forEach((k, i) => {
+  Promise.all(ks.map(k => L.loadAsync(k.startsWith("p/") ? `assets/pets/animal-${k.slice(2)}.${KEXT}` : ""))).then(r => { ks.forEach((k, i) => {
     const sc = r[i].scene, cl = r[i].animations; MONM.src[k] = sc; MONM.clips[k] = cl; const bb = new THREE.Box3().setFromObject(sc); MONM.sc[k] = MTGT[k] / Math.max(.1, bb.max.y - bb.min.y);
     MONM.map[k] = {}; for (const st in MONCLIP) { let c = null; for (const re of MONCLIP[st]) if ((c = cl.find(a => re.test(a.name)))) break; MONM.map[k][st] = c || cl[0]; }
   }); MONM.ready = true; }).catch(e => console.warn("몬스터 모델을 불러오지 못해 기본 모델로 표시해요.", e));
@@ -28,7 +28,7 @@ function monTick(e, mv, fast) {
 // 마을 주민: Quaternius Ultimate Monsters의 동물(CC0). 말을 걸면 손을 흔들어요
 const VILM = { "🐶": "p/dog", "🐱": "p/cat", "🐰": "p/bunny", "🐔": "p/chick", "🐮": "p/cow" };
 const mkVilModel = em => MONM.ready && VILM[em] ? mkMonG(VILM[em]) : mkAnimal(em);
-const mkMonModel = (em, el) => MONM.ready && (el ? ELITE[el].model : MONK[em]) ? mkMonG(el ? ELITE[el].model : MONK[em]) : MON3[em]();
+const mkMonModel = (em, el) => (el ? ELITE[el].model : MONK[em]) ? mkMonG(el ? ELITE[el].model : MONK[em]) : MON3[em]();
 const MON3 = { "🐀": mkRat, "🦇": mkBat, "🕷️": mkSpider, "💀": mkSkel, "🧟": mkZombie, "👹": mkOgre, "🐲": mkDragon };
 function animE(e, mv, spd = 9, amp = .6) {
   if (e.beast) return beastTick(e, mv, spd >= 8);

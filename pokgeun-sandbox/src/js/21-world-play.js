@@ -74,10 +74,10 @@ function spawnNear() {
   const P = player, a = Math.random() * 6.283, d = 16 + Math.random() * 11, x = Math.floor(P.x / T + Math.cos(a) * d), y = Math.floor((P.y + 8) / T + Math.sin(a) * d);
   if (x < 2 || y < 2 || x >= WN - 2 || y >= WN - 2) return; const b = wb(x, y); if (b < 1 || b === 8 || wsolid(x, y)) return;
   const tk = townK(x, y); if (tk < 1.12 || pdAt(x, y) < 1) return;   // 마을 바로 바깥부터. 길 한가운데에는 나타나지 않아요
-  const tier = wTier(x, y), night = darkness() > .25, tb = BIOSPAWN[b] || BIOSPAWN[2], list = night ? tb.n : tb.d, [kind, idx] = list[ri(list.length)], px = (x + .5) * T, py = (y + .5) * T - 8;
+  const tier = wTier(x, y), night = darkness() > .25, tb = BIOSPAWN[b] || BIOSPAWN[2], list = Math.hypot(x - WC0 + 60, y - WC0 - 14) < 30 && Math.random() < .6 ? LAKEM : night ? tb.n : tb.d, [kind, idx] = list[ri(list.length)], px = (x + .5) * T, py = (y + .5) * T - 8;
   // 마을 근처(40칸 안)에서는 낮에도 약한 새 몬스터(슬라임·말벌·버섯돌이)가 자주 나와요 — 시작하자마자 전투를 맛볼 수 있게
   const nearV = tk < 2;
-  const m = nearV && Math.random() < .7 ? mkMonT(ri(3), 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); if (fireAt(px, py, FIRE_R * 1.4)) return; m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
+  const m = nearV && Math.random() < .7 ? mkMonT([0, 1, 2, 6][ri(4)], 1, px, py) : kind === "d" ? mkDino(idx, tier, px, py, false) : mkMonT(idx, 1 + tier * 2, px, py); if (fireAt(px, py, FIRE_R * 1.4)) return; m.world = true; m.tier = nearV ? 0 : tier; if (nearV) m.nearV = true; dun.mons.push(m);
 }
 function spawnGuards(p) {
   if (p.type === "demon") { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, m = mkMonT([3, 4, 5, 5, 2][ri(5)], 7, (p.x + p.w / 2) * T + Math.cos(a) * 6.5 * T, (p.y + p.h + 3) * T + Math.sin(a) * 3.2 * T); m.hostile = true; m.world = true; m.poi = p.id; m.tier = 4; dun.mons.push(m); } return; }
@@ -85,7 +85,7 @@ function spawnGuards(p) {
   if (p.type === "lair") { const b = mkMon(6 + tier, cx, cy - 40, true); b.world = true; b.poi = p.id; b.tier = 4; b.dpt = 6 + tier; dun.mons.push(b); }
   for (let i = 0; i < n; i++) {
     const a = i / n * 6.283, x = cx + Math.cos(a) * (3.5 * T), y = cy + Math.sin(a) * (3.5 * T) - 8; let m;
-    if (p.type === "ruin" || p.type === "lair") m = mkMonT([3, 4, 2, 5][ri(4)], 1 + tier * 2 + 1, x, y); else { m = Math.random() < .5 ? mkDino(Math.min(4, 1 + ri(4)), tier, x, y, false) : mkMonT([2, 3, 5][ri(3)], 1 + tier * 2, x, y); }
+    if (p.type === "ruin" || p.type === "lair") m = mkMonT([3, 4, 2, 5, 9, 12][ri(6)], 1 + tier * 2 + 1, x, y); else { m = Math.random() < .5 ? mkDino(Math.min(4, 1 + ri(4)), tier, x, y, false) : mkMonT([2, 3, 5][ri(3)], 1 + tier * 2, x, y); }
     m.hostile = true; m.world = true; m.poi = p.id; m.tier = tier; dun.mons.push(m);
   }
 }

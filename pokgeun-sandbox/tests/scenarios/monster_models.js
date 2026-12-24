@@ -1,4 +1,4 @@
-// 몬스터 3D 모델(Quaternius Ultimate Monsters) 로드, 6가지 동작(대기·걷기·달리기·공격·피격·죽음), 공격 예비 동작(❗) 확인
+// 자체 제작 몬스터(14-z-monsters.js) 20종, 6가지 동작(대기·걷기·달리기·공격·피격·죽음), 공격 예비 동작(❗) 확인
 const open = require('../lib/harness'); const D = open.OUT + '/';
 (async () => {
   const { b, p, errs } = await open({ viewport: { width: 960, height: 600 } });
@@ -13,7 +13,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
     const g = __game, P = g.player, em = ['🐀', '🦇', '🕷️', '💀', '🧟', '👹', '🐲'];
     P.hp = 99999; P.mhp = 99999; g.setYaw(0); g.dun.mons.length = 0;
     em.forEach((e, i) => { const m = g.mkMonT(0, 1, P.x + (i - 3) * 50, P.y - 110); Object.assign(m, { e, spd: 0, cd: 99, boss: e === '🐲' }); g.dun.mons.push(m); });
-    const M = g.MONM; return Object.keys(M.map).map(k => ({ k, clips: Object.fromEntries(Object.entries(M.map[k]).map(([s, c]) => [s, c && c.name])) }));
+    return [...g.lab.MONS.map(m => [m.e]), ...Object.keys(g.ELITE).map(k => ['🐀', k]), ['🐲']].map(([e, el]) => { const x = g.lab.mkMonModel(e, el); let v = 0; x.g.traverse(o => { if (o.isMesh) v += o.geometry.attributes.position.count; }); return { e, k: x.mob, v, parts: Object.keys(x.N).length }; });
   });
   await until(() => __game.dun.mons.every(m => { const e = __game.ENT.get(m); return e && e.mon && e.cur; }), null, 120000);
   await until(() => __game.dun.mons.every(m => __game.ENT.get(m).cur === 'Idle'), null, 60000);

@@ -13,7 +13,7 @@ function tone(wave, f0, f1, dur, vol = .1, delay = 0) {
   } catch (e) {}
 }
 const SFX = {
-  swing: () => tone("triangle", 420, 160, .07, .06), hit: () => tone("square", 220, 90, .08, .08), crit: () => { tone("square", 330, 110, .1, .1); tone("sawtooth", 880, 220, .08, .05); },
+  swing: () => tone("triangle", 420, 160, .07, .06), swingB: () => { tone("triangle", 260, 70, .16, .09); tone("sawtooth", 130, 60, .12, .03); }, stab: () => tone("triangle", 760, 300, .045, .05), orb: () => { tone("sine", 520, 980, .12, .06); tone("triangle", 980, 1500, .08, .03); }, hit: () => tone("square", 220, 90, .08, .08), crit: () => { tone("square", 330, 110, .1, .1); tone("sawtooth", 880, 220, .08, .05); },
   hurt: () => tone("sawtooth", 180, 60, .16, .1), kill: () => tone("square", 300, 60, .2, .08), chop: () => tone("square", 150, 80, .06, .08),
   coin: () => { tone("square", 988, 988, .05, .05); tone("square", 1319, 1319, .1, .05, .05); }, pick: () => tone("triangle", 520, 880, .08, .08), place: () => tone("triangle", 300, 200, .06, .08),
   gear: () => [523, 659, 784].forEach((f, i) => tone("square", f, f, .08, .05, i * .06)), lvl: () => [523, 659, 784, 1047].forEach((f, i) => tone("square", f, f, .14, .07, i * .1)),

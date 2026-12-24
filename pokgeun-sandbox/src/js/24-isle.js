@@ -91,15 +91,8 @@ function fireAI(m, dt, dx, dy, d) {   // true = 이번 프레임 움직임을 �
   return false;
 }
 
-/* ----- 무기마다 다른 3연속 동작 ----- */
-const COMBO = {
-  "🗡️": [["1H_Melee_Attack_Slice_Diagonal", 1], ["1H_Melee_Attack_Slice_Horizontal", 1], ["1H_Melee_Attack_Stab", 1.35, 20, .55]],
-  "🪓": [["1H_Melee_Attack_Chop", 1.05], ["1H_Melee_Attack_Slice_Horizontal", 1, 6], ["1H_Melee_Attack_Chop", 1.35]],
-  "🔨": [["2H_Melee_Attack_Chop", 1.1], ["2H_Melee_Attack_Chop", 1.1], ["2H_Melee_Attack_Chop", 1.5, 14, .1, 1]],
-};
-function nextSwing() {   // [동작, 피해 배율, 더 닿는 거리, 정면 각도, 땅 울림]
-  const P = player, L = COMBO[S.eq.weapon && S.eq.weapon.e] || COMBO["🗡️"]; if (vtime - (P.swT || -9) > 1.1) P.swingN = 0; P.swT = vtime; const s = L[(P.swingN || 0) % L.length]; P.swingN = (P.swingN || 0) + 1; return s;
-}
+/* ----- 무기마다 다른 3연속 동작(WP, 12-w-weapons.js) ----- */
+function nextSwing() { const P = player, L = wpNow().combo; if (vtime - (P.swT || -9) > 1.1) P.swingN = 0; P.swT = vtime; const s = L[(P.swingN || 0) % L.length]; P.swingN = (P.swingN || 0) + 1; return s; }
 
 /* ----- 수정 퍼즐 ----- */
 const cryOf = i => WORLD.byId.get("wcry" + i), cryLit = i => S.ruin || (WORLD.cry && WORLD.cry[i] > 0);

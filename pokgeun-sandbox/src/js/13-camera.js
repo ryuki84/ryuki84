@@ -1,8 +1,8 @@
 /* ----- 3인칭 카메라 ----- */
 let lookYaw = .3, lookManT = -99, camYaw = 0, camManT = -99, TPV_ON = true, camZoom = 1; try { camZoom = clamp(+localStorage.getItem("pokgeun-zoom") || 1, .55, 1.7); } catch (e) {} try { TPV_ON = localStorage.getItem("pokgeun-tpv") !== "0"; } catch (e) {}
 const TPV = () => TPV_ON && started && !lookMode() && (scene === "out" || (scene === "home" && WORLD && WORLD.vreg) || (scene === "dun" && dun && (dun.kind === "world" || dun.kind === "wild") && !dun.arena));
-const lookSig = () => { const L = cbOf(S.cb), q = S.eq; return [KAY.ready, S.job, JSON.stringify(L), q.armor ? q.armor.id : 0, q.ring ? q.ring.id : 0, q.weapon ? q.weapon.e : 0, q.armor ? q.armor.e + q.armor.rar : 0].join(","); };
-const mkPlayer = o => { const armed = o === PK.d; const J = JOBS[S.job], eq = J && J.shot && S.eq.weapon && !TITLE.on ? { ...S.eq, weapon: { ...S.eq.weapon, e: J.wpn.e } } : S.eq;   /* 마법사·사냥꾼은 어떤 무기를 껴도 지팡이·석궁을 들어요 */ const e = KAY.ready ? mkChibi(S.cb, eq, armed) : mkHeroFromLook(S.look, 0, S.eq); e.sig = lookSig() + (armed ? "A" : ""); return e; };
+const lookSig = () => { const L = cbOf(S.cb), q = S.eq; return [KAY.ready, S.job, JSON.stringify(L), q.armor ? q.armor.id : 0, q.ring ? q.ring.id : 0, q.weapon ? q.weapon.e + (q.weapon.rar | 0) : 0, q.armor ? q.armor.e + q.armor.rar : 0].join(","); };
+const mkPlayer = o => { const armed = o === PK.d; const eq = S.eq; const e = KAY.ready ? mkChibi(S.cb, eq, armed) : mkHeroFromLook(S.look, 0, S.eq); e.sig = lookSig() + (armed ? "A" : ""); return e; };
 let curPE = null;
 function refreshLook(e) {
   curPE = e; const armed = e.key0 === PK.d, sig = lookSig() + (armed ? "A" : "");
@@ -28,17 +28,13 @@ function bodyLook() {   // 치비 캐릭터 꾸미기: 기본 3종 + 부위 섞�
   if (!KAY.ready) return head + (KAY.failed ? "<div><small>⚠️ 캐릭터 모델을 불러오지 못했어요.</small></div>" : "<div><small>⏳ 캐릭터를 불러오는 중이에요…</small></div>");
   return head + `<div class="lrow"><button data-cbrand>🎲 무작위</button><small>${TOUCHY ? "위쪽 캐릭터를 끌어서 돌려 보세요" : "왼쪽 캐릭터를 드래그해서 돌려 보세요"}</small></div>` +
     sec("✨ 기본 캐릭터", `<div style="display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 8px">${CB_PRESET.map((p, i) => `<button style="margin:0;padding:4px 10px" data-cbpre="${i}">${p.n}</button>`).join("")}</div>`) +
-    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY) + cols("tc")) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS) + cols("pc")) +
+    sec(`💇 머리 · ${CB_HEAD[L.head]}`, chips("head", CB_HEAD) + swatch("hr", CB_HAIR)) + sec("👁️ 눈동자", swatch("ey", CB_EYE)) + sec("🙂 피부", swatch("sk", CB_SKIN)) + sec(`👕 옷 · ${CB_BODY[L.body]}`, chips("body", CB_BODY) + cols("tc")) + sec(`👖 바지 · ${CB_LEGS[L.legs]}`, chips("legs", CB_LEGS) + cols("pc")) +
     sec(`🎩 모자 · ${CB_HAT[L.hat][0]}`, chips("hat", CB_HAT.map(h => h[0])) + (L.hat ? cols("hc") : "")) +
     sec(`🧣 망토 · ${CB_CAPE[L.cape][0]}`, chips("cape", CB_CAPE.map(c => c[0])) + (L.cape ? cols("cc") : "")) +
     `<div><small>⚔️ 무기와 🛡️ 방패는 던전·오픈월드에서 손에 들려요.</small></div>`;
 }
-function weaponModel(e) {
-  const g = new THREE.Group();
-  if (e === "🪓") { C(g, .035, .035, .62, 0x7d5433, 0, .3, 0); B(g, .28, .2, .05, 0xb8bcc8, .12, .52, 0); }
-  else if (e === "🔨") { C(g, .035, .035, .6, 0x7d5433, 0, .3, 0); B(g, .32, .2, .2, 0x8a8e9e, 0, .6, 0); }
-  else { B(g, .08, .7, .03, 0xd8dce8, 0, .5, 0); B(g, .28, .06, .06, 0xe8b84a, 0, .15, 0); C(g, .035, .035, .2, 0x7d5433, 0, .02, 0); K(g, .045, .1, 0xd8dce8, 0, .9, 0, 4); }
-  g.rotation.x = .9; g.position.set(0, -.38, .05); const w = new THREE.Group(); w.add(g); return w;
+function weaponModel(e) {   // 바닥에 떨어진 무기·예비 캐릭터용(안쪽 묶음을 돌리고 옮겨 써요)
+  const g = new THREE.Group(), w = new THREE.Group(); g.add(wpModel(e, 0, .8)); g.rotation.x = .9; g.position.set(0, -.38, .05); w.add(g); return w;
 }
 function mkAnimal(k) {
   const P = { "🐶": { c: 0xd9a45c, d: 0x8a5a2c, w: 0xfff3d6 }, "🐱": { c: 0xf0a23c, d: 0xc9742a, w: 0xfff3d6 }, "🐰": { c: 0xf6f2ea, d: 0xf28cb0, w: 0xffffff }, "🐔": { c: 0xf6f2ea, d: 0xe8503a, w: 0xffffff }, "🐮": { c: 0xf6f2ea, d: 0x3a3a40, w: 0xffffff }, "🐻": { c: 0x8a5a34, d: 0x5a3a22, w: 0xd9b07c } }[k];

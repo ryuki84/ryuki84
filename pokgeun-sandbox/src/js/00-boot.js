@@ -6,7 +6,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 const THREE = { ...T3, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GLTFLoader, SkeletonUtils };
 // 아티팩트 뷰어는 보안 정책상 data: 주소 읽기를 막아요(blob:은 허용). glTF(JSON) 안에 data:로 넣어 둔 버퍼·이미지를
 // 먼저 blob: 주소로 바꿔서 읽어요. 이 처리가 없으면 아티팩트에서 3D 모델이 전부 실패하고 코드 모델로만 보여요.

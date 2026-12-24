@@ -155,7 +155,7 @@ function drawDun() {
   for (const m of dun.mons) {
     if (Math.abs(m.x / T - camT.x) > 20 || Math.abs((m.y + 8) / T - camT.z) > 14) continue;
     const e = (m.wild || m.demon ? ent : entM)(m, () => { const b = m.wild ? mkWildDino(m.idx, m.boss) : mkMonModel(m.e, m.elite); b.g.scale.multiplyScalar(m.demon ? 1.45 : m.boss && !m.wild ? 1.8 : m.elite ? 1.2 : 1); return b; }, g.dyn);
-    if (e.mon) { e.mv = e.px !== undefined && Math.hypot(m.x - e.px, m.y - e.py) > 6 * DT; e.px = m.x; e.py = m.y; if ((m.wind > 0 || m.cw > 0) && !(e.atkT > 0)) e.atkT = Math.max(m.wind || 0, m.cw || 0) + .45; if (m.flash > (e.lfl || 0) + .02 && !(e.atkT > 0)) e.hitT = .35; e.lfl = m.flash; }
+    if (e.mon) { e.mv = e.px !== undefined && Math.hypot(m.x - e.px, m.y - e.py) > 6 * DT; e.px = m.x; e.py = m.y; if ((m.wind > 0 || m.cw > 0) && !(e.atkT > 0)) e.atkT = Math.max(m.wind || 0, m.cw || 0) + .45; if (m.flash > (e.lfl || 0) + .02 && !(e.atkT > 0)) e.hitT = .35; e.lfl = m.flash; e.dash = m.dashT > 0; }
     const chase = !(m.wild && !m.hostile), dx = P.x - m.x, dy = P.y - m.y, mv = Math.hypot(m.sx || 0, m.sy || 0) > 6;
     e.g.position.set(m.x / T, 0, (m.y + 8) / T); if (chase) face(e.g, dx, dy, 10); else if (mv) face(e.g, m.sx, m.sy, 6); if (e.dino && m.cd > (e.lcd || 0) + .5) e.atkT = .7; e.lcd = m.cd; animE(e, e.mon ? e.mv || m.kb > 0 : mv, e.mon ? (m.spd >= 90 ? 9 : 5) : m.boss ? 5 : 8, .55); flash(e, m.flash > 0);
     const top = e.h * (m.demon ? 1.45 : m.boss && !m.wild ? 1.8 : m.elite ? 1.2 : 1) + .2;
@@ -186,18 +186,20 @@ function drawDun() {
     for (const bl of dun.bolts || []) { const be = ent(bl, () => { const gg = new THREE.Group(), m = new THREE.Mesh(geo("bolt", () => new THREE.BoxGeometry(.18, 7, .18)), HDR(0xbfefff, 2.6, { transparent: true })); m.position.y = 3.5; m.material.userData.own = 1; gg.add(m); return { g: gg, m }; }, g.dyn); be.g.position.set(bl.x / T, 0, (bl.y + 8) / T); be.m.material.opacity = Math.min(1, bl.t * 4); light(bl.x / T, (bl.y + 8) / T, 5, 0xbfefff, 1.5, 1.2); }
   }
   for (const t of dun.tele) { const te = ent(t, () => { const gg = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0xff3a2a, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false })), fill = new THREE.Mesh(new THREE.CircleGeometry(1, 36), new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false })); for (const m of [ring, fill]) { m.geometry.rotateX(-HALF); m.material.userData.own = 1; m.userData.ownGeo = 1; gg.add(m); } fill.position.y = .02; return { g: gg, fill }; }, g.dyn); te.g.position.set(t.x / T, .06, t.y / T); te.g.scale.setScalar(t.r / T); te.fill.scale.setScalar(Math.max(.05, 1 - t.t / t.t0)); light(t.x / T, t.y / T, 5, 0xff4a2a, .6, .8); }
-  for (const q of dun.eproj) { const eq = ent(q, () => { const gg = new THREE.Group(); gg.add(new THREE.Mesh(geo("eorb", () => new THREE.SphereGeometry(.24, 10, 8)), HDR(q.col || 0xc03aff))); return { g: gg }; }, g.dyn); eq.g.position.set(q.x / T, .8, (q.y + 8) / T); light(q.x / T, (q.y + 8) / T, 4, 0xc03aff, .8, 1); }
+  for (const q of dun.eproj) { const eq = ent(q, () => { const gg = new THREE.Group(); gg.add(new THREE.Mesh(geo("eorb", () => new THREE.SphereGeometry(.24, 10, 8)), HDR(q.col || 0xc03aff))); return { g: gg }; }, g.dyn); eq.g.position.set(q.x / T, .8, (q.y + 8) / T); light(q.x / T, (q.y + 8) / T, 4, q.col || 0xc03aff, .8, 1); }
   for (const a of dun.arcs) {
-    if (!a.whirl && a.t0) {   // 칼 높이에서 대각선으로 휘두르는 빛 궤적
+    if (a.clip) { drawTrail(a, g, P, pz); continue; }
+    if (!a.whirl && a.t0) {   // (지난 방식) 칼 높이에서 대각선으로 휘두르는 빛 궤적
       const ar = ent(a, () => { const gg = new THREE.Group(), pv = new THREE.Group(); gg.add(pv); const geo2 = geo("slash", () => { const g2 = new THREE.RingGeometry(.45, 1.45, 28, 1, -HALF - 1.2, 2.4); g2.rotateX(-HALF); return g2; });
         const mk = (c, o) => { const m = new THREE.Mesh(geo2, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); m.userData.own = 1; m.material.userData.own = 1; pv.add(m); return m; };
         const m1 = mk(new THREE.Color(1.8, 2, 2.4), .9), m2 = mk(new THREE.Color(.6, .9, 1.6), .5); m2.scale.setScalar(1.12); return { g: gg, pv, ms: [m1, m2] }; }, g.dyn);
       const u = 1 - a.t / a.t0; ar.g.position.set(P.x / T, 1.05, pz); ar.g.rotation.set(0, a.yaw + (u - .5) * 1.9 * a.dir, 0); ar.pv.rotation.z = .55 * a.dir; ar.pv.scale.setScalar(.85 + u * .35);
       ar.ms.forEach((m, i) => { m.material.opacity = Math.sin(Math.min(1, u * 1.25) * Math.PI) * (i ? .45 : .95); }); continue;
     }
-    const ar = ent(a, () => { const gg = new THREE.Group(), geom = a.whirl ? new THREE.RingGeometry(.8, 1, 36) : new THREE.RingGeometry(.9, 1.55, 20, 1, -Math.atan2(P.dy, P.dx) - .9, 1.8); geom.rotateX(-HALF); const m = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false })); m.userData.own = 1; gg.add(m); return { g: gg, m }; }, g.dyn);
+    const ar = ent(a, () => { const gg = new THREE.Group(), geom = a.whirl ? new THREE.RingGeometry(.8, 1, 36) : new THREE.RingGeometry(.9, 1.55, 20, 1, -Math.atan2(P.dy, P.dx) - .9, 1.8); geom.rotateX(-HALF); const m = new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: a.w ? a.w.col[1] : 0xffffff, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false })); m.userData.own = 1; gg.add(m); return { g: gg, m }; }, g.dyn);
     ar.g.position.set(P.x / T, .6, pz); const k = a.whirl ? (a.r / T) * (1.25 - a.t) : 1; ar.g.scale.setScalar(a.whirl ? k : 1); ar.m.material.opacity = Math.min(1, a.t * 6);
   }
+  drawWfx(g);
   for (const f of dun.fx) otextT(f.txt, f.x / T, (f.y + 8) / T, 1.4 + (.9 - f.t) * 1.2, f.col, Math.min(1, f.t * 2), 15);
   PL0.x = P.x / T; PL0.z = pz; PL0.c = wild ? 0xffe6c0 : 0xffe0b0; PL0.i = wild ? (dk > .25 ? 1.4 : 0) : 1.2; PL0.r = wild ? 9 : 11; PL0.h = 2.4;
   if (started && !modal) G.cursor.visible = false;

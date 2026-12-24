@@ -13,7 +13,7 @@ const open = require('../lib/harness');
   await p.evaluate(() => { __game.enterDungeon(1); __game.dun.mons.length = 0; });
   await until(() => __game.curPE && __game.curPE.armed);
   await p.evaluate(() => { __game.player.atkCd = 0; __game.attack(); }); r.atkOk = await until(() => !!(__game.curPE.one && /Sword_Attack|Attack/.test(__game.curPE.one.getClip().name))); r.atk = await st();
-  r.afterOk = await until(() => !__game.curPE.one && __game.curPE.base === 'Idle'); r.after = await st();
+  r.afterOk = await until(() => !__game.curPE.one && /^Idle/.test(__game.curPE.base || '')); r.after = await st();
   await p.evaluate(() => { __game.player.inv = 0; __game.damageP(1); }); r.hitOk = await until(() => !!(__game.curPE.one && /Hit/.test(__game.curPE.one.getClip().name))); r.hit = await st();
   r.fps = await p.evaluate(() => new Promise(res => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); }; requestAnimationFrame(f); }));
   open.report(r, errs); await b.close();

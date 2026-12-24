@@ -122,9 +122,9 @@ function petXp(n) {
 function matAdd(k, n) { const room = matRoom(k); if (n > room) { if (vtime - (matAdd.wT || -99) > 4) { matAdd.wT = vtime; say("🧺 재료 가방이 가득 찼어요! 가방(Tab)에서 팔거나 버려서 칸을 비워요.", 2400); } n = room; if (n <= 0) return; } S.mat[k] = (S.mat[k] || 0) + n; fx(player.x, player.y - 26 - (dun.fx.length % 4) * 14, `${MAT[k][0]}+${n}`, "#ffffff"); qEvent("mat", k, n); hud(); }
 function hitMon(m, mult) {
   const st = pstats(), crit = Math.random() * 100 < st.crit, d = Math.max(1, Math.round(st.dmg * mult * (.85 + Math.random() * .3) * (crit ? 2 : 1)));
-  m.hp -= d; m.flash = .12; m.kb = .12; if (m.wild) m.hostile = true; hitStop = Math.max(hitStop, crit ? .1 : .055);
+  m.hp -= d; m.flash = .12; m.kb = .12; if (m.wild) m.hostile = true; const W = WPK[HITK]; hitStop = Math.max(hitStop, (W ? W.hs : .055) * (crit ? 1.6 : 1)); (HITFX[HITK] || HITFX.sword)(m);
   burst(m.x, m.y, crit ? 9 : 4, crit ? ["#fff", "#ffd34d"] : ["#fff", "#e8e4d8"], 90, .3); sfx(crit ? "crit" : "hit"); if (crit) shake = Math.max(shake, 3);
-  const a = Math.atan2(m.y - player.y, m.x - player.x); m.kx = Math.cos(a) * (m.boss ? 80 : 220); m.ky = Math.sin(a) * (m.boss ? 80 : 220);
+  const a = Math.atan2(m.y - player.y, m.x - player.x); { const f = (m.boss ? 80 : 220) * (W ? W.kb : 1); m.kx = Math.cos(a) * f; m.ky = Math.sin(a) * f; }
   fx(m.x, m.y - 18, (crit ? "💥" : "") + d, crit ? "#ffd34d" : "#ffffff");
   if (st.ls > 0) heal(Math.max(1, Math.round(d * st.ls / 100)));
   if (m.hp <= 0) killMon(m);
@@ -167,25 +167,27 @@ function gatherNode() {
     return;
   }
 }
-const HIT_AT = .14;   // 공격 버튼 뒤 실제 타격까지(초). 칼이 앞으로 지나가는 순간
-let hitStop = 0;      // 타격 순간 아주 잠깐 멈칫(히트스톱)
+let hitStop = 0;      // 타격 순간 아주 잠깐 멈칫(히트스톱). 무기마다 길이가 달라요
+let HITK = null;      // 지금 때리는 방법: 무기 이름 또는 "fire"·"spin"
 function swingHit(h) {
-  const P = player; let n = 0;
+  const P = player; let n = 0; HITK = h.k || null; swingFx(h);
   for (const m of [...dun.mons]) { const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy); if (d < 58 + (h.reach || 0) + (dun.arena ? 12 * (dun.run.perk.multi || 0) : 0) + (m.boss ? 12 : 0) && (dx * h.dx + dy * h.dy) / (d || 1) > (h.cone || .1)) { hitMon(m, h.mul || 1); n++; } }
-  if (h.quake) { shake = Math.max(shake, 2.5); burst(P.x + h.dx * 34, P.y + 8 + h.dy * 34, 12, ["#d9cfbb", "#a89f92"], 80, .4, 0); }
-  if (n) shake = Math.max(shake, 1.5);
+  HITK = null; if (n) shake = Math.max(shake, h.k === "hammer" ? 3.5 : h.k === "axe" ? 2.2 : h.k === "dagger" ? .8 : 1.5);
 }
-function attack(held) {
-  if (scene !== "dun" || modal) return; const P = player, st = pstats();
+function attack(held) {   // 무기(WP, 12-w-weapons.js)마다 간격·동작·범위·효과가 달라요
+  if (scene !== "dun" || modal) return; const P = player, st = pstats(), w = wpNow();
   if (dun.kind === "world") { if (!held && worldAct()) return; if (buildSel) return; }
-  if (P.atkCd > 0) return; P.atkCd = .42 / st.as; sfx("swing"); P.swingD = -(P.swingD || 1); const sw = nextSwing(); pAnim(sw[0], Math.max(.3, P.atkCd + .05)); dun.arcs.push({ a: Math.atan2(P.dy, P.dx), t: .26, t0: .26, r: 58, whirl: false, dir: P.swingD || 1, yaw: Math.atan2(P.dx, P.dy) });
-  P.pendHit = { t: Math.min(HIT_AT, P.atkCd * .45), dx: P.dx, dy: P.dy, mul: sw[1], reach: sw[2] || 0, cone: sw[3] || .1, quake: sw[4] };   // 휘두르는 동작이 닿는 순간에 판정해요
+  if (P.atkCd > 0) return; P.atkCd = w.cd / st.as; sfx(w.sfx); const s = nextSwing(), dur = Math.max(.28, P.atkCd + .05), hits = s.hits || [[s.hit, s.m]]; pAnim(s.c, dur);
+  dun.arcs.push({ clip: s.c, w, t: dur, t0: dur, r: 58, whirl: false, yaw: Math.atan2(P.dx, P.dy) });
+  if (w.shot && !(dun.kind === "world" && feelTarget())) { P.shotT = s.hit * dur; P.shotM = null; P.shotS = s; return; }   // 지팡이·석궁은 바라보는 쪽으로 쏴요
+  const L = hits.map(([t, m], i) => ({ t: t * dur, n: i, k: w.k, dx: P.dx, dy: P.dy, mul: m, reach: s.rc || 0, cone: s.cone || .1, fx: s.fx }));   // 휘두르는 동작이 닿는 순간에 판정해요
+  P.pendHit = L[0]; P.pendMore = L.slice(1);
   if (dun.kind === "wild") gatherNode(); else if (dun.kind === "world") worldGather();
 }
 function whirl() {
   const P = player; if (scene !== "dun" || P.qCd > 0 || modal) return; const L = skLv("whirl"), r = 84 + 4 * (L - 1);
-  P.qCd = Math.max(2, 5 - .3 * (L - 1)); P.qMax = P.qCd; sfx("whirl"); pAnim("2H_Melee_Attack_Spin", .55); shake = Math.max(shake, 2); dun.arcs.push({ a: 0, t: .25, r, whirl: true });
-  for (const m of [...dun.mons]) if (Math.hypot(m.x - P.x, m.y - P.y) < r + (m.boss ? 12 : 0)) hitMon(m, 1.8 + .25 * (L - 1));
+  P.qCd = Math.max(2, 5 - .3 * (L - 1)); P.qMax = P.qCd; sfx("whirl"); pAnim("2H_Melee_Attack_Spin", .55); shake = Math.max(shake, 2); dun.arcs.push({ a: 0, t: .25, r, whirl: true, w: wpNow() }); wfx("wave", P.x, P.y, { c: wpNow().col[1], r: r / T * 1.15, d0: .42 }); HITK = wpNow().k;
+  for (const m of [...dun.mons]) if (Math.hypot(m.x - P.x, m.y - P.y) < r + (m.boss ? 12 : 0)) hitMon(m, 1.8 + .25 * (L - 1)); HITK = null;
 }
 function fireball() {
   const P = player; if (scene !== "dun" || modal) return; const L = skLv("fire");
@@ -227,24 +229,24 @@ function toggleMount() {
 const MON_WIND = .4;   // 몬스터 공격 예비 동작 시간(초)
 // 정예 패턴. true를 돌려주면 이번 프레임의 일반 이동·공격을 건너뛰어요
 function eliteAI(m, dt, d, dx, dy, st) {
-  const P = player, ai = ELITE[m.elite].ai; m.sk = (m.sk || 0) - dt;
+  const P = player, E = !!m.elite, ai = E ? ELITE[m.elite].ai : m.ai, rs = E ? 1 : 1.5, pw = E ? 1 : .8; m.sk = (m.sk ?? 1 + Math.random() * 2) - dt;
   if (m.dashT > 0) {   // 돌진 중
     m.dashT -= dt; tryMove(m, m.dvx * dt, m.dvy * dt); if (Math.random() < .5) burst(m.x, m.y + 6, 1, ["#cfe8a0", "#8fbf5a"], 30, .3);
-    if (!m.dashHit && d < 30) { m.dashHit = true; damageP(Math.round(m.dmg * 1.3)); }
+    if (!m.dashHit && d < 30) { m.dashHit = true; damageP(Math.round(m.dmg * 1.3 * pw)); }
     return true;
   }
   if (m.cw > 0) {      // 특수 패턴 예비 동작(❗)
     if ((m.cw -= dt) > 0) return true; m.cw = 0;
-    if (ai === "charge") { const L = Math.max(1, d); m.dvx = dx / L * 330; m.dvy = dy / L * 330; m.dashT = .45; m.dashHit = false; sfx("dash"); }
-    else if (ai === "slam") { dun.tele.push({ x: m.x, y: m.y + 8, r: 85, t: .05, t0: .05, dmg: Math.round(m.dmg * 1.6) }); shake = Math.max(shake, 6); }
+    if (ai === "charge") { const L = Math.max(1, d); m.dvx = dx / L * (E ? 330 : 270); m.dvy = dy / L * (E ? 330 : 270); m.dashT = .45; m.dashHit = false; sfx("dash"); }
+    else if (ai === "slam") { dun.tele.push({ x: m.x, y: m.y + 8, r: E ? 85 : 66, t: .05, t0: .05, dmg: Math.round(m.dmg * 1.6 * pw) }); shake = Math.max(shake, E ? 6 : 3); }
     return true;
   }
   if (m.sk > 0 || d > 260) return false;
-  if (ai === "charge" && d > 60 && d < 200) { m.cw = .6; m.sk = 4; return true; }
-  if (ai === "slam" && d < 60) { m.cw = .8; m.sk = 4.5; m.cd = 1.5; dun.tele.push({ x: m.x, y: m.y + 8, r: 85, t: .8, t0: .8, dmg: 0, warn: true }); return true; }
-  if (ai === "shoot" && d > 70) { const L = Math.max(1, d); dun.eproj.push({ x: m.x, y: m.y, vx: dx / L * 190, vy: dy / L * 190, life: 2.5, dmg: Math.round(m.dmg * .9), col: 0xf5d040 }); m.sk = 2.6; m.cw = .25; return false; }
-  if (ai === "spore") { dun.tele.push({ x: P.x, y: P.y + 8, r: 65, t: 1.3, t0: 1.3, dmg: Math.round(m.dmg * 1.2) }); m.sk = 4.2; m.cw = .35; return true; }
-  if (ai === "blink" && d > 70) { const a = Math.atan2(P.y - m.y, P.x - m.x); burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); const nx = P.x + Math.cos(a) * 40, ny = P.y + Math.sin(a) * 40; if (!blocked(nx, ny + 8, 8, 6)) { m.x = nx; m.y = ny; } burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); m.sk = 5; m.cd = 0; return false; }
+  if (ai === "charge" && d > 60 && d < 200) { m.cw = .6; m.sk = 4 * rs; return true; }
+  if (ai === "slam" && d < 60) { m.cw = .8; m.sk = 4.5 * rs; m.cd = 1.5; dun.tele.push({ x: m.x, y: m.y + 8, r: E ? 85 : 66, t: .8, t0: .8, dmg: 0, warn: true }); return true; }
+  if (ai === "shoot" && d > 70) { const L = Math.max(1, d); dun.eproj.push({ x: m.x, y: m.y, vx: dx / L * 190, vy: dy / L * 190, life: 2.5, dmg: Math.round(m.dmg * .9 * pw), col: m.shot || 0xf5d040 }); m.sk = 2.6 * rs; m.cw = .25; return false; }
+  if (ai === "spore") { dun.tele.push({ x: P.x, y: P.y + 8, r: E ? 65 : 48, t: 1.3, t0: 1.3, dmg: Math.round(m.dmg * 1.2 * pw) }); m.sk = 4.2 * rs; m.cw = .35; return true; }
+  if (ai === "blink" && d > 70) { const a = Math.atan2(P.y - m.y, P.x - m.x); burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); const nx = P.x + Math.cos(a) * 40, ny = P.y + Math.sin(a) * 40; if (!blocked(nx, ny + 8, 8, 6)) { m.x = nx; m.y = ny; } burst(m.x, m.y, 12, ["#b8a8ff", "#fff"], 90, .4); m.sk = 5 * rs; m.cd = E ? 0 : .5; return false; }
   return false;
 }
 // 부드러운 이동(2026-12-21): 목표 속도(tvx, tvy)로 서서히 가속·감속해요. e.sx, e.sy = 실제 속도(px/초)
@@ -252,7 +254,7 @@ function glide(e, tvx, tvy, dt, k = 6) { const a = Math.min(1, dt * k); e.sx = (
 function tryMove(e, vx, vy) { if (!blocked(e.x + vx, e.y + 8, 8, 6)) e.x += vx; if (!blocked(e.x, e.y + 8 + vy, 8, 6)) e.y += vy; }
 function updateDun(dt) {
   if (hitStop > 0) { hitStop -= dt; dt *= .12; }   // 히트스톱: 그 순간 전투 시간을 거의 멈춰요
-  if (player.pendHit && (player.pendHit.t -= dt) <= 0) { const h = player.pendHit; player.pendHit = null; if (scene === "dun") swingHit(h); }
+  if (player.pendHit) { for (const h of player.pendMore || []) h.t -= dt; if ((player.pendHit.t -= dt) <= 0) { const h = player.pendHit; player.pendHit = (player.pendMore || []).shift() || null; if (scene === "dun") swingHit(h); } }
   const P = player, st = pstats(), wild = dun.kind === "wild", world = dun.kind === "world";
   for (const k of ["atkCd", "qCd", "eCd", "fCd", "rCd", "dash", "inv", "flash"]) P[k] = Math.max(0, P[k] - dt);
   if (!world) { const MW = dun.map[0].length, MH = dun.map.length, R = wild ? 10 : 7, px = P.x / T | 0, py = P.y / T | 0;
@@ -264,13 +266,13 @@ function updateDun(dt) {
     const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
     if (m.kb > 0) { m.kb -= dt; m.wind = 0; m.cw = 0; m.sx = m.sy = 0; tryMove(m, m.kx * dt, m.ky * dt); continue; }
     if (m.golem && golemAI(m, dt, d, dx, dy)) continue; if (world && !(m.wild && !m.hostile) && fireAI(m, dt, dx, dy, d)) continue;
-    if (m.elite && eliteAI(m, dt, d, dx, dy, st)) continue;
+    if ((m.elite || m.ai) && !(m.wild && !m.hostile) && eliteAI(m, dt, d, dx, dy, st)) continue;
     if (m.wild && !m.hostile) {
       m.wt -= dt;
       if (m.wt <= 0) { m.wt = 1 + Math.random() * 2.5; const a = Math.random() < .4 ? null : Math.random() * 6.28; m.wvx = a === null ? 0 : Math.cos(a) * 28; m.wvy = a === null ? 0 : Math.sin(a) * 28; }
       glide(m, m.wvx, m.wvy, dt, 4); tryMove(m, m.sx * dt, m.sy * dt); continue;
     }
-    { const go = d < (m.hunt || 260) && d > 24; glide(m, go ? dx / d * m.spd : 0, go ? dy / d * m.spd : 0, dt, 9); if (m.sx || m.sy) tryMove(m, m.sx * dt, m.sy * dt); }
+    { const go = d < (m.hunt || 260) && d > 24; const v = go ? m.way ? mobWay(m, dx, dy, d) : [dx / d * m.spd, dy / d * m.spd] : [0, 0]; glide(m, v[0], v[1], dt, 9); if (m.sx || m.sy) tryMove(m, m.sx * dt, m.sy * dt); }
     // 공격 예비 동작(❗): 바로 때리지 않고 잠깐 뜸을 들여요. 그 사이 피하거나 밀쳐내면 공격이 취소돼요
     if (d < 32 && m.cd <= 0 && !(m.wind > 0)) { m.wind = MON_WIND; m.cd = 1 + MON_WIND; }
     if (m.wind > 0 && (m.wind -= dt) <= 0) {
@@ -297,7 +299,7 @@ function updateDun(dt) {
   for (const q of dun.proj) {
     q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
     if (solidTile(Math.floor(q.x / T), Math.floor(q.y / T))) { q.life = 0; continue; }
-    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); hitMon(m, q.m); if (!q.pierce) { q.life = 0; break; } }
+    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); HITK = q.kind === "arrow" ? "bow" : q.kind === "orb" ? "staff" : q.kind || "fire"; hitMon(m, q.m); if (q.boom) { wfx("wave", m.x, m.y, { c: q.col || 0xa8b8ff, r: q.boom / T * 1.1, d0: .4 }); for (const o of [...dun.mons]) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < q.boom) hitMon(o, q.m * .5); } HITK = null; if (!q.pierce) { q.life = 0; break; } }
   }
   dun.proj = dun.proj.filter(q => q.life > 0);
   for (const t of dun.tele) { t.t -= dt; if (t.t <= 0) { t.done = true; if (t.warn) continue; burst(t.x, t.y - 8, 24, ["#ff5a2a", "#ffb02a", "#fff"], 130, .6, 80, .6); sfx("kill"); shake = Math.max(shake, 5); if (t.dmg > 0 && Math.hypot(P.x - t.x, P.y + 8 - t.y) < t.r) damageP(t.dmg); } }
