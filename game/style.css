@@ -229,3 +229,11 @@ body.touch.menu-open #tTop, body.touch.menu-open #hotbar { visibility: hidden; }
 .hero h3 { margin: 0 0 5px; } .faces { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
 #menu .faces button { flex: none; min-height: 38px; padding: 6px 11px; margin: 0; font-size: 12px; background: rgba(255,255,255,.1); color: #fff; }
 #menu .faces button.on { background: #f2a65a; color: #1c2430; }
+
+/* 배를 탈 때 화면 전환 */
+#fade { position: fixed; inset: 0; background: #0b1626; opacity: 0; pointer-events: none; transition: opacity .55s; z-index: 30; }
+#fade.on { opacity: 1; pointer-events: auto; }
+/* 보관함 */
+.bagmode .dscroll .acts { margin-bottom: 10px; }
+.swap { display: flex; gap: 6px; flex: none; } #menu .swap button { flex: 1; margin: 0; white-space: nowrap; min-height: 40px; background: rgba(255,255,255,.1); color: #fff; }
+#menu .swap button.on { background: #f2a65a; color: #1c2430; }

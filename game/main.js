@@ -46,7 +46,23 @@ const VILLAGE = { x: 0, z: 0, r: 18 };
 const SHRINE = { x: -55, z: 38 };
 const PEAK = { x: 48, z: -48 };
 
+// 서리 섬: 북쪽 바다 건너 (배로만 오갈 수 있다)
+const FROST = { x: 0, z: -300, size: 140 };
+const FCAMP = { x: 0, z: -264, r: 11 };
+const FBOSS = { x: 0, z: -326 };
+const inFrost = z => z < -170;
+const regionOf = z => inFrost(z) ? FROST : { x: 0, z: 0, size: WORLD };
+function frostHeight(x, z) {
+  const X = x - FROST.x, Z = z - FROST.z, d = Math.hypot(X, Z) / (FROST.size / 2);
+  let h = fbm(X * 0.035 + 80, Z * 0.035 + 80) * 13 - 2 - Math.pow(Math.max(0, d - 0.55), 2) * 75;
+  for (const [c, r, target] of [[FCAMP, 15, 3], [FBOSS, 18, 6]]) {
+    const v = Math.hypot(x - c.x, z - c.z);
+    if (v < r) { const t = smooth(v / r); h = target * (1 - t) + h * t; }
+  }
+  return h;
+}
 function heightAt(x, z) {
+  if (inFrost(z)) return frostHeight(x, z);
   const d = Math.hypot(x, z) / (WORLD * 0.5);
   let h = fbm(x * 0.022 + 10, z * 0.022 + 10) * 15 - 3.5;
   h -= Math.pow(Math.max(0, d - 0.6), 2) * 90;           // 섬 가장자리
@@ -195,22 +211,46 @@ scene.add(sky);
   scene.add(terrain);
 }
 
+// 서리 섬 지형
+{
+  const g = new THREE.PlaneGeometry(FROST.size, FROST.size, 120, 120);
+  g.rotateX(-Math.PI / 2); g.translate(FROST.x, 0, FROST.z);
+  const pos = g.attributes.position, cols = [], c = new THREE.Color();
+  const snow = new THREE.Color(0xeaf3ff), shade = new THREE.Color(0xb9d2ee), shore = new THREE.Color(0x9fb4c4), rock = new THREE.Color(0x6d7c92), ice = new THREE.Color(0x9adcf2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = heightAt(x, z);
+    pos.setY(i, h);
+    const slope = Math.hypot(heightAt(x + 0.6, z) - heightAt(x - 0.6, z), heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) / 1.2;
+    c.copy(snow).lerp(shade, smooth(clamp(fbm(x * 0.09, z * 0.09) * 1.8 - 0.5, 0, 1)) * 0.7);
+    if (fbm(x * 0.12 + 30, z * 0.12) > 0.66) c.lerp(ice, 0.45);
+    if (h < 1.1) c.lerp(shore, smooth(clamp((1.1 - h) / 0.8, 0, 1)));
+    if (slope > 0.7) c.lerp(rock, smooth(clamp((slope - 0.7) * 2, 0, 0.9)));
+    const b = Math.hypot(x - FBOSS.x, z - FBOSS.z);
+    if (b < 11) c.lerp(ice, 0.6 * (1 - b / 11) + 0.2);
+    cols.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.receiveShadow = true; scene.add(m);
+}
+
 // ---------- 물 (수심에 따른 색 · 해안 거품 · 반짝임) ----------
-const waterDepthTex = (() => {
-  const N = 256, d = new Uint8Array(N * N * 4);
+const depthTex = (R, N) => {
+  const d = new Uint8Array(N * N * 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const h = heightAt((x / (N - 1) - 0.5) * WORLD, (y / (N - 1) - 0.5) * WORLD);
+    const h = heightAt(R.x + (x / (N - 1) - 0.5) * R.size, R.z + (y / (N - 1) - 0.5) * R.size);
     d[(y * N + x) * 4] = clamp(-h / 8, 0, 1) * 255; d[(y * N + x) * 4 + 3] = 255;
   }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
-})();
+};
 const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-  uDepth: { value: null }, uLight: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uDepth: { value: null }, uDepth2: { value: null }, uLight: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uShallow: { value: new THREE.Color(0x19c2c9) }, uDeep: { value: new THREE.Color(0x1660b0) }, uTime: { value: 0 },
 }]);
-waterU.uDepth.value = waterDepthTex;
+waterU.uDepth.value = depthTex(regionOf(0), 256); waterU.uDepth2.value = depthTex(FROST, 160);
 waterU.uTime = U.uTime;
 const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), new THREE.ShaderMaterial({
   uniforms: waterU, transparent: true, depthWrite: false, fog: true,
@@ -220,11 +260,12 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), new THREE.
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `uniform sampler2D uDepth; uniform float uTime, uLight; uniform vec3 uShallow, uDeep, uSunDir; varying vec3 vW;
+  fragmentShader: `uniform sampler2D uDepth, uDepth2; uniform float uTime, uLight; uniform vec3 uShallow, uDeep, uSunDir; varying vec3 vW;
     #include <fog_pars_fragment>
     void main(){
-      vec2 uv = vW.xz / ${WORLD.toFixed(1)} + 0.5;
-      float depth = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 8.0 : texture2D(uDepth, uv).r * 8.0;
+      bool fr = vW.z < -170.0;
+      vec2 uv = (fr ? (vW.xz - vec2(${FROST.x.toFixed(1)}, ${FROST.z.toFixed(1)})) / ${FROST.size.toFixed(1)} : vW.xz / ${WORLD.toFixed(1)}) + 0.5;
+      float depth = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 8.0 : (fr ? texture2D(uDepth2, uv).r : texture2D(uDepth, uv).r) * 8.0;
       float wv = sin(vW.x * 0.9 + uTime * 1.4) * sin(vW.z * 0.8 - uTime * 1.1) + sin(vW.x * 0.37 - vW.z * 0.41 + uTime * 0.8) * 0.6;
       vec3 col = mix(uShallow, uDeep, smoothstep(0.0, 4.5, depth));
       col = mix(col, uDeep * 0.6, smoothstep(5.0, 8.0, depth));
@@ -497,7 +538,7 @@ const NORMAL_NO_FLIP = THREE.ShaderChunk.normal_fragment_begin.replace('normal *
 // 잎/바위 색 보정 (원본 재질의 색조 + 게임 톤에 맞춤)
 const NAT_TINT = { PineTree_Leaves: [0.42, 0.6, 0.32], NormalTree_Leaves: [0.7, 0.86, 0.6], Bush_Leaves: [0.7, 0.86, 0.6],
   BirchTree_Leaves: [0.85, 0.85, 0.55], Rocks: [2.1, 2.1, 2.15], NormalTree_Bark: [1.1, 1.0, 0.95] };
-function natureMat(src, leaves, opacity = 1) {
+function natureMat(src, leaves, opacity = 1, snow = 0) {
   const t = NAT_TINT[src.name];
   const m = new THREE.MeshToonMaterial({ map: src.map, gradientMap: toonGrad, color: t ? new THREE.Color().setRGB(t[0], t[1], t[2], THREE.SRGBColorSpace) : 0xffffff, alphaTest: leaves ? 0.45 : 0,
     side: leaves ? THREE.DoubleSide : THREE.FrontSide, transparent: opacity < 1, opacity });
@@ -516,8 +557,9 @@ function natureMat(src, leaves, opacity = 1) {
         transformed.z += cos(ph * 0.8 + 1.3) * hh * ${(amp * 0.7).toFixed(3)};
         ${leaves ? 'transformed += objectNormal * sin(uTime * 3.2 + position.x * 2.1 + position.z * 1.7 + wp0.x) * 0.018 * hh;' : ''} }`);
     if (leaves) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NORMAL_NO_FLIP);
+    if (snow) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.93, 1.0), ${snow.toFixed(2)});`);
   };
-  m.customProgramCacheKey = () => 'nat' + leaves;
+  m.customProgramCacheKey = () => 'nat' + leaves + snow;
   return m;
 }
 const NAT = {};
@@ -536,6 +578,7 @@ const NAT = {};
     for (const p of parts) { p.geo.computeBoundingBox(); bb.union(p.geo.boundingBox); }
     const size = bb.getSize(new THREE.Vector3());
     NAT[node.name] = { parts, h: size.y, w: Math.max(size.x, size.z) };
+    if (/pine|rock/.test(node.name)) NAT[node.name + '_snow'] = { ...NAT[node.name], parts: parts.map(p => { const snow = p.leaves ? 0.62 : /rock/.test(node.name) ? 0.45 : 0.15; return { ...p, snow, mat: natureMat(p.src, p.leaves, 1, snow) }; }) };
   }
 }
 const natItems = [];
@@ -576,7 +619,7 @@ function natBuild() {
 // 카메라를 가리는 나무: 인스턴스를 숨기고 반투명 복제본으로 대신 그림
 function natFadeObj(it, opacity) {
   const g = new THREE.Group();
-  for (const p of NAT[it.key].parts) g.add(new THREE.Mesh(p.geo, natureMat(p.src, p.leaves, opacity)));
+  for (const p of NAT[it.key].parts) g.add(new THREE.Mesh(p.geo, natureMat(p.src, p.leaves, opacity, p.snow)));
   it.obj.updateMatrix();
   g.matrixAutoUpdate = false; g.matrix.copy(it.obj.matrix);
   return g;
@@ -587,16 +630,27 @@ const TREE_KINDS = {
   round: [['tree_round_a', 4.4, 0.74], ['tree_birch', 5.6, 0.13], ['tree_maple', 5.4, 0.13]],
 };
 function buildTree(kind) {
-  const list = TREE_KINDS[kind === 'pine' ? 'pine' : 'round'];
+  const list = TREE_KINDS[kind.startsWith('pine') ? 'pine' : 'round'];
   let r = srand(), pickK = list[0];
   for (const k of list) { if (r < k[2]) { pickK = k; break; } r -= k[2]; }
   const g = new THREE.Group();
-  natPlace(pickK[0], g, pickK[1], rand(0.85, 1.25));
+  natPlace(pickK[0] + (kind === 'pine_snow' ? '_snow' : ''), g, pickK[1], rand(0.85, 1.25));
   return g;
 }
-function buildRock(big) {
+function buildRock(big, snow = '') {
   const g = new THREE.Group();
-  natPlace(pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']), g, big ? rand(1.5, 2.0) : rand(0.8, 1.1));
+  natPlace(pick(['rock_a', 'rock_b', 'rock_c', 'rock_d']) + snow, g, big ? rand(1.5, 2.0) : rand(0.8, 1.1));
+  return g;
+}
+// 서리 수정 (채집하면 재료)
+const CRYSTAL_SHAPE = mergeParts([[0, 0, 0, 1], [0.42, 0.1, 0.55, -0.35], [-0.4, 0.05, 0.62, 0.4], [0.05, -0.42, 0.5, 0.2], [-0.1, 0.4, 0.45, -0.15]].map(([x, z, k, tilt]) => {
+  const g = new THREE.CylinderGeometry(0.02, 0.26 * (0.6 + k * 0.4), 1.7 * k, 6).toNonIndexed(); g.rotateZ(k === 1 ? 0.06 : -Math.sign(x || tilt) * Math.abs(tilt)); g.computeVertexNormals();
+  return [g, 0x8fe3ff, x, 0.8 * k, z];
+}));
+const CRYSTAL_MAT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGrad, emissive: 0x2aa8e8, emissiveIntensity: 0.45 });
+function buildFrostCrystal() {
+  const g = new THREE.Group(), m = new THREE.Mesh(CRYSTAL_SHAPE, CRYSTAL_MAT);
+  m.castShadow = true; g.add(m); g.scale.setScalar(rand(0.85, 1.2));
   return g;
 }
 function buildBush() {
@@ -638,6 +692,7 @@ function grassMaterial(strength) {
   m.customProgramCacheKey = () => 'grass' + strength;
   return m;
 }
+const meadow = []; // 서리 섬에 있을 때는 그리지 않는다
 function scatter(count, ok) {
   const pts = [];
   for (let tries = 0; pts.length < count && tries < count * 6; tries++) {
@@ -678,7 +733,7 @@ const grassOk = (x, z, h) => {
     const n = fbm(x * 0.04 + 9, z * 0.04);
     grass.setColorAt(i, tint.setRGB(0.8 + n * 0.4, 0.9 + n * 0.2, 0.8));
   });
-  grass.receiveShadow = true; grass.frustumCulled = false;
+  grass.receiveShadow = true; grass.frustumCulled = false; meadow.push(grass);
   scene.add(grass);
 
   // 꽃
@@ -694,7 +749,7 @@ const grassOk = (x, z, h) => {
     flowers.setMatrixAt(i, m4);
     flowers.setColorAt(i, FC[Math.floor(fbm(x * 0.07, z * 0.07 + 40) * 13) % FC.length]);
   });
-  flowers.frustumCulled = false; flowers.receiveShadow = true;
+  meadow.push(flowers); flowers.frustumCulled = false; flowers.receiveShadow = true;
   scene.add(flowers);
 }
 
@@ -708,7 +763,7 @@ for (let i = 0; i < (COARSE ? 10 : 20); i++) {
   const c = new THREE.Mesh(mergeParts(parts), CLOUD_MAT);
   c.position.set(rand(-180, 180), rand(55, 80), rand(-180, 180));
   c.scale.setScalar(rand(0.8, 1.6));
-  scene.add(c); clouds.push(c);
+  scene.add(c); clouds.push(c); c.userData.z = c.position.z;
 }
 
 // ---------- 반딧불이 (밤) ----------
@@ -726,6 +781,23 @@ const fireflies = new THREE.Points(fireflyGeo, new THREE.PointsMaterial({ map: d
 fireflies.frustumCulled = false;
 const fireflyData = Array.from({ length: FIREFLY_N }, () => ({ ax: 0, az: 0, ph: Math.random() * 10, init: false }));
 scene.add(fireflies);
+
+// ---------- 눈 (서리 섬) ----------
+const SNOW_N = COARSE ? 260 : 500, SNOW_R = 22;
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: SNOW_N * 3 }, () => Math.random()), 3));
+const snowU = { uC: { value: new THREE.Vector3() }, uTime: U.uTime, uMap: { value: dotTex }, uPx: { value: 1 } };
+const snowfall = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
+  uniforms: snowU, transparent: true, depthWrite: false,
+  vertexShader: `uniform vec3 uC; uniform float uTime, uPx;
+    void main(){ float R = ${(SNOW_R * 2).toFixed(1)};
+      vec3 p = position * R + vec3(uTime * 1.2 + sin(uTime + position.y * 20.0) * 0.6, -uTime * (2.0 + position.x * 1.5), uTime * 0.5);
+      p = mod(p - uC, R) - R * 0.5 + uC; // 언제나 플레이어 둘레에 내린다
+      vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (90.0 + position.z * 60.0) / -mv.z; }`,
+  fragmentShader: 'uniform sampler2D uMap; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, texture2D(uMap, gl_PointCoord).a * 0.85); }',
+}));
+snowfall.frustumCulled = false; snowfall.visible = false;
+scene.add(snowfall);
 
 // 캐릭터
 const CAP = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 12);
@@ -854,9 +926,9 @@ function buildSkeleton(elite) {
   ud.anim.once('Spawn_Ground_Skeletons', 1.3, 0.01);
   return g;
 }
-function buildGolem() {
+function buildGolem(stone = 0x6f7480, top = 0x4f8a3a, light = 0x66e0ff) {
   const g = new THREE.Group();
-  const s = mat(0x6f7480), moss = mat(0x4f8a3a), glow = mat(0x66e0ff, { emissive: 0x66e0ff, emissiveIntensity: 1 });
+  const s = mat(stone), moss = mat(top), glow = mat(light, { emissive: light, emissiveIntensity: 1 });
   mesh(new THREE.DodecahedronGeometry(1.2, 0), s, 0, 2.2, 0, g).scale.set(1.3, 1, 1);
   mesh(new THREE.DodecahedronGeometry(0.6, 0), s, 0, 3.6, 0.2, g);
   mesh(new THREE.BoxGeometry(0.5, 0.2, 0.1), glow, 0, 3.65, 0.72, g);
@@ -866,6 +938,71 @@ function buildGolem() {
   const lL = mesh(new THREE.BoxGeometry(0.6, 1.1, 0.6), s, 0.6, 0.55, 0, g);
   const lR = mesh(new THREE.BoxGeometry(0.6, 1.1, 0.6), s, -0.6, 0.55, 0, g);
   g.userData.legs = [lL, lR]; g.userData.arms = [aL, aR];
+  return g;
+}
+
+function buildFrostSlime(elite) {
+  const g = buildSlime(elite ? 0xb05aff : 0x9fdcff);
+  const ice = mat(0xd8f4ff, { emissive: 0x4fb8e8, emissiveIntensity: 0.35 });
+  for (const [x, y, z, k, r] of [[0, 0.62, -0.05, 1, 0], [0.24, 0.5, -0.1, 0.7, -0.5], [-0.24, 0.5, -0.1, 0.7, 0.5]]) mesh(new THREE.ConeGeometry(0.13 * k, 0.55 * k, 5), ice, x, y, z, g.userData.squash).rotation.z = r;
+  return g;
+}
+function buildWolf(elite) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fur = mat(elite ? 0x8a6fc0 : 0xdfe8f2), back = mat(elite ? 0x5d4a90 : 0x8fa3bb), dark = mat(0x2a2f3d), eye = mat(0x58d0ff, { emissive: 0x58d0ff, emissiveIntensity: 1 });
+  const lie = (m, x = 1, z = 1) => { m.rotation.x = Math.PI / 2; m.scale.set(x, 1, z); return m; };
+  lie(mesh(CAP(0.33, 0.75), fur, 0, 0.78, -0.1, body));
+  lie(mesh(CAP(0.29, 0.7), back, 0, 0.92, -0.12, body));
+  mesh(S(0.4, 12, 10), fur, 0, 0.86, 0.4, body);
+  const head = new THREE.Group(); head.position.set(0, 1.16, 0.72); body.add(head);
+  mesh(S(0.29, 12, 10), fur, 0, 0, 0, head); mesh(S(0.25, 12, 10), back, 0, 0.08, -0.06, head);
+  lie(mesh(CAP(0.115, 0.2), fur, 0, -0.07, 0.3, head)); mesh(S(0.06, 8, 6), dark, 0, -0.03, 0.5, head);
+  for (const x of [1, -1]) {
+    mesh(new THREE.ConeGeometry(0.1, 0.28, 5), back, 0.16 * x, 0.32, -0.04, head);
+    mesh(S(0.045, 8, 6), eye, 0.12 * x, 0.06, 0.25, head);
+  }
+  const tail = new THREE.Group(); tail.position.set(0, 0.95, -0.72); body.add(tail);
+  const t = mesh(CAP(0.12, 0.42), back, 0, 0.12, -0.26, tail); t.rotation.x = -1.0;
+  const paws = [];
+  for (const [x, z] of [[0.2, 0.38], [-0.2, 0.38], [0.2, -0.5], [-0.2, -0.5]]) {
+    const l = new THREE.Group(); l.position.set(x, 0.62, z); body.add(l);
+    mesh(CAP(0.085, 0.4), fur, 0, -0.28, 0, l); paws.push(l);
+  }
+  Object.assign(g.userData, { paws, tail, body, head });
+  return g;
+}
+function buildShaman() {
+  const g = makeChar('Skeleton_Minion', { scale: 0.78, ol: !COARSE }), ud = g.userData;
+  attach(ud.handR, 'staff');
+  const robe = mat(0x3f6fb5, { side: THREE.DoubleSide });
+  const hood = mesh(new THREE.ConeGeometry(0.72, 1.0, 10), robe, 0, 1.08, 0, ud.model.getObjectByName('head') || ud.model); hood.userData.noHull = true;
+  const orb = mesh(new THREE.OctahedronGeometry(0.2), mat(0x9fe8ff, { emissive: 0x3fc0ff, emissiveIntensity: 1 }), 0, 2.45, 0, g); orb.userData.noHull = true;
+  ud.orb = orb; ud.anim.once('Spawn_Ground_Skeletons', 1.3, 0.01);
+  return g;
+}
+function buildGiant() {
+  const g = buildGolem(0x86aede, 0xf4f9ff, 0xff5a4a), ice = mat(0xc9f1ff, { emissive: 0x3fa8e0, emissiveIntensity: 0.4 });
+  for (const x of [1, -1]) {
+    mesh(new THREE.ConeGeometry(0.2, 1.1, 6), ice, 0.45 * x, 4.3, 0.1, g).rotation.z = -0.5 * x;
+    for (const [y, k] of [[3.4, 1], [3.1, 0.7]]) mesh(new THREE.ConeGeometry(0.26 * k, 1.1 * k, 6), ice, (1.5 + (1 - k)) * x, y, -0.1, g).rotation.z = -0.6 * x;
+  }
+  g.scale.setScalar(1.3);
+  return g;
+}
+function buildBoat() {
+  const g = new THREE.Group(), wood = mat(0x9a6238), dark = mat(0x6b4423);
+  const hull = mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0x9a6238, { side: THREE.DoubleSide }), 0, 0.55, 0, g); hull.scale.set(0.95, 0.85, 2.1);
+  const rim = mesh(new THREE.TorusGeometry(1, 0.07, 6, 28), dark, 0, 0.55, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(0.95, 2.1, 1);
+  mesh(new THREE.BoxGeometry(1.7, 0.08, 0.4), wood, 0, 0.45, -0.7, g); mesh(new THREE.BoxGeometry(1.7, 0.08, 0.4), wood, 0, 0.45, 0.8, g);
+  mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), dark, 0, 1.9, 0.1, g);
+  const sail = mesh(new THREE.PlaneGeometry(1.7, 1.9, 4, 1), mat(0xf6ead2, { side: THREE.DoubleSide }), 0, 2.4, 0.2, g);
+  const p = sail.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.35 * (1 - (p.getX(i) / 0.85) ** 2)); sail.geometry.computeVertexNormals();
+  return g;
+}
+function buildStorage() {
+  const g = new THREE.Group();
+  g.add(propModel('chest', { scale: 0.85, ol: 0.03 }));
+  const c = propModel('crate', { scale: 3.4, ol: COARSE ? 0 : 0.01 }); c.position.set(1.0, 0, -0.35); c.rotation.y = 0.4; g.add(c);
   return g;
 }
 
@@ -939,6 +1076,7 @@ const BUILD_DEFS = {
   fence: { name: '나무 울타리', build: buildFence, r: 0.5 },
   flower: { name: '꽃 화분', build: buildFlower, r: 0.4 },
   lantern: { name: '가로등', build: buildLantern, r: 0.3 },
+  storage: { name: '보관함', build: buildStorage, r: 0.9 },
   hut: { name: '작은 오두막', build: () => buildHut('home_B'), r: 2.3 },
 };
 
@@ -965,6 +1103,7 @@ const AFFIXES = [
   { pre: '잔혹한', apply: w => { w.dmg = Math.round(w.dmg * 1.25); } },
   { pre: '수호자의', apply: w => { w.hp += randi(20, 40); } },
   { pre: '불꽃의', apply: w => { w.fire += randi(3, 8); } },
+  { pre: '서리의', apply: w => { w.frost += randi(2, 3); } }, // 맞은 적이 느려지는 시간(초)
 ];
 function rollRarity(luck = 0) {
   let total = 0;
@@ -976,7 +1115,7 @@ function makeWeapon(level, rarity = rollRarity(), baseName) {
   const b = baseName ? BASES.find(x => x.base === baseName) : pick(BASES);
   const scale = RARITY[rarity].mult * (1 + (level - 1) * 0.1);
   const w = { id: Math.random().toString(36).slice(2, 9), base: b.base, rarity, dmg: Math.round(b.dmg * scale * rand(0.9, 1.1)),
-    spd: b.spd, gather: b.gather, ls: 0, hp: 0, fire: 0, lvl: level };
+    spd: b.spd, gather: b.gather, ls: 0, hp: 0, fire: 0, frost: 0, lvl: level };
   const affs = [...AFFIXES].sort(() => Math.random() - 0.5).slice(0, rarity);
   affs.forEach(a => a.apply(w));
   w.name = `${affs[0] ? affs[0].pre + ' ' : ''}${MATERIALS[rarity]} ${b.base}`;
@@ -1033,11 +1172,11 @@ function weaponDesc(w) {
 // ============================================================
 const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
-  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0 },
-  items: [], equipped: null, armor: null, ring: null, bagLv: 0,
+  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0, frost: 0 },
+  items: [], store: [], equipped: null, armor: null, ring: null, bagLv: 0,
   look: { head: 0, helm: true }, // 얼굴 번호, 투구 보이기
   quest: 0, questActive: false, questBase: 0,
-  kills: { slime: 0, skeleton: 0, golem: 0 },
+  kills: { slime: 0, skeleton: 0, golem: 0, frostslime: 0, wolf: 0, shaman: 0, giant: 0 }, frostSeen: false,
   structures: [], glider: false, shrineDone: false, shrineChestOpened: false,
   openedChests: [], time: 0.28, spawn: { x: 0, z: 4 },
 };
@@ -1161,6 +1300,23 @@ placeResources();
     n++;
   }
 }
+// 서리 섬 자원
+{
+  let n = 0, tries = 0;
+  const free = (x, z) => Math.hypot(x - FCAMP.x, z - FCAMP.z) > FCAMP.r + 1 && Math.hypot(x - FBOSS.x, z - FBOSS.z) > 13 && !(Math.abs(x) < 4 && z > FCAMP.z);
+  const kinds = [['crystal', 26], ['rock', 40], ['tree', 95], ['bush', 12]];
+  for (const [type, count] of kinds) for (n = 0, tries = 0; n < count && tries < 2500; tries++) {
+    const x = FROST.x + (srand() - 0.5) * 120, z = FROST.z + (srand() - 0.5) * 120, h = heightAt(x, z);
+    if (h < 1 || !free(x, z) || resources.some(o => Math.hypot(o.x - x, o.z - z) < 2.6)) continue;
+    const big = srand() < 0.45;
+    const m = type === 'crystal' ? buildFrostCrystal() : type === 'rock' ? buildRock(big, '_snow') : type === 'tree' ? buildTree('pine_snow') : buildBush();
+    const hp = { crystal: 5, rock: big ? 6 : 4, tree: 4, bush: 1 }[type];
+    m.position.set(x, h - 0.05, z); m.rotation.y = srand() * 6; scene.add(m);
+    const o = { type, mesh: m, x, z, hp, maxHp: hp, alive: true, regrow: 0, shake: 0, ripe: true };
+    if (type !== 'bush') o.col = addStatic(x, z, { crystal: 0.8, rock: big ? 1.3 : 0.9, tree: 0.5 }[type], o);
+    resources.push(o); n++;
+  }
+}
 natBuild();
 
 // 마을
@@ -1208,6 +1364,32 @@ function placeVillage() {
 }
 placeVillage();
 
+// 보관함 · 배 · 서리 섬 야영지
+const STORAGES = [{ x: -7.5, z: -13 }, { x: FCAMP.x + 5, z: FCAMP.z - 3 }]; // 처음부터 놓여 있는 보관함
+const FIRES = [{ x: FCAMP.x - 1, z: FCAMP.z + 1 }]; // 꺼지지 않는 모닥불
+const BOATS = [ // 배, 타는 곳
+  { x: 0, z: -96.5, rot: 0, dock: { x: 0, z: -92.5 }, to: 1 },
+  { x: 0, z: -243.5, rot: Math.PI, dock: { x: 0, z: -248 }, to: 0 },
+];
+for (const o of STORAGES) { const m = buildStorage(); m.position.set(o.x, heightAt(o.x, o.z), o.z); scene.add(m); addStatic(o.x, o.z, 0.9); }
+for (const b of BOATS) {
+  b.mesh = buildBoat(); b.mesh.position.set(b.x, -0.25, b.z); b.mesh.rotation.y = b.rot; scene.add(b.mesh); addStatic(b.x, b.z, 1.6);
+  const dir = Math.sign(b.z - b.dock.z);
+  for (let i = 0; i < 8; i++) { // 나무 선착장
+    const z = b.dock.z + dir * (0.6 + i * 0.6);
+    const p = mesh(new THREE.BoxGeometry(1.7, 0.12, 0.54), mat(i % 2 ? 0xa9784a : 0xb98a58), b.x + 2.2, 0.62, z); scene.add(p);
+    if (i % 3 === 1) for (const sx of [1, -1]) scene.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.4, 6), mat(0x6b4423), b.x + 2.2 + sx * 0.8, -0.2, z));
+  }
+  const lb = makeLabel(b.to ? '⛵ 북쪽 나루' : '⛵ 서리 섬 나루', '#e8f6ff', 36); lb.position.set(b.x, 4.4, b.z); scene.add(lb);
+}
+{
+  const fire = buildCampfire(), f = FIRES[0]; fire.position.set(f.x, heightAt(f.x, f.z), f.z); scene.add(fire); f.mesh = fire; addStatic(f.x, f.z, 0.9);
+  const home = propModel('home_B', { scale: 4.4, ol: COARSE ? 0 : 0.008 }); home.position.set(FCAMP.x - 6, heightAt(FCAMP.x - 6, FCAMP.z - 5) - 0.05, FCAMP.z - 5); home.rotation.y = 0.7; scene.add(home); addStatic(FCAMP.x - 6, FCAMP.z - 5, 2.3);
+  for (const [x, z] of [[4, 6], [-6, 4]]) { const l = buildLantern(); l.position.set(FCAMP.x + x, heightAt(FCAMP.x + x, FCAMP.z + z), FCAMP.z + z); scene.add(l); villageProps.push(l); }
+  const lb = makeLabel('🏕️ 눈바람 야영지', '#e8f6ff', 40); lb.position.set(FCAMP.x, 7.2, FCAMP.z - 6); scene.add(lb);
+}
+const safeZone = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || Math.hypot(x - FCAMP.x, z - FCAMP.z) < FCAMP.r;
+
 // 고대 유적 (퍼즐)
 const crystals = [];
 let shrineChest = null;
@@ -1248,6 +1430,9 @@ function addChest(id, x, z, golden, hidden = false) {
 }
 addChest('peak', PEAK.x, PEAK.z + 1, true);
 addChest('beach', -68, -38, false);
+addChest('frost1', -36, -284, false);
+addChest('frost2', 30, -290, false);
+addChest('frostpeak', 0, -341, true);
 addChest('forest', 30, 55, false);
 addChest('cliff', -20, -75, false);
 shrineChest = addChest('shrine', SHRINE.x, SHRINE.z, true, true);
@@ -1506,12 +1691,24 @@ const enemies = [];
 const ETYPES = {
   slime: { name: '슬라임', hp: 32, speed: 2.4, dmg: 6, xp: 12, gold: [1, 4], r: 0.6, reach: 1.3, aggro: 12 },
   skeleton: { name: '해골 병사', hp: 70, speed: 4.4, dmg: 11, xp: 30, gold: [3, 9], r: 0.6, reach: 1.7, aggro: 15 },
+  frostslime: { name: '서리 슬라임', hp: 62, speed: 2.8, dmg: 10, xp: 28, gold: [3, 8], r: 0.6, reach: 1.3, aggro: 12, slow: 2.5 },
+  wolf: { name: '눈늑대', hp: 78, speed: 5.4, dmg: 14, xp: 42, gold: [4, 10], r: 0.6, reach: 4.2, aggro: 17, lunge: true, drop: 0.35 },
+  shaman: { name: '서리 주술사', hp: 64, speed: 3.0, dmg: 13, xp: 50, gold: [6, 14], r: 0.6, reach: 11, aggro: 16, ranged: true, slow: 2, drop: 0.45 },
+  giant: { name: '서리 거인', hp: 1500, speed: 2.3, dmg: 34, xp: 700, gold: [140, 220], r: 1.9, reach: 3.6, aggro: 22, boss: true, slow: 2, top: 6.4 },
   golem: { name: '바위 골렘', hp: 520, speed: 2.0, dmg: 26, xp: 220, gold: [40, 80], r: 1.5, reach: 2.8, aggro: 18, boss: true },
 };
 const ENEMY_MATS = { // [재료, 확률, 최소, 최대]
   slime: [['hide', 0.4, 1, 1]],
   skeleton: [['bone', 0.65, 1, 2], ['hide', 0.35, 1, 1]],
   golem: [['ore', 1, 6, 9], ['stone', 1, 5, 8]],
+  frostslime: [['hide', 0.4, 1, 2], ['frost', 0.2, 1, 1]],
+  wolf: [['hide', 0.8, 1, 2]],
+  shaman: [['bone', 0.7, 1, 2], ['frost', 0.45, 1, 1]],
+  giant: [['frost', 1, 8, 12], ['ore', 1, 6, 9]],
+};
+const MONSTER_MESH = {
+  slime: elite => buildSlime(elite ? 0xb05aff : pick([0x62d26f, 0x5ac8e8, 0xf2c94e])), skeleton: buildSkeleton, golem: () => buildGolem(),
+  frostslime: buildFrostSlime, wolf: buildWolf, shaman: buildShaman, giant: buildGiant,
 };
 const hpBarGeo = new THREE.PlaneGeometry(1, 0.12);
 class Enemy {
@@ -1520,7 +1717,7 @@ class Enemy {
     const lvlScale = 1 + (state.level - 1) * 0.12;
     this.maxHp = Math.round(this.def.hp * lvlScale * (elite ? 2.5 : 1));
     this.hp = this.maxHp;
-    this.mesh = type === 'slime' ? buildSlime(elite ? 0xb05aff : pick([0x62d26f, 0x5ac8e8, 0xf2c94e])) : type === 'skeleton' ? buildSkeleton(elite) : buildGolem();
+    this.mesh = MONSTER_MESH[type](elite);
     this.rig = this.mesh.userData.anim || null;
     if (this.rig) this.spawnT = 1.1;
     if (elite) this.mesh.scale.setScalar(1.4);
@@ -1540,6 +1737,9 @@ class Enemy {
       scene.add(this.label);
     }
   }
+  damage() { return Math.round(this.def.dmg * (1 + (state.level - 1) * 0.1) * (this.elite ? 1.6 : 1)); }
+  strike(mult = 1) { if (!player.dead) damagePlayer(Math.round(this.damage() * mult), this.pos, false, this.def.slow); }
+  shoot(spread) { shootIce(this.pos, Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) + spread, this.damage(), this.def.slow, this.def.boss ? 1.5 : 1); }
   hit(dmg, from, crit) {
     if (this.dead) return;
     this.hp -= dmg;
@@ -1561,7 +1761,7 @@ class Enemy {
     gainXp(Math.round(this.def.xp * (this.elite ? 3 : 1) * (1 + (state.level - 1) * 0.1)));
     const n = randi(...this.def.gold) * (this.elite ? 3 : 1);
     dropGold(this.pos, n);
-    const chance = this.def.boss ? 1 : this.elite ? 0.9 : this.type === 'skeleton' ? 0.4 : 0.25;
+    const chance = this.def.boss ? 1 : this.elite ? 0.9 : this.def.drop ?? (this.type === 'skeleton' ? 0.4 : 0.25);
     if (Math.random() < chance) {
       const r = this.def.boss ? Math.max(2, rollRarity(2)) : rollRarity(this.elite ? 1.5 : 0);
       dropItem(this.pos, makeGear(state.level, r));
@@ -1569,7 +1769,7 @@ class Enemy {
     if (this.def.boss) dropItem(this.pos, makeWearable(pick(['armor', 'ring']), state.level + 1, Math.max(2, rollRarity(2))));
     for (const [k, p, lo, hi] of ENEMY_MATS[this.type]) if (this.elite || Math.random() < p) addRes(k, randi(lo, hi) * (this.elite ? 2 : 1), this.pos);
     sfx(180, 0.25, 'sawtooth', 0.05, -120);
-    if (this.def.boss) { toast('🏔️ 바위 골렘을 쓰러뜨렸다!', '#ffb35a'); golemTimer = 180; }
+    if (this.def.boss) { toast(`🏔️ ${this.def.name}을 쓰러뜨렸다!`, '#ffb35a'); bossTimer[this.type] = 180; }
   }
   update(dt) {
     this.t += dt;
@@ -1598,28 +1798,48 @@ class Enemy {
       return true;
     }
     const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z, dist = Math.hypot(dx, dz);
-    const inVillage = Math.hypot(this.pos.x, this.pos.z) < VILLAGE.r;
+    const inVillage = safeZone(this.pos.x, this.pos.z);
     const nearFire = fireNear(this.pos.x, this.pos.z, 5);
     let mvx = 0, mvz = 0, speed = this.def.speed;
+    if (this.slow > 0) { this.slow -= dt; speed *= 0.5; }
     const aggro = !player.dead && !inVillage && !nearFire && (dist < this.def.aggro || (this.aggroed && dist < this.def.aggro * 1.8));
-    if (this.stun > 0) {
+    if (this.leap > 0) { // 눈늑대 돌진
+      this.leap -= dt; mvx = Math.sin(this.face); mvz = Math.cos(this.face); speed = 13;
+      if (dist < 1.3 && !this.bit) { this.bit = true; this.strike(); }
+    } else if (this.stun > 0) {
       this.stun -= dt;
       mvx = this.kb.x; mvz = this.kb.y; speed = 1; this.kb.multiplyScalar(0.85);
     } else if (this.windup > 0) {
       this.windup -= dt;
       if (this.windup <= 0) {
         // 공격 판정
-        if (dist < this.def.reach + 0.6 && !player.dead) damagePlayer(Math.round(this.def.dmg * (1 + (state.level - 1) * 0.1) * (this.elite ? 1.6 : 1)), this.pos);
-        this.atkCd = this.def.boss ? 2.2 : 1.3;
-        if (this.def.boss) { sfx(70, 0.3, 'sawtooth', 0.08); shake = 0.4; }
+        this.atkCd = this.def.boss ? 2.2 : this.def.ranged ? 2.4 : 1.3;
+        if (this.act === 'slam') { // 거인의 내려찍기: 뛰어오르거나 구르면 피할 수 있다
+          ring(this.pos, SLAM_R, 0x9fe8ff); sfx(55, 0.5, 'sawtooth', 0.1); shake = 0.7;
+          if (dist < SLAM_R && player.onGround) this.strike(1.2);
+        } else if (this.act === 'volley') for (let i = -2; i <= 2; i++) this.shoot(i * 0.22);
+        else if (this.def.ranged) this.shoot(0);
+        else if (this.def.lunge) { this.leap = 0.32; this.bit = false; sfx(320, 0.12, 'sawtooth', 0.03, -120); }
+        else {
+          if (dist < this.def.reach + 0.6) this.strike();
+          if (this.def.boss) { sfx(70, 0.3, 'sawtooth', 0.08); shake = 0.4; }
+        }
+        this.act = null;
       }
     } else if (aggro) {
       this.atkCd -= dt;
       this.face = Math.atan2(dx, dz);
-      if (dist > this.def.reach) { mvx = dx / dist; mvz = dz / dist; }
-      else if (this.atkCd <= 0) {
+      if (this.type === 'giant' && this.atkCd <= 0 && dist < 16) {
+        this.turn = (this.turn || 0) + 1;
+        this.act = dist > 6 ? 'volley' : this.turn % 2 ? 'slam' : null;
+        if (this.act) { this.windup = this.act === 'slam' ? 1.15 : 0.7; if (this.act === 'slam') warnCircle(this.pos, SLAM_R, 1.15); }
+      }
+      if (this.windup > 0) { /* 큰 기술 준비 중 */ }
+      else if (this.def.ranged && dist < 5) { mvx = -dx / dist; mvz = -dz / dist; } // 가까이 오면 물러난다
+      else if (dist > this.def.reach) { mvx = dx / dist; mvz = dz / dist; }
+      if (!(this.windup > 0) && dist <= this.def.reach && this.atkCd <= 0) {
         this.windup = this.def.boss ? 0.8 : 0.5;
-        if (this.rig) { const n = this.elite || Math.random() < 0.5 ? '1H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Horizontal'; this.rig.once(n, this.rig.dur(n) * 0.45 / 0.5, 0.06, 0.75); }
+        if (this.rig) { const n = this.def.ranged ? 'Spellcast_Shoot' : this.elite || Math.random() < 0.5 ? '1H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Horizontal'; this.rig.once(n, this.rig.dur(n) * 0.45 / 0.5, 0.06, 0.75); }
       }
     } else {
       this.aggroed = false;
@@ -1632,7 +1852,7 @@ class Enemy {
     }
     if (mvx || mvz) {
       const nx = this.pos.x + mvx * speed * dt, nz = this.pos.z + mvz * speed * dt;
-      if (heightAt(nx, nz) > 0.3) { this.pos.x = nx; this.pos.z = nz; }
+      if (heightAt(nx, nz) > 0.3 && !(this.def.boss && safeZone(nx, nz))) { this.pos.x = nx; this.pos.z = nz; }
       resolveCollision(this.pos, this.def.r * (this.elite ? 1.3 : 1));
     }
     this.pos.y = heightAt(this.pos.x, this.pos.z);
@@ -1640,7 +1860,14 @@ class Enemy {
     // 애니메이션
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.face;
-    if (this.type === 'slime') {
+    if (ud.orb) { ud.orb.rotation.y += dt * 2; ud.orb.position.y = 2.45 + Math.sin(this.t * 2) * 0.1; ud.orb.scale.setScalar(this.windup > 0 ? 1.7 : 1); }
+    if (ud.paws) {
+      const run = moving ? (aggro || this.leap > 0 ? 15 : 7) : 0, sw = run ? Math.sin(this.t * run) * 0.75 : 0;
+      ud.paws.forEach((l, i) => { l.rotation.x = i === 0 || i === 3 ? sw : -sw; });
+      ud.tail.rotation.y = Math.sin(this.t * 5) * 0.35;
+      ud.body.position.y = this.leap > 0 ? 0.45 : run ? Math.abs(Math.sin(this.t * run)) * 0.08 : 0;
+      ud.body.scale.y = this.windup > 0 ? 0.8 : 1; ud.head.rotation.x = this.windup > 0 ? 0.35 : 0; // 웅크리면 곧 달려든다
+    } else if (ud.squash) {
       const hop = Math.abs(Math.sin(this.t * (moving ? 9 : 3)));
       this.mesh.position.y += hop * (moving ? 0.5 : 0.08);
       ud.squash.scale.set(1 + (1 - hop) * 0.15, 0.8 - (1 - hop) * 0.15 + (this.windup > 0 ? 0.3 : 0), 1 + (1 - hop) * 0.15);
@@ -1653,7 +1880,7 @@ class Enemy {
       if (ud.tail) ud.tail.rotation.y = Math.sin(this.t * 4) * 0.3;
       if (ud.arms) { const up = this.windup > 0 ? -2.4 : sw * 0.6; ud.arms[0].rotation.x = up; ud.arms[1].rotation.x = this.windup > 0 ? -2.4 : -sw * 0.6; }
           }
-    const top = (this.def.boss ? 4.6 : this.rig ? 2.3 : 1.4) * (this.elite ? 1.4 : 1);
+    const top = (this.def.top || (this.def.boss ? 4.6 : this.rig ? 2.6 : ud.paws ? 1.9 : 1.4)) * (this.elite ? 1.4 : 1);
     this.bar.position.set(this.pos.x, this.pos.y + top, this.pos.z);
     this.bar.quaternion.copy(camera.quaternion);
     this.fg.scale.x = Math.max(0, this.hp / this.maxHp);
@@ -1663,8 +1890,52 @@ class Enemy {
   }
 }
 
-let golemTimer = 0;
+const SLAM_R = 6.5;
+function warnCircle(pos, r, dur) { // 바닥 경고: 안쪽부터 차오른다
+  const g = new THREE.Group();
+  const disc = (inner, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(inner, r, 40), new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: o, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; g.add(m); return m; };
+  disc(r - 0.25, 0.8); const fill = disc(0, 0.3);
+  g.position.set(pos.x, pos.y + 0.15, pos.z); scene.add(g);
+  effects.push({ m: g, t: 0, dur, update(t) { fill.scale.setScalar(Math.max(0.01, t / dur)); } });
+}
+// 얼음 탄환
+const shots = [], SHOT_GEO = new THREE.OctahedronGeometry(0.28), SHOT_MAT = new THREE.MeshBasicMaterial({ color: 0x9fe8ff });
+function shootIce(pos, a, dmg, slow, size) {
+  const m = new THREE.Mesh(SHOT_GEO, SHOT_MAT); m.scale.set(size, size, size * 1.9); m.rotation.y = a;
+  m.position.set(pos.x + Math.sin(a) * 0.9 * size, pos.y + 1.1, pos.z + Math.cos(a) * 0.9 * size); scene.add(m);
+  shots.push({ m, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dmg, slow, r: 0.55 + size * 0.2 }); sfx(900, 0.12, 'triangle', 0.03, -300);
+}
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i], p = s.m.position; s.t += dt; p.x += s.vx * dt; p.z += s.vz * dt; s.m.rotation.z += dt * 8;
+    const ground = heightAt(p.x, p.z);
+    p.y += (Math.max(ground, 0) + 1 - p.y) * Math.min(1, dt * 6);
+    const hit = !player.dead && Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < s.r && Math.abs(p.y - player.pos.y - 0.9) < 1.3;
+    if (hit) damagePlayer(s.dmg, p, false, s.slow);
+    if (hit || s.t > 1.9 || statics.some(o => o.r > 0.4 && (o.ref?.alive ?? true) && Math.hypot(o.x - p.x, o.z - p.z) < o.r * 0.8)) { scene.remove(s.m); shots.splice(i, 1); }
+  }
+}
+const bossTimer = { golem: 0, giant: 0 };
+const BOSS_AT = { golem: { x: PEAK.x - 6, z: PEAK.z + 6 }, giant: FBOSS };
+function spawnBosses(dt) {
+  for (const type in bossTimer) {
+    if (inFrost(BOSS_AT[type].z) !== inFrost(player.pos.z) || enemies.some(e => e.type === type && !e.dead)) continue;
+    if ((bossTimer[type] -= dt) <= 0) enemies.push(new Enemy(type, BOSS_AT[type].x, BOSS_AT[type].z));
+  }
+}
 function spawnLoop(dt) {
+  spawnBosses(dt);
+  if (inFrost(player.pos.z)) {
+    const night = isNight();
+    if (enemies.filter(e => !e.def.boss).length < (night ? 20 : 13) && Math.random() < dt * (night ? 1.6 : 0.9)) {
+      const a = rand(0, Math.PI * 2), d = rand(22, 45), x = player.pos.x + Math.cos(a) * d, z = player.pos.z + Math.sin(a) * d;
+      if (heightAt(x, z) > 0.8 && Math.hypot(x - FCAMP.x, z - FCAMP.z) > FCAMP.r + 8 && Math.hypot(x - FBOSS.x, z - FBOSS.z) > 14) {
+        const r = Math.random(), type = r < 0.4 ? 'frostslime' : r < (night ? 0.68 : 0.78) ? 'wolf' : 'shaman';
+        enemies.push(new Enemy(type, x, z, Math.random() < (night ? 0.08 : 0.04)));
+      }
+    }
+    return;
+  }
   const night = isNight();
   const max = night ? 30 : 18;
   if (enemies.filter(e => !e.def.boss).length < max && Math.random() < dt * (night ? 2 : 1)) {
@@ -1677,10 +1948,6 @@ function spawnLoop(dt) {
       const type = (forest > 0.5 || far) && Math.random() < (night ? 0.7 : 0.4) ? 'skeleton' : 'slime';
       enemies.push(new Enemy(type, x, z, Math.random() < (night ? 0.08 : 0.04)));
     }
-  }
-  if (!enemies.some(e => e.def.boss && !e.dead)) {
-    golemTimer -= dt;
-    if (golemTimer <= 0) { enemies.push(new Enemy('golem', PEAK.x - 6, PEAK.z + 6)); golemTimer = 9999; }
   }
 }
 
@@ -1702,6 +1969,7 @@ function onHitEnemy(e, mult = 1) {
   d = Math.max(1, Math.round(d * mult));
   e.hit(d, player.pos, crit);
   const w = weapon();
+  if (w?.frost && !e.def.boss) e.slow = w.frost;
   if (w?.fire) { e.burn = 2; e.burnDmg = w.fire; }
   const ls = bonus('ls');
   if (ls) healPlayer(Math.max(1, Math.round(d * ls / 100)), false);
@@ -1773,11 +2041,12 @@ function ring(pos, radius, color) {
   scene.add(m);
   effects.push({ m, t: 0, dur: 0.4, update(t) { const s = 1 + t / this.dur * radius * 2; m.scale.setScalar(s); m.material.opacity = 0.8 * (1 - t / this.dur); } });
 }
-function damagePlayer(dmg, from, raw = false) { // raw: 방어력을 무시 (낙하)
+function damagePlayer(dmg, from, raw = false, slow = 0) { // raw: 방어력을 무시 (낙하)
   if (player.inv > 0 || player.dead) return;
   if (!raw) dmg = Math.max(1, Math.round(dmg * (1 - guard())));
   state.hp -= dmg;
   player.inv = 0.5;
+  if (slow) { if (!(player.slow > 0)) floatText('❄️ 느려짐', player.pos, '#9fe8ff', 15); player.slow = slow; }
   if (player.roll <= 0 && player.swing <= 0) player.mesh.userData.anim.once('Hit_A', 2.4, 0.04, 0.2);
   floatText('-' + dmg, player.pos, '#ff5a5a', 20);
   sfx(110, 0.15, 'square', 0.06, -50);
@@ -1802,7 +2071,8 @@ function killPlayer() {
     player.dead = false;
     player.mesh.userData.anim.unlock();
     state.hp = maxHp();
-    player.pos.set(state.spawn.x, heightAt(state.spawn.x, state.spawn.z), state.spawn.z);
+    const at = inFrost(player.pos.z) && !inFrost(state.spawn.z) ? { x: FCAMP.x, z: FCAMP.z + 5 } : state.spawn; // 서리 섬에서 쓰러지면 야영지에서 깨어난다
+    player.slow = 0; player.pos.set(at.x, heightAt(at.x, at.z), at.z); enterRegion();
     $('death').classList.add('hidden');
     if (lost) toast(`골드 ${lost}개를 잃어버렸다…`, '#ff9a9a');
   }, 2800);
@@ -1834,7 +2104,7 @@ function eatBerry() {
 // ============================================================
 // 채집 & 루트
 // ============================================================
-const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩' };
+const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩', frost: '❄️' };
 function addRes(k, n, pos) {
   state.res[k] += n;
   if (pos) floatRes(k, n, pos);
@@ -1844,11 +2114,13 @@ function hitResource(r) {
   const g = weapon()?.gather || 1;
   r.hp -= 1;
   if (r.type === 'tree') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(200, 0.08, 'square', 0.05); }
+  else if (r.type === 'crystal') sfx(1300, 0.06, 'sine', 0.05);
   else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(700, 0.05, 'square', 0.04); }
   if (r.hp <= 0) {
     r.alive = false; r.mesh.visible = false; natSync(r.mesh.userData.nat); r.regrow = rand(50, 90);
     const at = new THREE.Vector3(r.x, r.mesh.position.y + 0.6, r.z);
     if (r.type === 'tree') { addRes('wood', 2 * g); if (Math.random() < 0.35) addRes('fiber', 1, at); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
+    else if (r.type === 'crystal') { addRes('frost', randi(2, 3), at); r.regrow = rand(120, 180); }
     else { addRes('stone', 2 * g); const rich = r.maxHp > 4 || r.mesh.position.y > 10; if (Math.random() < (rich ? 0.8 : 0.25)) addRes('ore', rich ? randi(2, 3) : 1, at); // 큰 바위와 산 바위에 철이 많다
       if (Math.random() < 0.08) dropGold(r.mesh.position, randi(5, 15)); }
   }
@@ -1979,6 +2251,7 @@ const RECIPES = [
   { id: 'fence', name: '🪵 나무 울타리', desc: '마을 꾸미기 / 길막기', cost: { wood: 2 }, build: true },
   { id: 'flower', name: '🌷 꽃 화분', desc: '마을을 화사하게', cost: { berry: 1, stone: 1 }, build: true },
   { id: 'lantern', name: '🏮 가로등', desc: '밤길을 밝혀준다', cost: { wood: 2, stone: 2 }, build: true },
+  { id: 'storage', name: '📦 보관함', desc: '어느 보관함을 열어도 내용물은 같다', cost: { wood: 15, ore: 3 }, build: true },
   { id: 'hut', name: '🏠 작은 오두막', desc: '새로운 부활 지점이 된다', cost: { wood: 25, stone: 15 }, build: true },
   { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복', cost: { berry: 3 } },
   { id: 'bag', get name() { return `🎒 가방 확장 ${state.bagLv + 1}단계`; }, get desc() { return `장비 칸 ${bagCap()} → ${bagCap() + 10}`; }, get cost() { return BAG_UP[state.bagLv]; }, done: () => state.bagLv >= BAG_UP.length },
@@ -1989,6 +2262,9 @@ const RECIPES = [
   { id: 'plate', name: '🥋 정교한 판금갑옷', desc: '희귀 갑옷. 단단하지만 느려진다', cost: { ore: 14, hide: 3, bone: 3 }, make: () => makeWearable('armor', state.level, 2, '판금갑옷') },
   { id: 'ring', name: '💍 은 반지', desc: '마법 반지. 치명타 확률 증가', cost: { ore: 4, bone: 2 }, make: () => makeWearable('ring', state.level, 1, '반지') },
   { id: 'signet', name: '💍 금 인장', desc: '희귀 반지. 공격력 증가', cost: { ore: 9, bone: 6 }, make: () => makeWearable('ring', state.level, 2, '인장') },
+  { id: 'fweapon', name: '❄️ 서리 수정 무기', desc: '전설 무기. 때린 적을 느리게 한다', cost: { frost: 14, ore: 16, hide: 6 }, done: () => !state.frostSeen, make: () => { const w = makeWeapon(state.level, 3); w.frost = Math.max(w.frost, 3); w.name = `서리 수정 ${w.base}`; return w; } },
+  { id: 'farmor', name: '❄️ 서리 수정 갑옷', desc: '전설 갑옷. 종류는 무작위', cost: { frost: 14, hide: 14, fiber: 10 }, done: () => !state.frostSeen, make: () => { const w = makeWearable('armor', state.level, 3); w.name = `서리 수정 ${w.base}`; return w; } },
+  { id: 'fring', name: '❄️ 서리 수정 반지', desc: '전설 반지. 종류는 무작위', cost: { frost: 12, ore: 10, bone: 8 }, done: () => !state.frostSeen, make: () => { const w = makeWearable('ring', state.level, 3); w.name = `서리 수정 ${w.base}`; return w; } },
 ];
 const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).join(' ');
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
@@ -2067,17 +2343,20 @@ function addStructure(s, isNew) {
   }
 }
 function fireNear(x, z, r) {
-  return structures.some(s => s.type === 'campfire' && Math.hypot(s.x - x, s.z - z) < r);
+  return structures.some(s => s.type === 'campfire' && Math.hypot(s.x - x, s.z - z) < r) || FIRES.some(s => Math.hypot(s.x - x, s.z - z) < r);
 }
 
 // ============================================================
 // 주민 & 퀘스트
 // ============================================================
+function buildSena() { const g = buildHero(); dressHero(g, null, { head: 4, helm: true }); return g; }
 const npcs = [
   { id: 'moko', name: '모코', mesh: buildMoko(), home: new THREE.Vector3(-6, 0, -3), pos: new THREE.Vector3(-6, 0, -3),
     lines: ['오늘도 바람이 기분 좋네~ 뭉실뭉실.', '밤에는 숲이 위험해. 모닥불 곁에 있으면 몬스터가 못 다가와!', '나무는 도끼로 베면 더 많이 나온대.', '마을에 꽃을 심으면 다들 좋아할 거야!'] },
   { id: 'pio', name: '피오', mesh: buildPio(), home: new THREE.Vector3(6, 0, -4), pos: new THREE.Vector3(6, 0, -4),
     lines: ['삐릿! 서쪽 유적에는 오래된 수정이 잠들어 있대.', '북동쪽 산꼭대기엔 파란 보물상자가 있어. 근데 골렘이 지키고 있지…', '빛나는 기둥이 보이면 좋은 장비라는 뜻이야!', '높은 곳에서 날개를 펴면 멀리 날 수 있을 텐데~'] },
+  { id: 'sena', name: '세나', mesh: buildSena(), home: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1), pos: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1),
+    lines: ['눈늑대는 몸을 웅크린 다음에 달려들어. 그때 옆으로 굴러!', '주술사는 멀리서 얼음을 쏴. 나무나 바위 뒤로 숨으면 막을 수 있어.', '푸른 수정을 캐면 전설 장비를 만들 수 있어.', '이 모닥불은 절대 꺼지지 않아. 추우면 언제든 쉬어 가.'] },
 ];
 for (const n of npcs) {
   scene.add(n.mesh);
@@ -2093,27 +2372,49 @@ const QUESTS = [
   { giver: 'moko', title: '슬라임 소탕', goal: '슬라임 6마리 처치', base: () => state.kills.slime,
     intro: '요즘 마을 밖에 슬라임이 너무 많아졌어.\n6마리만 혼내줄 수 있어?',
     progress: q => `${Math.min(state.kills.slime - state.questBase, 6)}/6`, done: () => state.kills.slime - state.questBase >= 6,
-    finish: () => { pickupItem(makeWeapon(state.level, 1, '검')); state.gold += 40; return '대단해! 우리 할아버지가 쓰던 검이야. 가져가!'; } },
+    finish: () => { giveGear(makeWeapon(state.level, 1, '검')); state.gold += 40; return '대단해! 우리 할아버지가 쓰던 검이야. 가져가!'; } },
   { giver: 'pio', title: '따뜻한 마을', goal: '모닥불 하나 짓기 (🔨 제작)',
     intro: '삐릿! 밤마다 너무 추워…\n나무 5개랑 돌 3개로 모닥불을 지어줄래? 위쪽 🔨 버튼을 누르면 제작할 수 있어!',
     progress: () => '', done: () => structures.some(s => s.type === 'campfire'),
     finish: () => { addRes('berry', 6); state.gold += 50; return '따뜻하다~ 고마워! 열매 좀 가져가. 🍓x6'; } },
-  { giver: 'pio', title: '잊혀진 유적', goal: '서쪽 유적의 수정 3개를 동시에 밝히고 상자 열기',
+  { giver: 'pio', title: '잊혀진 유적', goal: '서쪽 유적의 수정 3개를 동시에 밝히고 상자 열기', at: () => SHRINE,
     intro: '서쪽에 오래된 유적이 있어.\n세 개의 수정을 동시에 빛나게 하면 문이 열린대!\n수정은 금방 꺼지니까 빠르게 쳐야 해. (🌀 회오리도 써봐!)',
     progress: () => (state.shrineDone ? '상자를 열자' : ''), done: () => state.shrineChestOpened,
     finish: () => { state.gold += 120; return '그게 전설의 날개구나!\n산꼭대기에서 뛰어내려 활공해봐! 🪙 120'; } },
-  { giver: 'moko', title: '산의 수호자', goal: '북동쪽 산의 바위 골렘 처치', base: () => state.kills.golem,
+  { giver: 'moko', title: '산의 수호자', goal: '북동쪽 산의 바위 골렘 처치', at: () => PEAK, base: () => state.kills.golem,
     intro: '이제 너라면 할 수 있을 거야.\n북동쪽 산의 바위 골렘을 쓰러뜨려 줘. 정말 강하니까 레벨을 올리고 가!',
     progress: () => '', done: () => state.kills.golem - state.questBase >= 1,
-    finish: () => { pickupItem(makeWeapon(state.level + 1, 3)); state.gold += 300; return '너는 이 섬의 영웅이야!\n이 전설의 무기를 받아줘. 🪙 300'; } },
+    finish: () => { giveGear(makeWeapon(state.level + 1, 3)); state.gold += 300; return '너는 이 섬의 영웅이야!\n이 전설의 무기를 받아줘. 🪙 300'; } },
+  { giver: 'pio', to: 'sena', title: '바다 건너의 불빛', goal: '북쪽 나루에서 배를 타고 서리 섬의 세나 만나기', at: () => inFrost(player.pos.z) ? FCAMP : BOATS[0].dock,
+    intro: '삐릿! 북쪽 바다 건너에 불빛이 보여!\n거기엔 눈 덮인 섬이 있대. 북쪽 나루의 배를 고쳐 뒀으니 타고 가 봐.\n몬스터가 훨씬 강하니까 갑옷이랑 물약을 꼭 챙겨!',
+    progress: () => '', done: () => state.frostSeen,
+    finish: () => { addRes('potion', 3); return '바다를 건너온 사람은 정말 오랜만이야! 나는 세나.\n여긴 눈늑대가 많으니 이걸 가져가. 🧪 물약 3개'; } },
+  { giver: 'sena', title: '눈늑대 무리', goal: '눈늑대 5마리 처치', base: () => state.kills.wolf,
+    intro: '밤마다 눈늑대가 야영지 앞까지 내려와.\n5마리만 쫓아내 줄래? 웅크리면 곧 달려든다는 뜻이니까 옆으로 굴러!',
+    progress: () => `${Math.min(state.kills.wolf - state.questBase, 5)}/5`, done: () => state.kills.wolf - state.questBase >= 5,
+    finish: () => { giveGear(makeWearable('armor', state.level + 1, 2)); state.gold += 150; return '오늘 밤은 푹 자겠다! 내가 아끼던 갑옷이야. 🪙 150'; } },
+  { giver: 'sena', title: '푸른 수정', goal: '서리 수정 10개 모아오기',
+    intro: '섬 곳곳에 푸른 수정이 자라고 있어.\n10개만 모아 줘. 반지로 만들어 줄게!',
+    progress: () => `${Math.min(state.res.frost, 10)}/10`, done: () => state.res.frost >= 10,
+    finish: () => { state.res.frost -= 10; const w = makeWearable('ring', state.level + 1, 3); w.name = `서리 수정 ${w.base}`; giveGear(w); return '자, 완성! 손가락이 조금 시원할 거야.\n남은 수정으로는 🔨에서 전설 장비를 만들 수 있어.'; } },
+  { giver: 'sena', title: '서리 거인', goal: '섬 북쪽 얼음 터의 서리 거인 처치', base: () => state.kills.giant, at: () => FBOSS,
+    intro: '이 섬이 얼어붙은 건 북쪽의 서리 거인 때문이야.\n바닥이 붉게 변하면 내려찍는다는 뜻이야. 뛰어오르거나 구르면서 빠져나와!',
+    progress: () => '', done: () => state.kills.giant - state.questBase >= 1,
+    finish: () => { const w = makeWeapon(state.level + 2, 3); w.frost = 3; w.name = `서리 거인의 ${w.base}`; giveGear(w); state.gold += 600; return '정말 거인을 쓰러뜨렸어?! 두 섬의 영웅이네.\n거인의 힘이 담긴 무기야. 🪙 600'; } },
 ];
+function giveGear(w) { // 가방이 가득 차면 보관함으로
+  if (!bagFull()) { pickupItem(w); return; }
+  state.store.push(w); toast(`🎒 가방이 가득 차서 ${w.name}을(를) 보관함에 넣었다`, '#ffd84a');
+}
+const npcName = id => npcs.find(n => n.id === id).name;
+const turnIn = q => q.to || q.giver; // 완료를 알릴 주민
 function currentQuest() { return QUESTS[state.quest]; }
 function talk(n) {
   const q = currentQuest();
   const btns = [];
   n.mesh.userData.anim.once('Interact', 1.2, 0.15);
   let text = pick(n.lines);
-  if (q && q.giver === n.id) {
+  if (q && (state.questActive ? turnIn(q) : q.giver) === n.id) {
     if (!state.questActive) {
       text = q.intro;
       btns.push(['좋아!', () => { state.questActive = true; state.questBase = q.base ? q.base() : 0; toast(`📜 퀘스트 시작: ${q.title}`, '#ffd84a'); closeAll(); }]);
@@ -2125,17 +2426,17 @@ function talk(n) {
       gainXp(60 * state.quest);
       sfx(660, 0.15, 'triangle', 0.06); setTimeout(() => sfx(990, 0.25, 'triangle', 0.06), 150);
     } else text = `${q.goal}… 부탁할게! ${q.progress(q)}`;
-  } else if (!q) text = n.id === 'moko' ? '섬이 평화로워졌어. 언제든 놀러 와!' : '삐릿~ 너는 우리의 영웅이야!';
-  if (n.id === 'moko') btns.push(['🧪 물약 구매 (25🪙)', () => {
+  } else if (!q) text = { moko: '섬이 평화로워졌어. 언제든 놀러 와!', pio: '삐릿~ 너는 우리의 영웅이야!', sena: '눈이 그치면 이 섬에도 꽃이 필 거야.' }[n.id];
+  if (n.id !== 'pio') btns.push(['🧪 물약 구매 (25🪙)', () => {
     if (state.gold >= 25) { state.gold -= 25; addRes('potion', 1); sfx(900, 0.08, 'square', 0.04); $('dText').textContent = '매번 고마워~ 또 와!'; }
     else $('dText').textContent = '음… 골드가 조금 모자라네.';
   }]);
-  if (n.id === 'pio') btns.push(['💰 낡은 장비 팔기', () => {
+  if (n.id !== 'moko') btns.push(['💰 낡은 장비 팔기', () => {
     const sell = state.items.filter(isJunk);
     if (!sell.length) { $('dText').textContent = '팔 만한 장비가 없네? (희귀 이상과 잠근 장비는 안 팔아)'; return; }
     const g = sell.reduce((s, w) => s + gearPrice(w), 0);
     removeGear(sell); state.gold += g; save();
-    $('dText').textContent = `장비 ${sell.length}개를 ${g}🪙에 사줄게! 삐릿!`; sfx(1200, 0.08, 'square', 0.04);
+    $('dText').textContent = `장비 ${sell.length}개를 ${g}🪙에 사줄게!`; sfx(1200, 0.08, 'square', 0.04);
   }]);
   btns.push(['안녕!', closeAll]);
   openDialog(n.name, text, btns);
@@ -2168,7 +2469,7 @@ function updateNpcs(dt) {
     n.mesh.rotation.y = lerpAngle(n.mesh.rotation.y, n.face || 0, dt * 8);
     n.label.position.set(n.pos.x, n.pos.y + 2.5, n.pos.z);
     const q = currentQuest();
-    n.mark.visible = !!q && q.giver === n.id && (!state.questActive || q.done());
+    n.mark.visible = !!q && (state.questActive ? turnIn(q) === n.id && q.done() : q.giver === n.id);
     n.mark.material.color.setHex(state.questActive ? 0x8be36b : 0xffffff);
     n.mark.position.set(n.pos.x, n.pos.y + 3.2 + Math.sin(n.t * 3) * 0.15, n.pos.z);
     // 플레이어와 겹치지 않게
@@ -2179,9 +2480,42 @@ function updateNpcs(dt) {
 // ============================================================
 // 상호작용
 // ============================================================
+const boatReady = () => state.frostSeen || state.quest > 5 || (state.quest === 5 && state.questActive);
+let sailing = false;
+function sail(b) {
+  if (sailing) return;
+  if (!boatReady()) { toast('⛵ 배가 부서져 있다. 섬의 부탁을 모두 들어주면 누군가 고쳐 줄지도…', '#ffd84a'); return; }
+  sailing = true; closeAll(); cancelBuild(); $('fade').classList.add('on'); sfx(300, 0.5, 'sine', 0.05, 200);
+  setTimeout(() => {
+    sailing = false; $('fade').classList.remove('on');
+    if (player.dead) return;
+    const to = BOATS[b.to], away = Math.sign(to.dock.z - to.z);
+    player.pos.set(to.dock.x, heightAt(to.dock.x, to.dock.z + away * 1.5), to.dock.z + away * 1.5); player.vy = 0; player.face = away > 0 ? 0 : Math.PI;
+    camTarget.copy(player.pos); enterRegion();
+    if (inFrost(player.pos.z) && !state.frostSeen) { state.frostSeen = true; toast('❄️ <b>서리 섬</b>에 도착했다', '#9fe8ff'); }
+    save();
+  }, 700);
+}
+// 섬을 옮겼을 때: 두고 온 적과 탄환을 치우고, 보이지 않는 풀밭은 그리지 않는다
+function enterRegion() {
+  const frost = inFrost(player.pos.z);
+  for (let i = enemies.length - 1; i >= 0; i--) if (inFrost(enemies[i].pos.z) !== frost) { const e = enemies[i]; scene.remove(e.mesh, e.bar); if (e.label) scene.remove(e.label); if (e.def.boss && !e.dead) bossTimer[e.type] = 0; enemies.splice(i, 1); }
+  for (const s of shots) scene.remove(s.m);
+  shots.length = 0;
+  for (const m of meadow) m.visible = !frost;
+  snowfall.visible = frost; fireflies.visible = !frost;
+  water.position.z = frost ? FROST.z : 0;
+  for (const c of clouds) c.position.z = c.userData.z + (frost ? FROST.z : 0);
+}
 function nearestInteract() {
   let best = null, bd = 2.4;
   for (const n of npcs) { const d = n.pos.distanceTo(player.pos); if (d < bd + 0.6) { bd = d; best = { kind: 'npc', n, icon: '💬', label: `${n.name}와 대화` }; } }
+  for (const o of [...STORAGES, ...structures.filter(s => s.type === 'storage')]) {
+    const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'storage', icon: '📦', label: '보관함 열기' }; }
+  }
+  for (const b of BOATS) {
+    const d = Math.hypot(b.dock.x - player.pos.x, b.dock.z - player.pos.z) - 1; if (d < bd) { bd = d; best = { kind: 'boat', b, icon: '⛵', label: !boatReady() ? '배 살펴보기' : b.to ? '서리 섬으로' : '바람결 마을로' }; }
+  }
   for (const c of chests) {
     if (c.opened || !c.mesh.visible) continue;
     const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'chest', c, icon: '🎁', label: '상자 열기' }; }
@@ -2197,6 +2531,8 @@ function interact() {
   if (!t) return;
   if (t.kind === 'npc') talk(t.n);
   if (t.kind === 'chest') openChest(t.c);
+  if (t.kind === 'boat') sail(t.b);
+  if (t.kind === 'storage') { togglePanel('inv'); storeOpen = true; renderMenu(); }
   if (t.kind === 'bush') {
     t.r.ripe = false; t.r.regrow = rand(40, 70); t.r.mesh.userData.berries.visible = false;
     addRes('berry', randi(2, 4), new THREE.Vector3(t.r.x, t.r.mesh.position.y, t.r.z)); addRes('fiber', randi(1, 2), new THREE.Vector3(t.r.x, t.r.mesh.position.y + 0.7, t.r.z)); sfx(900, 0.06, 'sine', 0.05);
@@ -2209,6 +2545,8 @@ function interact() {
 const TABS = [['equip', '🛡️ 장비'], ['inv', '🎒 가방'], ['craft', '🔨 제작'], ['set', '⚙️ 설정']];
 let menuTab = 'inv';
 const bag = { cat: 'all', slot: null, sel: null, qty: 1 }; // slot: 장비 탭의 '바꾸기'로 열면 그 칸만 보여 준다
+let storeOpen = false, storeView = false; // 보관함 곁에서 열었는지, 보관함 쪽을 보고 있는지
+const STORE_CAP = 80;
 let armed = null; // 되돌릴 수 없는 버튼은 두 번 눌러야 실행
 function togglePanel(tab) {
   if (uiOpen === 'menu' && menuTab === tab) { closeAll(); return; }
@@ -2220,12 +2558,12 @@ function togglePanel(tab) {
   openTab(tab);
 }
 function openTab(tab) {
-  menuTab = tab; armed = null; bag.sel = null; bag.slot = null; bag.qty = 1;
+  menuTab = tab; storeView = false; armed = null; bag.sel = null; bag.slot = null; bag.qty = 1;
   renderMenu();
   $('menuBody').scrollTop = 0;
 }
 function closeAll() {
-  uiOpen = null; armed = null;
+  uiOpen = null; armed = null; storeOpen = storeView = false;
   document.body.classList.remove('menu-open');
   ['menu', 'dialog'].forEach(i => $(i).classList.add('hidden'));
 }
@@ -2249,7 +2587,7 @@ const pct = v => v + '%';
 const STATS = [ // [이름, 값, 표시]
   ['초당 피해', w => slotOf(w) === 'weapon' ? dps(w) : 0, v => v.toFixed(1)], ['공격력', w => w.dmg, v => v], ['공격 속도', w => w.spd, v => +v.toFixed(2)],
   ['방어력', w => w.def, v => v], ['치명타', w => w.crit, pct], ['체력', w => w.hp, v => v], ['흡혈', w => w.ls, pct], ['이동 속도', w => w.ms, pct],
-  ['채집', w => w.gather, v => 'x' + v], ['화염', w => w.fire, v => v],
+  ['채집', w => w.gather, v => 'x' + v], ['화염', w => w.fire, v => v], ['서리', w => w.frost, v => v + '초'],
 ];
 function statsHtml(w, cur = w) { // cur 가 null 이면 빈 칸과 비교
   return '<div class="stats">' + STATS.map(([n, get, fmt]) => {
@@ -2274,7 +2612,7 @@ function equipHtml() {
     <div class="card2"><h3>캐릭터</h3><div class="stats"><span>레벨</span><b>${state.level}</b><span>경험치</span><b>${state.xp} / ${xpNeed()}</b><span>체력</span><b>${Math.ceil(state.hp)} / ${maxHp()}</b>
       <span>공격력</span><b>${baseDmg()}</b><span>치명타 확률</span><b>${Math.round(critChance() * 100)}%</b><span>방어력</span><b>${bonus('def')} (받는 피해 -${Math.round(guard() * 100)}%)</b>
       <span>이동 속도</span><b>${100 + mv}%</b><span>활공 날개</span><b>${state.glider ? '🪂 보유' : '없음'}</b></div></div>
-    <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b></div></div>`;
+    <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b>${state.frostSeen ? ['frostslime', 'wolf', 'shaman', 'giant'].map(t => `<span>${ETYPES[t].name}</span><b>${k[t]}</b>`).join('') : ''}</div></div>`;
 }
 
 // ---------- 가방 ----------
@@ -2288,6 +2626,7 @@ const RES_INFO = {
   hide: { cat: 'mat', name: '가죽', price: 4, desc: () => '슬라임과 해골 병사에게서 얻는다. 갑옷과 무기 재료' },
   bone: { cat: 'mat', name: '뼈', price: 3, desc: () => '해골 병사에게서 얻는다. 반지와 판금갑옷 재료' },
   ore: { cat: 'mat', name: '철광석', price: 4, desc: () => '바위에서 나온다. 큰 바위와 산의 바위에 많다. 장비 재료' },
+  frost: { cat: 'mat', name: '서리 수정', price: 9, desc: () => '서리 섬의 푸른 수정과 몬스터에게서 얻는다. 전설 장비 재료' },
 };
 const CATS = [['all', '전체'], ['gear', '⚔️ 장비'], ['food', '🍓 음식'], ['mat', '🪵 재료']];
 const gearPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2;
@@ -2296,14 +2635,15 @@ const gearScrap = w => {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 };
 const addScrap = (sum, w) => { for (const [k, v] of Object.entries(gearScrap(w))) sum[k] = (sum[k] || 0) + v; return sum; };
-// 피오 곁에서는 제값, 멀리서는 70%
-const sellRate = () => npcs.some(n => n.id === 'pio' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 6) ? 1 : 0.7;
+// 피오나 세나 곁에서는 제값, 멀리서는 70%
+const sellRate = () => npcs.some(n => n.id !== 'moko' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 6) ? 1 : 0.7;
 const isJunk = w => w.rarity < 2 && !w.lock && !isWorn(w);
 const slotRank = w => SLOTS.findIndex(([k]) => k === slotOf(w));
 function bagEntries() {
-  const gear = [...state.items].filter(w => !bag.slot || slotOf(w) === bag.slot)
+  const gear = [...(storeView ? state.store : state.items)].filter(w => !bag.slot || slotOf(w) === bag.slot)
     .sort((a, b) => isWorn(b) - isWorn(a) || slotRank(a) - slotRank(b) || b.rarity - a.rarity || power(b) - power(a))
     .map(w => ({ key: w.id, cat: 'gear', icon: GEAR_ICON[w.base] || '🗡️', name: w.name, n: 1, color: RARITY[w.rarity].css, w, worn: isWorn(w) }));
+  if (storeView) return gear;
   const res = Object.entries(RES_INFO).filter(([k]) => state.res[k] > 0)
     .map(([k, r]) => ({ key: 'r:' + k, cat: r.cat, icon: RES_ICON[k], name: r.name, n: state.res[k], res: k }));
   return [...gear, ...res];
@@ -2312,33 +2652,43 @@ const sellPrice = (e, q) => Math.floor((e.w ? gearPrice(e.w) : RES_INFO[e.res].p
 const armBtn = (act, label, ask) => `<button data-bag="${act}" class="${armed === act ? 'danger' : 'ghost'}">${armed === act ? ask : label}</button>`;
 const wornIn = w => slotOf(w) === 'weapon' ? weapon() : worn(slotOf(w)) || null; // 같은 칸에 장착한 장비
 function bagHtml() {
-  const all = bagEntries(), list = bag.cat === 'all' ? all : all.filter(e => e.cat === bag.cat);
+  const all = bagEntries().filter(e => !storeOpen || e.w), list = bag.cat === 'all' ? all : all.filter(e => e.cat === bag.cat);
   const sel = list.find(e => e.key === bag.sel);
-  const chips = bag.slot ? `<button data-cat="gear" class="on">${SLOTS.find(([k]) => k === bag.slot)[1]}만 보는 중 ✕</button>` : CATS.map(([id, n]) => `<button data-cat="${id}" class="${id === bag.cat ? 'on' : ''}">${n} <small>${id === 'all' ? all.length : all.filter(e => e.cat === id).length}</small></button>`).join('');
+  const chips = storeOpen ? '' : bag.slot ? `<button data-cat="gear" class="on">${SLOTS.find(([k]) => k === bag.slot)[1]}만 보는 중 ✕</button>` : CATS.map(([id, n]) => `<button data-cat="${id}" class="${id === bag.cat ? 'on' : ''}">${n} <small>${id === 'all' ? all.length : all.filter(e => e.cat === id).length}</small></button>`).join('');
   const tiles = list.map(e => `<button class="tile${e === sel ? ' on' : ''}" data-item="${e.key}"${e.color ? ` style="--rc:${e.color}"` : ''}><i>${e.icon}</i><span>${e.name}</span>${
     e.n > 1 ? `<b class="cnt">${e.n}</b>` : ''}${e.worn ? '<b class="mark">장착</b>' : e.w?.fresh ? '<b class="mark new">새것</b>' : ''}${e.w?.lock ? '<b class="lock">🔒</b>' : ''}${
     e.w && better(e.w, wornIn(e.w)) ? '<b class="better">▲</b>' : ''}</button>`).join('');
-  const full = bagFull();
-  return `<div class="baghead"><div class="cap"><span>⚔️ 장비 칸</span><div class="capbar"><i class="${full ? 'full' : ''}" style="width:${Math.min(100, state.items.length / bagCap() * 100)}%"></i></div><b>${state.items.length}/${bagCap()}</b><b class="gold">🪙 ${state.gold}</b></div>
+  const cap = storeView ? STORE_CAP : bagCap(), used = storeView ? state.store.length : state.items.length;
+  const swap = storeOpen ? `<div class="swap"><button data-store="0" class="${storeView ? '' : 'on'}">🎒 가방</button><button data-store="1" class="${storeView ? 'on' : ''}">📦 보관함 <small>${state.store.length}</small></button></div>` : '';
+  return `<div class="baghead">${swap}<div class="cap"><span>${storeView ? '📦 보관함' : '⚔️ 장비 칸'}</span><div class="capbar"><i class="${used >= cap ? 'full' : ''}" style="width:${Math.min(100, used / cap * 100)}%"></i></div><b>${used}/${cap}</b><b class="gold">🪙 ${state.gold}</b></div>
     <div class="chips">${chips}</div></div>
     <div class="bagwrap"><div class="grid">${tiles || '<p class="none">비어 있다</p>'}</div><div class="detail">${sel ? detailHtml(sel) : bulkHtml()}</div></div>`;
 }
 function bulkHtml() {
+  if (storeView) return `<div class="dscroll"><p class="tip">물건을 누르고 "꺼내기"를 누르면 가방으로 옮긴다.</p></div>`;
+  const extra = storeOpen ? state.items.filter(w => !isWorn(w)).length : 0;
   const junk = state.items.filter(isJunk), gold = junk.reduce((s, w) => s + Math.floor(gearPrice(w) * sellRate()), 0);
-  return `<div class="dscroll"><p class="tip">물건을 누르면 자세히 볼 수 있다.</p>${junk.length ? `<h3>한 번에 정리</h3><p class="tip">일반 · 마법 장비 ${junk.length}개. 잠근 것과 장착한 것은 빠진다.</p></div>
+  return `<div class="dscroll"><p class="tip">물건을 누르면 자세히 볼 수 있다.</p>${extra ? `<div class="acts"><button data-bag="storeAll">📦 안 쓰는 장비 ${extra}개 모두 보관</button></div>` : ''}${junk.length ? `<h3>한 번에 정리</h3><p class="tip">일반 · 마법 장비 ${junk.length}개. 잠근 것과 장착한 것은 빠진다.</p></div>
     <div class="acts">${armBtn('junkScrap', `🔨 모두 분해 <small>${costText(junk.reduce(addScrap, {}))}</small>`, '정말 모두 분해?')}${armBtn('junkSell', `💰 모두 팔기 <small>+${gold}🪙</small>`, '정말 모두 팔기?')}</div>` : '</div>'}`;
 }
 function detailHtml(e) {
   const w = e.w, r = RES_INFO[e.res], on = e.worn, cur = w && wornIn(w), q = bag.qty = clamp(bag.qty, 1, e.n), price = sellPrice(e, q);
-  const keep = on || w?.lock;
+  const keep = on || w?.lock || storeView;
   return `<div class="dscroll">${w ? headHtml(w) + statsHtml(w, cur) + (on ? '' : `<p class="tip">▲▼ ${cur ? '지금 장착한 장비' : '빈 칸'}와 비교</p>`)
       : `<div class="dhead"><i>${e.icon}</i><div><b>${e.name}</b><small>${e.n}개 보유</small></div></div><p class="tip">${r.desc()}</p>`}
-    ${keep ? `<p class="tip">${on ? '장착한' : '잠근'} 장비는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
+    ${storeView ? '' : keep ? `<p class="tip">${on ? '장착한' : '잠근'} 장비는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오나 세나 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
     ${e.n > 1 ? `<div class="qty"><button data-bag="-">−</button><b>${q}개</b><button data-bag="+">+</button><button data-bag="half">절반</button><button data-bag="max">전부</button></div>` : ''}
-    <div class="acts">${w ? (on ? (w.slot ? '<button data-bag="unequip">벗기</button>' : '<button disabled>장착 중</button>') : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
+    <div class="acts">${storeView ? `<button data-bag="take"${bagFull() ? ' disabled' : ''}>🎒 ${bagFull() ? '가방이 가득 찼다' : '꺼내기'}</button>` : ''}${storeOpen && !storeView && w && !on ? '<button data-bag="store">📦 보관</button>' : ''}${storeView ? '' : w ? (on ? (w.slot ? '<button data-bag="unequip">벗기</button>' : '<button disabled>장착 중</button>') : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
     ${keep ? '' : `${w ? armBtn('scrap', `🔨 분해 <small>${costText(gearScrap(w))}</small>`, '정말 분해?') : ''}
       ${w?.rarity >= 2 ? armBtn('sell', `💰 팔기 <small>+${price}🪙</small>`, '정말 팔기?') : `<button data-bag="sell" class="ghost"${price ? '' : ' disabled'}>💰 팔기 <small>+${price}🪙</small></button>`}
       ${armBtn('drop', '🗑️ 버리기', '정말 버리기?')}`}</div>`;
+}
+function stash(list) { // 가방 → 보관함
+  const n = Math.min(list.length, STORE_CAP - state.store.length), go = list.slice(0, n);
+  if (n < list.length) toast('📦 보관함이 가득 찼다', '#ff9a9a');
+  if (!n) return;
+  go.forEach(w => { delete w.fresh; }); removeGear(go); state.store.push(...go);
+  toast(n > 1 ? `📦 장비 ${n}개를 보관했다` : `📦 ${go[0].name} 보관`); sfx(420, 0.1, 'triangle', 0.05);
 }
 const removeGear = list => { state.items = state.items.filter(i => !list.includes(i)); };
 function bagAct(act) {
@@ -2360,13 +2710,16 @@ function bagAct(act) {
     removeGear(junk); save();
     return;
   }
-  if (!e) return;
+  if (act === 'storeAll' && storeOpen) { stash(state.items.filter(w => !isWorn(w))); save(); return; }
+  if (!e || (storeView && act !== 'take')) return;
   const w = e.w, q = clamp(bag.qty, 1, e.n), safe = !w || (!isWorn(w) && !w.lock);
   if (act === '-') bag.qty = q - 1;
   if (act === '+') bag.qty = q + 1;
   if (act === 'half') bag.qty = Math.floor(e.n / 2);
   if (act === 'max') bag.qty = e.n;
   if (act === 'equip') { equip(w.id); sfx(700, 0.08, 'triangle', 0.05); }
+  if (act === 'store' && storeOpen && !isWorn(w)) stash([w]);
+  if (act === 'take' && storeView && !bagFull()) { state.store = state.store.filter(i => i !== w); state.items.push(w); sfx(700, 0.08, 'triangle', 0.05); }
   if (act === 'unequip') unequip(slotOf(w));
   if (act === 'lock') w.lock = !w.lock;
   if (act === 'use') { if (e.res === 'potion') usePotion(); else eatBerry(); }
@@ -2462,6 +2815,7 @@ $('menu').addEventListener('click', ev => {
     bag.sel = bag.sel === d.item ? null : d.item; bag.qty = 1;
     const w = state.items.find(i => i.id === d.item); if (w) delete w.fresh;
   }
+  if (d.store) { storeView = d.store === '1'; bag.cat = 'all'; bag.slot = null; bag.sel = null; }
   if (d.look) { const [k, v] = d.look.split(':'); state.look[k] = k === 'helm' ? v === '1' : +v; refreshHero(); save(); }
   if (d.bag) bagAct(d.bag);
   if (d.craft) craft(RECIPES.find(r => r.id === d.craft));
@@ -2508,6 +2862,7 @@ function updatePlayer(dt) {
   if (player.dead) { ud.anim.update(dt); return; }
   const mv = moveInput();
   let speed = 6.2 * moveMult();
+  if (player.slow > 0) { player.slow -= dt; speed *= 0.62; }
   const ground = heightAt(player.pos.x, player.pos.z);
   if (ground < -0.2) speed *= 0.55; // 얕은 물
   let vx = 0, vz = 0;
@@ -2521,9 +2876,9 @@ function updatePlayer(dt) {
     if (player.swing <= 0) player.face = Math.atan2(mv.x, mv.y);
   }
   const nx = player.pos.x + vx * dt, nz = player.pos.z + vz * dt;
-  const lim = WORLD / 2 - 4;
+  const R = regionOf(player.pos.z), lim = R.size / 2 - 4;
   if (heightAt(nx, nz) > -1.0 || player.pos.y > 1) {
-    player.pos.x = clamp(nx, -lim, lim); player.pos.z = clamp(nz, -lim, lim);
+    player.pos.x = clamp(nx, R.x - lim, R.x + lim); player.pos.z = clamp(nz, R.z - lim, R.z + lim);
   }
   resolveCollision(player.pos, 0.45);
   // 점프 & 활공
@@ -2541,7 +2896,7 @@ function updatePlayer(dt) {
   ud.glider.visible = player.gliding;
   // 모닥불 회복
   if (fireNear(player.pos.x, player.pos.z, 4.5)) healPlayer(6 * dt, false);
-  else if (Math.hypot(player.pos.x, player.pos.z) < VILLAGE.r) healPlayer(2 * dt, false);
+  else if (safeZone(player.pos.x, player.pos.z)) healPlayer(2 * dt, false);
   // 애니메이션
   player.mesh.position.copy(player.pos);
   player.mesh.rotation.y = lerpAngle(player.mesh.rotation.y, player.face, dt * 16);
@@ -2568,7 +2923,7 @@ const DAY_LEN = 300; // 초
 const C3 = h => new THREE.Color(h);
 const SKY = { dayTop: C3(0x2f86e0), dayHor: C3(0xbfe8ff), setTop: C3(0x4a62b0), setHor: C3(0xffa66b), nightTop: C3(0x040a1e), nightHor: C3(0x1d2d58) };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color(), _sunDir = new THREE.Vector3();
-const WHITE = C3(0xffffff), DUSK = C3(0xff9a55), SKYLIGHT = C3(0xcfe8ff), WARM = C3(0xfff1d6), GROUND = C3(0x7a8a4a), C_PINK = C3(0xffc0b0), C_CLOUDEM = C3(0x8899aa);
+const WHITE = C3(0xffffff), DUSK = C3(0xff9a55), SKYLIGHT = C3(0xcfe8ff), WARM = C3(0xfff1d6), GROUND = C3(0x7a8a4a), C_PINK = C3(0xffc0b0), C_CLOUDEM = C3(0x8899aa), C_FROSTSKY = C3(0xd5e4f2);
 const _fwd = new THREE.Vector3();
 const isNight = () => state.time > 0.76 || state.time < 0.22;
 function updateTime(dt) {
@@ -2582,6 +2937,7 @@ function updateTime(dt) {
   tmpC.copy(SKY.nightTop).lerp(SKY.dayTop, day).lerp(SKY.setTop, dusk * 0.5);
   tmpC2.copy(SKY.nightHor).lerp(SKY.dayHor, day).lerp(SKY.setHor, dusk * 0.85);
   skyU.uTop.value.copy(tmpC); skyU.uHorizon.value.copy(tmpC2);
+  if (inFrost(player.pos.z)) { tmpC.lerp(C_FROSTSKY, day * 0.45); tmpC2.lerp(C_FROSTSKY, day * 0.6); skyU.uTop.value.copy(tmpC); skyU.uHorizon.value.copy(tmpC2); }
   scene.fog.color.copy(tmpC2);
   skyU.uNight.value = 1 - day;
   _sunDir.set(Math.cos(sunAng), elev, 0.35).normalize();
@@ -2620,23 +2976,26 @@ function updateTime(dt) {
 // 미니맵
 // ============================================================
 const mm = $('minimap'), mctx = mm.getContext('2d');
-const mmBase = document.createElement('canvas'); mmBase.width = mmBase.height = 220;
-{
-  const c = mmBase.getContext('2d'), img = c.createImageData(220, 220);
-  for (let y = 0; y < 220; y++) for (let x = 0; x < 220; x++) {
-    const wx = (x / 220 - 0.5) * WORLD, wz = (y / 220 - 0.5) * WORLD, h = heightAt(wx, wz);
-    const col = h < 0 ? [58, 166, 216] : h < 0.7 ? [234, 217, 162] : h < 10 ? [100 - h * 3, 180 - h * 4, 80] : h < 16 ? [139, 143, 125] : [244, 246, 250];
-    const i = (y * 220 + x) * 4; img.data.set([...col, 255], i);
+function mapImage(R) {
+  const n = R.size, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const c = cv.getContext('2d'), img = c.createImageData(n, n), ice = R === FROST;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const h = heightAt(R.x + x - n / 2, R.z + y - n / 2);
+    const col = h < 0 ? [58, 166, 216] : ice ? (h < 0.9 ? [150, 172, 190] : [238 - h * 6, 246 - h * 4, 255]) : h < 0.7 ? [234, 217, 162] : h < 10 ? [100 - h * 3, 180 - h * 4, 80] : h < 16 ? [139, 143, 125] : [244, 246, 250];
+    img.data.set([...col, 255], (y * n + x) * 4);
   }
   c.putImageData(img, 0, 0);
+  return cv;
 }
+const mmIsle = mapImage(regionOf(0)), mmFrost = mapImage(FROST);
 function drawMinimap() {
   const S = mm.width, scale = S / 90; // 90유닛 범위 표시
   mctx.save();
   mctx.clearRect(0, 0, S, S);
   mctx.beginPath(); mctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); mctx.clip();
-  const px = (player.pos.x / WORLD + 0.5) * 220, pz = (player.pos.z / WORLD + 0.5) * 220, view = 90 / WORLD * 220;
-  mctx.drawImage(mmBase, px - view / 2, pz - view / 2, view, view, 0, 0, S, S);
+  const R = regionOf(player.pos.z), px = player.pos.x - R.x + R.size / 2, pz = player.pos.z - R.z + R.size / 2, view = 90;
+  mctx.fillStyle = '#3aa6d8'; mctx.fillRect(0, 0, S, S);
+  mctx.drawImage(R === FROST ? mmFrost : mmIsle, px - view / 2, pz - view / 2, view, view, 0, 0, S, S);
   const dot = (x, z, color, r = 3) => {
     const sx = S / 2 + (x - player.pos.x) * scale, sy = S / 2 + (z - player.pos.z) * scale;
     mctx.fillStyle = color; mctx.beginPath(); mctx.arc(sx, sy, r, 0, Math.PI * 2); mctx.fill();
@@ -2647,6 +3006,12 @@ function drawMinimap() {
   for (const l of loot) if (l.kind === 'item' && l.w.rarity >= 1) dot(l.m.position.x, l.m.position.z, RARITY[l.w.rarity].css, 2.5);
   // 유적 방향 표시
   dot(SHRINE.x, SHRINE.z, '#9fe8ff', 4);
+  for (const b of BOATS) dot(b.x, b.z, '#fff3c4', 3.5);
+  const goal = state.questActive && currentQuest()?.at?.(); // 부탁의 목적지: 지도 밖이면 가장자리에 방향으로 표시
+  if (goal) {
+    const dx = goal.x - player.pos.x, dz = goal.z - player.pos.z, d = Math.hypot(dx, dz), k = Math.min(1, 39 / d);
+    dot(player.pos.x + dx * k, player.pos.z + dz * k, '#8be36b', 4.5 + Math.sin(performance.now() / 200) * 1.2);
+  }
   mctx.restore();
   // 플레이어 화살표
   mctx.save(); mctx.translate(S / 2, S / 2); mctx.rotate(-player.face + Math.PI);
@@ -2680,8 +3045,8 @@ function updateHud() {
   }
   const q = currentQuest();
   $('quest').innerHTML = q ? (state.questActive
-    ? `<b>📜 ${q.title}</b>${q.goal} ${q.progress(q)}${q.done() ? `<br>✅ ${q.giver === 'moko' ? '모코' : '피오'}에게 돌아가자` : ''}`
-    : `<b>📜 새 부탁</b>${q.giver === 'moko' ? '모코' : '피오'}가 무언가 할 말이 있는 것 같다`) : '<b>🏆 모든 부탁 완료!</b>자유롭게 섬을 탐험하자';
+    ? `<b>📜 ${q.title}</b>${q.goal} ${q.progress(q)}${q.done() ? `<br>✅ ${npcName(turnIn(q))}에게 가자` : ''}`
+    : `<b>📜 새 부탁</b>${npcName(q.giver)}가 무언가 할 말이 있는 것 같다`) : '<b>🏆 모든 부탁 완료!</b>자유롭게 섬을 탐험하자';
   const it = !uiOpen && !buildMode ? nearestInteract() : null;
   const label = it?.label || '';
   if (label !== useLabel) { // 상황 버튼: 할 수 있는 일에 따라 그림과 이름이 바뀐다
@@ -2709,19 +3074,20 @@ function cleanSave(s) {
   const int = (v, d, lo, hi) => Math.floor(num(v, d, lo, hi));
   const nums = (o, base) => Object.fromEntries(Object.keys(base).map(k => [k, int(o?.[k], base[k], 0)]));
   const kinds = { weapon: BASES, armor: ARMORS, ring: RINGS };
-  const items = s.items.filter(w => w && kinds[slotOf(w)]?.some(b => b.base === w.base)).map(w => {
+  const cleanGear = list => (Array.isArray(list) ? list : []).filter(w => w && kinds[slotOf(w)]?.some(b => b.base === w.base)).map(w => {
     const o = { id: String(w.id).replace(/\W/g, ''), base: w.base, rarity: int(w.rarity, 0, 0, 3), name: String(w.name || w.base).replace(/[<>&"'`]/g, '').slice(0, 40) };
     if (w.slot) o.slot = w.slot;
-    for (const k of ['dmg', 'hp', 'ls', 'fire', 'lvl', 'def', 'crit', 'ms']) o[k] = num(w[k], k === 'lvl' ? 1 : 0);
+    for (const k of ['dmg', 'hp', 'ls', 'fire', 'frost', 'lvl', 'def', 'crit', 'ms']) o[k] = num(w[k], k === 'lvl' ? 1 : 0);
     if (!w.slot) { o.spd = num(w.spd, 1, 0.1, 10); o.gather = num(w.gather, 1, 1); }
     if (w.lock) o.lock = true;
     if (w.fresh) o.fresh = true;
     return o;
   });
-  const id = v => items.some(w => w.id === v) ? v : null, half = WORLD / 2, at = (p, d) => ({ x: num(p?.x, d.x, -half, half), z: num(p?.z, d.z, -half, half) });
+  const items = cleanGear(s.items), store = cleanGear(s.store);
+  const id = v => items.some(w => w.id === v) ? v : null, half = WORLD / 2, at = (p, d) => ({ x: num(p?.x, d.x, -half, half), z: num(p?.z, d.z, FROST.z - FROST.size / 2, half) });
   return {
     level: int(s.level, 1, 1, 999), xp: int(s.xp, 0, 0), gold: int(s.gold, 0, 0), hp: num(s.hp, 100, 1), res: nums(s.res, state.res), kills: nums(s.kills, state.kills),
-    items, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
+    items, store, frostSeen: !!s.frostSeen, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
     look: { head: int(s.look?.head, 0, 0, FACES.length - 1), helm: s.look?.helm !== false },
     quest: int(s.quest, 0, 0, QUESTS.length), questActive: !!s.questActive, questBase: int(s.questBase, 0, 0),
     structures: (Array.isArray(s.structures) ? s.structures : []).filter(o => o && Object.hasOwn(BUILD_DEFS, o.type)).map(o => ({ type: o.type, ...at(o, { x: 0, z: 0 }), rot: num(o.rot, 0) })),
@@ -2773,6 +3139,7 @@ function applySave(s) {
   if (state.shrineDone) revealShrineChest();
   if (s.pos) player.pos.set(s.pos.x, heightAt(s.pos.x, s.pos.z), s.pos.z);
   state.hp = Math.min(state.hp, maxHp());
+  enterRegion();
 }
 
 // ============================================================
@@ -2825,6 +3192,8 @@ function updateTreeFade(dt) {
 
 function updateWorld(dt) {
   if (windmillFan) windmillFan.rotation.z += dt * 0.8;
+  if (snowfall.visible) { snowU.uC.value.copy(player.pos); snowU.uPx.value = renderer.getPixelRatio(); }
+  for (const b of BOATS) { b.mesh.position.y = -0.25 + Math.sin(performance.now() / 900 + b.z) * 0.08; b.mesh.rotation.z = Math.sin(performance.now() / 1100 + b.z) * 0.04; }
   water.position.y = Math.sin(performance.now() / 1500) * 0.08;
   for (const c of clouds) { c.position.x += dt * 1.6; if (c.position.x > 200) c.position.x = -200; }
   if (fireflies.material.opacity > 0) {
@@ -2848,7 +3217,7 @@ function updateWorld(dt) {
       }
     }
   }
-  for (const s of structures) if (s.mesh.userData.flames) {
+  for (const s of [...structures, ...FIRES]) if (s.mesh.userData.flames) {
     const f = s.mesh.userData.flames, t = performance.now() / 100;
     f[0].scale.set(1, 1 + Math.sin(t) * 0.15, 1); f[1].scale.set(1, 1 + Math.cos(t * 1.3) * 0.2, 1); f[0].rotation.y = t * 0.2;
   }
@@ -2862,30 +3231,33 @@ function updateWorld(dt) {
 
 const clock = new THREE.Clock();
 let saveTimer = 0;
+function tick(dt) { // 게임 한 걸음 (그리기 제외)
+  updateTime(dt);
+  updatePlayer(dt);
+  for (let i = enemies.length - 1; i >= 0; i--) if (!enemies[i].update(dt)) enemies.splice(i, 1);
+  // 너무 먼 적 정리
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (!e.def.boss && e.pos.distanceTo(player.pos) > 90) { scene.remove(e.mesh, e.bar); if (e.label) scene.remove(e.label); enemies.splice(i, 1); }
+  }
+  spawnLoop(dt);
+  updateShots(dt);
+  updateNpcs(dt);
+  updateLoot(dt);
+  updateCrystals(dt);
+  updateWorld(dt);
+  updateTreeFade(dt);
+  updateBuild();
+  updateHud();
+  drawMinimap();
+  saveTimer += dt;
+  if (saveTimer > 10) { saveTimer = 0; save(); if ((backupTimer += 10) >= 600) { backupTimer = 0; backup(); } }
+}
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (started) {
-    updateTime(dt);
-    updatePlayer(dt);
-    for (let i = enemies.length - 1; i >= 0; i--) if (!enemies[i].update(dt)) enemies.splice(i, 1);
-    // 너무 먼 적 정리
-    for (let i = enemies.length - 1; i >= 0; i--) {
-      const e = enemies[i];
-      if (!e.def.boss && e.pos.distanceTo(player.pos) > 90) { scene.remove(e.mesh, e.bar); if (e.label) scene.remove(e.label); enemies.splice(i, 1); }
-    }
-    spawnLoop(dt);
-    updateNpcs(dt);
-    updateLoot(dt);
-    updateCrystals(dt);
-    updateWorld(dt);
-    updateTreeFade(dt);
-    updateBuild();
-    updateHud();
-    drawMinimap();
-    saveTimer += dt;
-    if (saveTimer > 10) { saveTimer = 0; save(); if ((backupTimer += 10) >= 600) { backupTimer = 0; backup(); } }
-  } else {
+  if (started) tick(dt);
+  else {
     camYaw += dt * 0.05; // 타이틀 화면 회전
     updateTime(0);
   }
@@ -2918,7 +3290,7 @@ function startGame(cont) {
   $('title').classList.add('hidden');
   $('hud').classList.remove('hidden');
   started = true;
-  golemTimer = 0;
+  bossTimer.golem = bossTimer.giant = 0;
   if (!cont) setTimeout(() => toast('💬 마을 주민 모코에게 말을 걸어보자', '#ffd84a'), 800);
   sfx(523, 0.1, 'triangle', 0.05); setTimeout(() => sfx(784, 0.15, 'triangle', 0.05), 100);
 }
@@ -2932,4 +3304,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { tick, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
