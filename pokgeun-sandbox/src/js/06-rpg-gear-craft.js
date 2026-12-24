@@ -78,7 +78,7 @@ function bodyChar() {
   return `<h2>📜 Lv.${S.lv} 캐릭터 <small>· ${rankName()}</small></h2><div>능력치 포인트 <b>${S.pts}</b> · 스킬 포인트 <b>${S.sp}</b> <small>(레벨업마다 +5 / +1)</small></div>
     <h3>능력치</h3>${STAT.map(([k, n, d]) => row(`${n} <b>${S.st[k]}</b> <small>${d} / pt</small>`, btn(`data-stat="${k}"`, S.pts > 0))).join("")}
     <h3>스킬</h3>${Object.entries(SKILLS).map(([k, [e, n, d]]) => row(`${e} ${n} <b>Lv.${S.sk[k]}</b>/10${skLv(k) > S.sk[k] ? ` <small>직업 +${skLv(k) - S.sk[k]}</small>` : ""}<br><small>${d}</small>`, btn(`data-skill="${k}"`, S.sp > 0 && S.sk[k] < 10 && (k !== "fire" || S.lv >= 3)))).join("")}
-    <h3>동료 (${S.pets.length}/4)</h3>${S.pets.map((p, i) => { const b = DINOS[p.idx]; return row(`${b.e} ${b.n} Lv.${p.lv} <small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? " · 탈것" : ""}</small>`, btn(`data-pet="${i}"`, true, S.petA === i ? "동행 중" : "동행")); }).join("") || "<div><small>야생 지대에서 공룡에게 V키로 먹이(🫐/🥩)를 주면 길들일 수 있어요.</small></div>"}`;
+`;
 }
 function bodyCraft() {
   const own = Object.entries(MAT).map(([k, [e, n]]) => `${e} ${n} ${S.mat[k] || 0}`).join(" · ");
@@ -89,9 +89,9 @@ function bodyCraft() {
   }).join("");
 }
 function renderGear() {
-  const tabs = [["equip", "⚔️ 장비 (I)"], ["bag", "🎒 가방 (Tab)"], ["char", "📜 캐릭터 (K)"], ["craft", "🔨 제작 (C)"], ["build", "🏗️ 건설 (B)"], ["quest", "📜 의뢰 (J)"], ["map", "🗺️ 지도 (N)"], ["king", "👑 왕국 (L)"], ["arena", "⚔️ 아레나 (Y)"], ["look", "🧑 외형 (O)"]].filter(([k]) => (k !== "king" || FEAT.story) && (k !== "arena" || FEAT.arena)).map(([k, l]) => `<button data-tab="${k}" style="margin:0 6px 8px 0;padding:3px 10px;${gearTab === k ? "background:#fff" : ""}">${l}</button>`).join("");
+  const tabs = [["equip", "⚔️ 장비 (I)"], ["bag", "🎒 가방 (Tab)"], ["char", "📜 캐릭터 (K)"], ["pet", "🐾 동료 (Y)"], ["craft", "🔨 제작 (C)"], ["build", "🏗️ 건설 (B)"], ["quest", "📜 의뢰 (J)"], ["map", "🗺️ 지도 (N)"], ["king", "👑 왕국 (L)"], ["arena", "⚔️ 아레나 (Y)"], ["look", "🧑 외형 (O)"]].filter(([k]) => (k !== "king" || FEAT.story) && (k !== "arena" || FEAT.arena)).map(([k, l]) => `<button data-tab="${k}" style="margin:0 6px 8px 0;padding:3px 10px;${gearTab === k ? "background:#fff" : ""}">${l}</button>`).join("");
   $("gear").classList.toggle("side", gearTab === "look" && innerWidth >= 700); $("gear").classList.toggle("lookt", gearTab === "look");
-  $("gear").innerHTML = `<div class="grip"></div>` + (gearTab === "perk" ? "" : `<button id="closeX" class="x" title="닫기 (Esc)">✕</button>`) + `<div class="gtabs">` + (["ending", "perk", "arenaend"].includes(gearTab) ? "" : tabs) + `</div>` + (gearTab === "char" ? bodyChar() : gearTab === "craft" ? bodyCraft() : gearTab === "build" ? bodyBuild() : gearTab === "quest" ? bodyQuest() : gearTab === "map" ? bodyMap() : gearTab === "king" ? bodyKing() : gearTab === "ending" ? bodyEnding() : gearTab === "arena" ? bodyArena() : gearTab === "look" ? bodyLook() : gearTab === "perk" ? bodyPerk() : gearTab === "arenaend" ? bodyArenaEnd() : gearTab === "bag" ? bodyBag() : bodyEquip()) + (gearTab === "perk" ? "" : `<button id="closeGear">닫기</button>`);
+  $("gear").innerHTML = `<div class="grip"></div>` + (gearTab === "perk" ? "" : `<button id="closeX" class="x" title="닫기 (Esc)">✕</button>`) + `<div class="gtabs">` + (["ending", "perk", "arenaend"].includes(gearTab) ? "" : tabs) + `</div>` + (gearTab === "char" ? bodyChar() : gearTab === "pet" ? bodyPets() : gearTab === "craft" ? bodyCraft() : gearTab === "build" ? bodyBuild() : gearTab === "quest" ? bodyQuest() : gearTab === "map" ? bodyMap() : gearTab === "king" ? bodyKing() : gearTab === "ending" ? bodyEnding() : gearTab === "arena" ? bodyArena() : gearTab === "look" ? bodyLook() : gearTab === "perk" ? bodyPerk() : gearTab === "arenaend" ? bodyArenaEnd() : gearTab === "bag" ? bodyBag() : bodyEquip()) + (gearTab === "perk" ? "" : `<button id="closeGear">닫기</button>`);
   if (gearTab === "map") drawWorldMap();
 }
 $("gear").addEventListener("click", e => {
@@ -122,7 +122,9 @@ $("gear").addEventListener("click", e => {
   if (d.end) { const home = d.end === "home" && scene === "dun" && dun.demon; closeShop(); if (home) leaveDungeon(false); return; }
   if (d.stat) { if (S.pts > 0) { S.st[d.stat]++; S.pts--; } }
   else if (d.skill) { if (S.sp > 0 && S.sk[d.skill] < 10 && (d.skill !== "fire" || S.lv >= 3)) { S.sk[d.skill]++; S.sp--; } }
-  else if (d.pet !== undefined) { const i = +d.pet; S.petA = S.petA === i ? -1 : i; if (scene === "dun" && dun) dun.pet = activePet() ? { x: player.x, y: player.y, cd: 0 } : null; }
+  else if (d.pet !== undefined) petGo(S.petA === +d.pet ? -1 : +d.pet);
+  else if (d.adopt !== undefined) petAdopt(+d.adopt);
+  else if (d.petfree !== undefined) petFree(+d.petfree);
   else {
     const g = t.closest(".g"); if (!g) return;
     if (g.dataset.eq !== undefined) { const it = S.bag[+g.dataset.eq]; const old = S.eq[it.slot]; S.eq[it.slot] = it; S.bag.splice(+g.dataset.eq, 1); if (old) S.bag.push(old); }

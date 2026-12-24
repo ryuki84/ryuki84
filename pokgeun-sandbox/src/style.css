@@ -200,7 +200,7 @@
     #gear.side { left:0 !important; right:0 !important; }
     .grip { display:block; position:sticky; top:0; margin:0 auto 6px; width:100%; height:22px; z-index:3; touch-action:none; cursor:grab; }
     .grip::after { content:""; display:block; width:44px; height:5px; border-radius:3px; background:rgba(74,59,42,.35); margin:8px auto 0; }
-    #gear .x, #shop .x { position:absolute; top:8px; right:12px; }
+    #gear .x, #shop .x { position:sticky; top:8px; display:block; margin:-20px 0 -44px auto !important; z-index:4; }   /* 창을 내려도 늘 보이고, 손잡이보다 위라 전체가 눌려요 */
     #gear .gtabs { display:flex; overflow-x:auto; gap:6px; padding:2px 0 8px; margin:0 -4px; position:sticky; top:22px; z-index:2; background:inherit; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
     #gear .gtabs [data-tab] { flex:none; margin:0 !important; padding:7px 12px !important; font-size:13px; }
     #gear h2 { font-size:18px; } #gear h3 { font-size:15px; margin-top:12px; }

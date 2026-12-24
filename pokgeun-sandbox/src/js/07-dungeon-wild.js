@@ -58,7 +58,7 @@ function spawnWild(d, avoid) {
     if (d.map[y][x] !== ".") continue;
     const px = (x + .5) * T, py = (y + .5) * T;
     if (Math.hypot(x - d.exit.x, y - d.exit.y) < 10 || (avoid && Math.hypot(px - avoid.x, py - avoid.y) < 300)) continue;
-    const tier = Math.min(4, (Math.hypot(x - d.exit.x, y - d.exit.y) / 14) | 0), idx = clamp(tier - 1 + ri(2), 0, DINOS.length - 1);
+    const tier = Math.min(4, (Math.hypot(x - d.exit.x, y - d.exit.y) / 14) | 0), idx = clamp(tier - 1 + ri(2), 0, 4);
     d.mons.push(mkDino(idx, tier, px, py, false)); return;
   }
 }
@@ -203,18 +203,18 @@ function drinkPotion() {
 function feed() {
   const P = player; if (scene !== "dun" || modal || !(dun.kind === "wild" || dun.kind === "world")) return;
   const m = dun.mons.filter(m => m.tame && Math.hypot(m.x - P.x, m.y - P.y) < 80).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
-  if (!m) return say("가까이에 길들일 수 있는 공룡이 없어요. (V: 먹이주기)", 1800);
+  if (!m) return say("가까이에 길들일 수 있는 동물이 없어요. (V: 먹이주기)", 1800);
   if (m.hostile && m.hp > m.mhp * .5) return say(`${m.e} 너무 난폭해요! 체력을 절반 이하로 줄인 뒤 먹이를 주세요.`, 2500);
   const bait = S.mat.berry > 0 ? "berry" : S.mat.meat > 0 ? "meat" : null;
   if (!bait) return say("먹이(🫐 열매 / 🥩 고기)가 없어요. 덤불과 사냥으로 구할 수 있어요.", 2200);
   sfx("pick"); burst(m.x, m.y - 16, 5, ["#f28cb0", "#fff"], 40, .5, -40); S.mat[bait]--; m.tp += 1 + (Math.random() < .12 * skLv("tamer") ? 1 : 0); m.hostile = false; m.wt = 2; m.wvx = m.wvy = 0;
   fx(m.x, m.y - 24, `${MAT[bait][0]} ${Math.min(m.tp, m.tame)}/${m.tame}`, "#ffd34d"); hud();
   if (m.tp >= m.tame) {
-    if (S.pets.length >= 4) { m.tp = m.tame - 1; return say("동료가 가득 찼어요 (최대 4). K 캐릭터창에서 확인하세요."); }
+    if (S.pets.length >= PET_MAX) { m.tp = m.tame - 1; return say(`동료가 가득 찼어요 (최대 ${PET_MAX}). 동료 창에서 보내줄 수 있어요.`); }
     sfx("tame"); burst(m.x, m.y - 10, 24, ["#f28cb0", "#fff3d6", "#ffd34d"], 110, .9, -30);
     dun.mons.splice(dun.mons.indexOf(m), 1); S.pets.push({ idx: m.idx, lv: 1, xp: 0 });
     if (S.petA < 0) { S.petA = S.pets.length - 1; dun.pet = { x: m.x, y: m.y, cd: 0 }; }
-    say(`🎉 ${m.e} ${obj(m.n)} 길들였어요! (K: 동료 관리 · G: 탈것)`, 3500); hud();
+    say(`🎉 ${m.e} ${obj(m.n)} 길들였어요! ${DINOS[m.idx].perk ? DINOS[m.idx].perk : "동료 창에서 동행을 바꿀 수 있어요."}`, 3500); hud();
   }
 }
 function toggleMount() {

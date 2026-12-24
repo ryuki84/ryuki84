@@ -170,11 +170,11 @@ function drawDun() {
   const pe = activePet(), pet = dun.pet;
   if (pet && pe) {
     const e = ent(pet, () => mkWildDino(pe.idx, false), g.dyn), ps = Math.hypot(pet.sx || 0, pet.sy || 0), mvp = ps > 10 || P.mounted;
-    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else if (ps > 10) face(e.g, pet.sx, pet.sy, 8); else face(e.g, P.x - pet.x, P.y - pet.y, 3); animE(e, mvp, P.mounted || ps > 110 ? 9 : 6, .55);
+    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (pet.cd > (e.lcd || 0) + .5) e.atkT = .5; e.lcd = pet.cd; if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else if (ps > 10) face(e.g, pet.sx, pet.sy, 8); else face(e.g, P.x - pet.x, P.y - pet.y, 3); animE(e, mvp, P.mounted || ps > 110 ? 9 : 6, .55);
     if (!P.mounted) labelT(`Lv.${pe.lv}`, pet.x / T, (pet.y + 8) / T, e.h + .1, "#9be39b");
   }
   const e = refreshLook(ent(PK.d, mkPlayer, g.dyn));
-  const lift = P.mounted && pet && pe ? (DINOM.ready ? [.8, .9, 1.75, 1.45, 1.05] : [.8, .9, 1.3, .9, 1.4])[pe.idx] : 0;
+  const lift = P.mounted && pet && pe ? BEAST[BEASTK[pe.idx]].seat * BEAST[BEASTK[pe.idx]].sc || .9 : 0;
   e.g.position.set(P.x / T, lift, pz); labelT(`Lv.${S.lv}`, P.x / T, pz, 2.75 + lift, "#ffe27a"); face(e.g, P.dx, P.dy, 18); animE(e, P.mv && !modal && !P.mounted, 10, .75); flash(e, P.flash > 0);
   e.g.visible = !(P.inv > 0 && Math.floor(vtime * 20) % 2);
   e.pose = P.mounted ? "Sit_Chair_Idle" : null; drawAir(e, DT);

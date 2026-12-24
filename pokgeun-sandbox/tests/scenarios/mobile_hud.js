@@ -36,6 +36,7 @@ const open = require('../lib/harness'); const D = open.OUT + '/';
   r.tabsNoKeys = await p.evaluate(() => [...document.querySelectorAll('#gear [data-tab]')].every(b => !/\([A-Z]\)/.test(b.textContent)));
   await p.screenshot({ path: D + 'mobile_map.png' });
   // 가로 화면: 패널이 오른쪽에 붙어요
+  r.closeX = await p.evaluate(async () => { const el = document.getElementById('gear'), all = () => { const x = document.getElementById('closeX'), q = x.getBoundingClientRect(); return [.15, .5, .85].every(v => document.elementFromPoint(q.x + q.width / 2, q.y + q.height * v) === x); }; if (el.hidden) return false; const a = all(); el.scrollTop = 150; await new Promise(f => setTimeout(f, 150)); const b = all(); el.scrollTop = 0; return a && b; });
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(800);
   r.landPanel = await p.evaluate(() => { const g = document.getElementById('gear').getBoundingClientRect(); return { left: Math.round(g.left), right: Math.round(g.right), w: innerWidth }; });
   await p.screenshot({ path: D + 'mobile_land_map.png' });

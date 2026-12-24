@@ -56,7 +56,7 @@ const SUBS = {
   dun: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🌀", "회전", "KeyQ"]],
   wild: [["🍙", "먹기", "eat"], ["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["🧪", "물약", "KeyF"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   world: [["🦘", "점프", "KeyU"], ["💨", "구르기", "KeyE"], ["⋯", "더보기", "more"]],   // 늘 보이는 건 셋만. 먹기·물약은 필요할 때 저절로 나와요
-  more: [["🏗️", "건설", "build"], ["🍙", "먹기", "eat"], ["🧪", "물약", "KeyF"], ["🌱", "심기", "plant"], ["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
+  more: [["🏗️", "건설", "build"], ["🐾", "동료", "pals"], ["🍙", "먹기", "eat"], ["🧪", "물약", "KeyF"], ["🌱", "심기", "plant"], ["🌀", "회전", "KeyQ"], ["🔥", "화염", "KeyR"], ["🍖", "먹이", "KeyV"], ["🐎", "탈것", "KeyG"]],
   building: [["🔄", "돌리기", "rot"], ["🗑️", "철거", "KeyX"], ["✅", "건설 끝", "KeyB"]],
 };
 let subMore = false;
@@ -73,7 +73,7 @@ function renderSubs() {
 ACT.addEventListener("pointerdown", e => {
   const b = e.target.closest("button"); if (!b || !started) return; e.preventDefault(); sfx("ui");
   if (b.dataset.k) { try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add("down"); press(b.dataset.k); const up = () => { b.classList.remove("down"); release(b.dataset.k); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", up); }; b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); return; }
-  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") togglePanel("bag"); else if (a === "build") togglePanel("build"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
+  const a = b.dataset.a; if (a === "more") { subMore = !subMore; renderSubs(); } else if (a === "inv") togglePanel("bag"); else if (a === "build") togglePanel("build"); else if (a === "pals") togglePanel("pet"); else if (a === "eat") eatBest(); else if (a === "plant") { if (!(S.inv.sapling > 0)) say("🌱 묘목이 없어요. 다람쥐 상점에서 살 수 있어요.", 1800); else if (scene === "out") { player.tool = 4; act(); player.tool = 0; } else if (vilFacing()) inVilFrame(() => { player.tool = 4; act(); player.tool = 0; }); else say("🌱 묘목은 마을 땅에 심어요.", 1600); } else if (a === "rot") { bRot = (bRot + 1) % 4; }
 });
 function renderAct() {
   const h = started && !modal ? ctxHint() : "", ab = $("abtn"), x = $("actx");

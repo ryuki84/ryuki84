@@ -82,43 +82,6 @@ const mkSpider = () => uq(() => { const g = new THREE.Group(), b = new THREE.Gro
 const mkSkel = () => uq(() => mkHuman({ shirt: 0xe8e4d8, pants: 0xd8d4c8, skin: 0xe8e4d8, hair: 0xe8e4d8, boots: 0xe8e4d8, belt: 0xb8b4a8, face: "skull", lite: true }));
 const mkZombie = () => { const e = uq(() => mkHuman({ shirt: 0x6a5a7a, pants: 0x3a3248, skin: 0x8fbf7a, hair: 0x2e3a2a, face: "zombie", lite: true })); e.la.rotation.x = e.ra.rotation.x = -1.4; e.fixedArms = true; return e; };
 const mkOgre = () => { const e = uq(() => mkHuman({ shirt: 0x5a3a22, pants: 0x7a3a2a, skin: 0xd9505a, hair: 0xd9505a, belt: 0xf5d142, face: "ogre", lite: true })); e.g.scale.setScalar(1.45); K(e.body, .07, .25, 0xf5d142, -.2, 1.6, 0, 5); K(e.body, .07, .25, 0xf5d142, .2, 1.6, 0, 5); e.h = 2.9; return e; };
-function quadruped(o) {
-  return uq(() => {
-    const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
-    Sp(b, .4, o.c, 0, o.h, 0, { s: [.8 * o.w, .75, 1.4 * o.l] }); if (o.belly) Sp(b, .3, o.belly, 0, o.h - .1, .1, { s: [.75 * o.w, .6, 1.2 * o.l] });
-    const hd = new THREE.Group(); hd.position.set(0, o.h + .1, .5 * o.l + .25); b.add(hd); Sp(hd, o.hs || .22, o.c, 0, 0, 0, { s: [1, .9, 1.1] });
-    Sp(hd, .04, INK, -.1, .08, .16); Sp(hd, .04, INK, .1, .08, .16); Sp(hd, .1, o.snout || o.c, 0, -.06, .22, { s: [1, .8, 1.2] });
-    if (o.tusk) { K(hd, .03, .16, 0xffffff, -.11, -.1, .26, 4, { r: [-.5, 0, .3] }); K(hd, .03, .16, 0xffffff, .11, -.1, .26, 4, { r: [-.5, 0, -.3] }); }
-    if (o.ear) { K(hd, .06, .12, o.c, -.15, .2, -.02, 4); K(hd, .06, .12, o.c, .15, .2, -.02, 4); }
-    K(b, o.tr || .13, o.tl || .5, o.c, 0, o.h, -.7 * o.l - .2, 6, { r: [-HALF, 0, 0] });
-    const lw = o.lw || .14, lh = o.lh || .3, lz = .4 * o.l;
-    const l = [leg(b, -.2 * o.w, lh, lz, lw, lh, o.d || o.c), leg(b, .2 * o.w, lh, lz, lw, lh, o.d || o.c), leg(b, -.2 * o.w, lh, -lz, lw, lh, o.d || o.c), leg(b, .2 * o.w, lh, -lz, lw, lh, o.d || o.c)];
-    outline(g); return { g, body: b, legs: l, h: o.h + .9 };
-  });
-}
-const mkLizard = () => quadruped({ c: 0x5fbf6a, d: 0x3f9a55, belly: 0xe8e0a0, w: .8, l: 1, h: .26, lh: .14, lw: .09, tl: .7, tr: .1, hs: .16 });
-const mkBoar = () => quadruped({ c: 0x8a6040, d: 0x4a3020, w: 1, l: 1, h: .45, lh: .25, lw: .12, tusk: 1, snout: 0xf2a0a8, tl: .15, tr: .05 });
-const mkCroc = () => { const e = quadruped({ c: 0x4a7a3a, d: 0x35592a, belly: 0xc8d890, w: .9, l: 1.5, h: .24, lh: .12, lw: .11, tl: 1, tr: .16, hs: .17, snout: 0x4a7a3a }); B(e.body.children[2] || e.body, .22, .1, .6, 0x4a7a3a, 0, .36, 1.15); return e; };
-const mkBrachio = () => uq(() => {
-  const g = new THREE.Group(), b = new THREE.Group(); g.add(b); const c = 0x6aa8c8;
-  Sp(b, .6, c, 0, .95, 0, { s: [.95, .85, 1.35] }); Sp(b, .45, 0xd8e8e8, 0, .8, .1, { s: [.9, .6, 1.1] });
-  C(b, .13, .2, 1.4, c, 0, 1.55, .75, 7, { r: [.45, 0, 0] }); Sp(b, .2, c, 0, 2.2, 1.05, { s: [1, .85, 1.3] }); Sp(b, .04, INK, -.1, 2.27, 1.2); Sp(b, .04, INK, .1, 2.27, 1.2);
-  K(b, .22, 1.3, c, 0, .95, -1.1, 6, { r: [-HALF - .1, 0, 0] });
-  const l = [leg(b, -.4, .7, .5, .26, .7, 0x4f88a8), leg(b, .4, .7, .5, .26, .7, 0x4f88a8), leg(b, -.4, .7, -.5, .26, .7, 0x4f88a8), leg(b, .4, .7, -.5, .26, .7, 0x4f88a8)];
-  outline(g); return { g, body: b, legs: l, h: 3 }; });
-function biped(c, d, belly, eye, big) {
-  return uq(() => {
-    const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
-    Sp(b, .42, c, 0, .85, 0, { s: [.8, .9, 1.2], r: [-.35, 0, 0] }); Sp(b, .3, belly, 0, .75, .2, { s: [.7, .8, .7] });
-    const hd = new THREE.Group(); hd.position.set(0, 1.35, .55); b.add(hd); Sp(hd, .27, c, 0, 0, 0, { s: [.9, .85, 1.3] }); B(hd, .22, .12, .35, c, 0, -.1, .3); B(hd, .2, .05, .3, 0xffffff, 0, -.15, .3);
-    Sp(hd, .05, eye, -.14, .1, .2); Sp(hd, .05, eye, .14, .1, .2); C(b, .17, .2, .5, c, 0, 1.15, .35, 7, { r: [.7, 0, 0] });
-    K(b, .22, 1, c, 0, .7, -.7, 6, { r: [-HALF - .25, 0, 0] }); B(b, .06, .16, .06, d, -.22, .75, .45); B(b, .06, .16, .06, d, .22, .75, .45);
-    const l = [leg(b, -.22, .65, 0, .17, .65, d, .22), leg(b, .22, .65, 0, .17, .65, d, .22)]; B(l[0], .2, .08, .34, d, 0, -.65, .08); B(l[1], .2, .08, .34, d, 0, -.65, .08);
-    outline(g); return { g, body: b, legs: l, h: 2.2, biped: true };
-  });
-}
-const mkRaptor = () => biped(0xd98a3a, 0x8a4a1c, 0xf5e0a0, INK);
-const mkTrex = () => { const e = biped(0x8a3a3a, 0x4a1c1c, 0xd9b08a, 0xf5d142); e.g.scale.setScalar(2.1); e.h = 5; return e; };
 const mkDragon = () => uq(() => {
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b); const c = 0x3f9a55, w = 0xa8323c;
   Sp(b, .55, c, 0, 1, 0, { s: [.9, .9, 1.3] }); Sp(b, .4, 0xf5d98a, 0, .85, .15, { s: [.8, .8, 1.1] });

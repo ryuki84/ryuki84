@@ -1,32 +1,3 @@
-/* ----- 공룡: Quaternius Ultimate Animated Dinosaurs (CC0) — 대기·걷기·달리기·공격 애니메이션 ----- */
-const DINOM = { ready: false, started: false, src: {}, clips: {}, sc: {} }, DTGT = { trex: 4.6, velociraptor: 1.8, triceratops: 2.1, parasaurolophus: 2.7 };
-function loadDinos() {
-  if (DINOM.started || !R3) return; DINOM.started = true; const L = new THREE.GLTFLoader(), ks = Object.keys(DTGT);
-  Promise.all(ks.map(k => L.loadAsync(`assets/dinos/${k}.${KEXT}`))).then(r => { ks.forEach((k, i) => { const sc = r[i].scene; DINOM.src[k] = sc; DINOM.clips[k] = r[i].animations; const bb = new THREE.Box3().setFromObject(sc); DINOM.sc[k] = DTGT[k] / Math.max(.1, bb.max.y - bb.min.y); }); DINOM.ready = true; }).catch(e => console.warn("공룡 모델을 불러오지 못해 기본 모델로 표시해요.", e));
-}
-// 공룡 색(2026-12-16): 모델 파일의 재질 색이 거의 검게 저장돼 칙칙한 회색으로 보였어요. 재질 이름(Green·LightYellow…)을 보고
-// 치비 세상에 맞는 밝은 색으로 칠해요. 공룡마다 다른 색
-const DINO_COL = (() => { try { return new URLSearchParams(location.search).get("dcol") || "cute"; } catch (e) { return "cute"; } })();   // 비교용: old(예전) · cute(밝은 색) · natural(원래 색을 제대로 변환)
-const DPAL = {
-  trex: { LightYellow: 0xf3e2a0, LightGreen: 0x8fd16a, Green: 0x4f9a46, Black: 0x2a2420, Red: 0xd65a5a },
-  parasaurolophus: { LightYellow: 0xf5e7b0, Green: 0x3f9fa8, LightGreen: 0x7fd0c8, Red: 0xe8735a },
-  triceratops: { LightBrown: 0xf0d6a0, Purple: 0x8a7fd0, Brown: 0x6b5ab0 },
-  velociraptor: { LightBrown: 0xf4c088, Brown: 0xd9823e, Black: 0x2a2420 },
-};
-function mkDinoG(k) {
-  const root = THREE.SkeletonUtils.clone(DINOM.src[k]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(DINOM.sc[k]);
-  root.traverse(o => { if (o.isMesh) { const pal = DPAL[k] || {}, nm = o.material.name; let c; if (DINO_COL === "cute" && pal[nm] !== undefined) c = pal[nm]; else { const cc = o.material.color ? o.material.color.clone() : new THREE.Color(1, 1, 1); if (DINO_COL === "natural" || !THREE.ColorManagement.enabled) cc.convertLinearToSRGB(); cc.multiplyScalar(DINO_COL === "natural" ? 1.45 : 1.25); c = cc.getHex(); } const m = toonPatch(TOON({ color: c, gradientMap: gradTex, ...(PBRL ? { roughness: .8 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });
-  const mixer = new THREE.AnimationMixer(root), acts = {}, act = n => acts[n] || (acts[n] = mixer.clipAction(DINOM.clips[k].find(c => c.name === n) || DINOM.clips[k][0]));
-  return { g, body, legs: [], la: new THREE.Group(), ra: new THREE.Group(), h: DTGT[k] + .2, dino: k, mixer, act, cur: null, seed: Math.random() * 10 };
-}
-function dinoTick(e, mv, fast) {
-  if (e.atkT > 0) e.atkT -= DT;
-  const want = e.atkT > 0 ? "Attack" : mv ? (fast ? "Run" : "Walk") : "Idle";
-  if (e.cur !== want) { const a = e.act(want); if (want === "Attack") { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().fadeIn(.18).play(); if (e.curA && e.curA !== a) e.curA.fadeOut(.18); e.curA = a; e.cur = want; }
-  e.mixer.update(Math.min(DT, .1));
-}
-const DINO_K = idx => [null, null, "parasaurolophus", "triceratops", "velociraptor"][idx];
-const mkWildDino = (idx, boss) => { const k = boss ? "trex" : DINO_K(idx); return DINOM.ready && k ? mkDinoG(k) : boss ? mkTrex() : DINO3[idx](); };
 /* ----- 몬스터 모델: Quaternius Ultimate Monsters (CC0) — 대기·걷기·달리기·공격·피격·죽음 ----- */
 const MONK = { "🐀": "slime", "🦇": "bee", "🕷️": "mushnub", "💀": "ghost", "🧟": "orc", "👹": "bluedemon", "🐲": "dragon" };
 const MTGT = { slime: .95, bee: 1.15, mushnub: 1.05, ghost: 1.5, orc: 1.95, bluedemon: 2.3, dragon: 2.1, spikyslime: 1.15, hornet: 1.35, mushking: 1.35, skullghost: 1.65, skullorc: 2.15, "p/dog": .75, "p/cat": .7, "p/bunny": .75, "p/chick": .55, "p/cow": 1.05, "p/pig": .85 };
@@ -41,7 +12,7 @@ function loadMonsters() {
 }
 const MONFIX = {};   // 원본에서 거의 검게 저장된 피부색 바로잡기
 function mkMonG(k) {
-  if (COZY && CRIT[k]) return mkCritter(k);
+  if (PALK[k]) return mkBeast(PALK[k]); if (COZY && CRIT[k]) return mkCritter(k);
   const root = THREE.SkeletonUtils.clone(MONM.src[k]), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.add(root); root.scale.setScalar(MONM.sc[k]);
   const fix = MONFIX[k] || {}; root.traverse(o => { if (o.isMesh) { const src = o.material, col = src.map ? 0xffffff : fix[src.name] ?? (src.color ? src.color.getHex() : 0xffffff), m = toonPatch(TOON({ color: col, map: src.map || null, gradientMap: gradTex, ...(PBRL ? { roughness: .78 } : {}) })); m.userData.own = 1; o.material = m; o.castShadow = true; o.frustumCulled = false; } });   // 텍스처 없는 모델은 원래 재질 색 유지
   const mixer = new THREE.AnimationMixer(root), acts = {}, act = n => acts[n] || (acts[n] = mixer.clipAction(MONM.map[k][n]));
@@ -59,9 +30,8 @@ const VILM = { "🐶": "p/dog", "🐱": "p/cat", "🐰": "p/bunny", "🐔": "p/c
 const mkVilModel = em => MONM.ready && VILM[em] ? mkMonG(VILM[em]) : mkAnimal(em);
 const mkMonModel = (em, el) => MONM.ready && (el ? ELITE[el].model : MONK[em]) ? mkMonG(el ? ELITE[el].model : MONK[em]) : MON3[em]();
 const MON3 = { "🐀": mkRat, "🦇": mkBat, "🕷️": mkSpider, "💀": mkSkel, "🧟": mkZombie, "👹": mkOgre, "🐲": mkDragon };
-const DINO3 = [mkLizard, mkBoar, mkBrachio, mkCroc, mkRaptor];
 function animE(e, mv, spd = 9, amp = .6) {
-  if (e.dino) return dinoTick(e, mv, spd >= 8);
+  if (e.beast) return beastTick(e, mv, spd >= 8);
   if (e.mon) return monTick(e, mv, spd >= 8);
   if (e.kay) return kayTick(e, mv);
   const t = vtime * spd, sd = e.seed || 0;

@@ -6,7 +6,7 @@
    모양은 전부 코드로 만든 우리 화풍이에요(떠돌이 섬의 모델은 쓰지 않아요). */
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
-const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-6, -4], [6, -3], [1, 6]];
+const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-5, 2], [6, -3], [1, 6]];
 Object.assign(ZR, { wruin: [9, 8], summit: [7, 8] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
@@ -19,7 +19,7 @@ function isleSites(W, add, struct, spec) {
 
 /* ----- 모양 ----- */
 const DECO = {
-  plaza: () => mkPlaza(), bridge: () => mkBridge(), dock: () => mkDock(), bench: () => mkBench2(), arch: () => mkArch(), forge: () => mkForge2(), giant: p => mkGiant(p.flip), cottage: p => mkCottage(p.look),
+  plaza: () => mkPlaza(), bridge: () => mkBridge(), dock: () => mkDock(), bench: () => mkBench2(), arch: () => mkArch(), forge: () => mkForge2(), giant: p => mkGiant(p.flip), elder: () => mkElder(), camp: () => mkCamp(), cottage: p => mkCottage(p.look),
   windmill() {
     const g = new THREE.Group(); C(g, 1.32, 1.42, .5, 0xa9a39c, 0, .25, 0, 14); C(g, .92, 1.28, 2.9, 0xf6e9d2, 0, 1.9, 0, 14); C(g, 1.12, 1.12, .12, 0xb98a5a, 0, 3.36, 0, 14); K(g, 1.22, 1.25, 0xd4614a, 0, 4.0, 0, 14); Sp(g, .13, 0xf5d98a, 0, 4.66, 0);
     B(g, .62, 1.05, .14, 0x8a5a34, 0, .95, 1.2); B(g, .76, .12, .2, 0xb98a5a, 0, 1.52, 1.2); for (const [x, y, z, r] of [[.86, 1.9, .7, .9], [-.86, 2.3, .62, -.95]]) { const w = B(g, .34, .4, .1, 0x8fd0e8, x, y, z, { r: [0, r, 0] }); }
@@ -114,7 +114,7 @@ function useAltar() {
   if (S.wing) return say("제단에 바람 소리만 남아 있어요.", 1800);
   S.wing = 1; sfx("lvl"); pAnim("Cheer", 1.4); burst(player.x, player.y, 40, ["#f6b94a", "#fff", "#8ff4ff"], 140, 1.1, -40, 1); say("🪽 활공 날개를 얻었어요! 높은 곳에서 점프한 뒤, 공중에서 점프를 계속 누르고 있으면 날 수 있어요.", 7000); save();
 }
-{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; if (p.kind === "bench") { heal(5); say("🪑 의자에 앉아 잠깐 쉬었어요.", 1600); return true; } say(p.msg || { windmill: "풍차가 느긋하게 돌고 있어요. 밀밭이 황금빛이에요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 2200); return true; } if (p.type === "sign") { say("🪧 " + p.name, 2600); return true; } } return wi.call(this, tx, ty); }; }
+{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty); if (p) { if (p.type === "crystal") { lightCrystal(p); return true; } if (p.type === "altar") { useAltar(); return true; } if (p.type === "deco") { if (p.kind === "lamp") return false; if (p.kind === "elder") { heal(40); burst(player.x, player.y - 14, 14, ["#c9fff4", "#ffe9a8"], 60, 1, -50); say("🌳 천년 나무에 기대어 숨을 골랐어요. 몸이 가벼워져요.", 2400); return true; } if (p.kind === "bench") { heal(5); say("🪑 의자에 앉아 잠깐 쉬었어요.", 1600); return true; } say(p.msg || { windmill: "풍차가 느긋하게 돌고 있어요. 밀밭이 황금빛이에요.", well: "우물물이 맑고 시원해요. 💧", stall: "갓 딴 과일과 채소가 가득해요.", forge: "화덕이 뜨끈뜨끈해요. 무쇠가 매일 불을 지펴요." }[p.kind], 2200); return true; } if (p.type === "sign") { say("🪧 " + p.name, 2600); return true; } } return wi.call(this, tx, ty); }; }
 
 /* ----- 모코와 피오의 이어지는 부탁 ----- */
 const TALE = [
@@ -160,6 +160,7 @@ let fireT = 0, taleT = 0;
 { const de = drawWorldEnts; drawWorldEnts = function (g, P, pz) {
   de.call(this, g, P, pz); if (dun.kind !== "world") return; const near = (p, r) => Math.abs(p.x - camT.x) < r && Math.abs(p.y - camT.z) < r;
   for (let i = 0; i < 3; i++) { const p = cryOf(i); if (!p || !near(p, 34)) continue; const e = ent(p, mkCrystal, g.dyn), t = S.ruin ? CRY_T : WORLD.cry ? WORLD.cry[i] : 0, k = t > 0 ? (t < 2.5 && !S.ruin ? .45 + .55 * Math.abs(Math.sin(t * 6)) : 1) : 0; e.k = (e.k || 0) + (k - (e.k || 0)) * Math.min(1, DT * 12);
+    { const al = WORLD.byId.get("waltar"), R = ent(e, () => mkRune(p.x - al.x, p.y - al.y), g.dyn); R.g.position.set(al.x + .5, 0, al.y + .5); R.rm.emissiveIntensity = .05 + e.k * 1.5; }
     e.g.position.set(p.x + .5, 0, p.y + .5); e.cm.emissiveIntensity = .08 + e.k * 1.1; if (e.k > .05) light(p.x + .5, p.y + .5, 7, 0x6ee7ff, 1.4, 1.5 * e.k); if (!S.ruin && t > 0) labelT("💎 " + Math.ceil(t), p.x + .5, p.y + .5, 2.2, "#8fefff"); }
   const a = WORLD.byId.get("waltar"); if (a && near(a, 34)) { const e = ent(a, mkAltar, g.dyn); e.g.position.set(a.x + .5, 0, a.y + .5); e.wing.visible = !S.wing; e.wing.rotation.y = vtime * .8; e.wing.position.y = 1.5 + Math.sin(vtime * 2) * .06; e.dk = (e.dk ?? (S.ruin ? 0 : 1)) + ((S.ruin ? 0 : 1) - (e.dk ?? 1)) * Math.min(1, DT * 2); e.dome.visible = e.dk > .02; e.dome.material.opacity = (.22 + Math.sin(vtime * 3) * .05) * e.dk; e.dome.scale.setScalar(1 + (1 - e.dk) * .8); if (near(a, 12)) labelT(S.ruin && !S.wing ? "✨ 바람의 제단" : "바람의 제단", a.x + .5, a.y + .5, 2.5, "#8fefff"); }
   for (const m of dun.mons) if (m.golem) { const e = ENT.get(m); if (e) e.gm = m; }

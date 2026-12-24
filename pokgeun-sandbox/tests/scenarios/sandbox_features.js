@@ -8,9 +8,10 @@ const open = require('../lib/harness');
   const r = {};
   r.feat = await p.evaluate(() => ({ ...__game.FEAT }));
   r.dock = await p.evaluate(() => [...document.querySelectorAll('#dock [data-dock]')].map(e => e.dataset.dock));
-  // 단축키 L(왕국)·Y(아레나)를 눌러도 창이 열리지 않아요
-  await p.keyboard.press('KeyL'); await p.keyboard.press('KeyY');
-  r.panelOpened = await p.evaluate(() => !document.getElementById('gear').hidden);
+  // 단축키 L(왕국)은 열리지 않고, Y는 아레나 대신 동료 창이 열려요
+  await p.keyboard.press('KeyL'); r.panelOpened = await p.evaluate(() => !document.getElementById('gear').hidden);
+  await p.keyboard.press('KeyY'); r.petPanel = await p.evaluate(() => { const g = document.getElementById('gear'); return !g.hidden && /동물 친구 입양/.test(g.textContent) && !/아레나/.test(g.textContent); });
+  await p.keyboard.press('Escape');
   await p.evaluate(() => { __game.setClock(13); __game.enterWorld(); });
   await until(() => __game.scene() === 'dun' && __game.dun.kind === 'world');
   r.world = await p.evaluate(() => { const W = __game.WORLD; return { demon: W.fixed.some(q => q.type === 'demon') || !!W.demon, towns: W.towns.length }; });

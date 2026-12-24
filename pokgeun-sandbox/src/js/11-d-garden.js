@@ -39,6 +39,9 @@ Object.assign(CZN, {
   fern: f => czMerge([...Array(f ? 5 : 9)].map((_, i) => czBlade(.5 + (i % 3) * .08, .11, 1.05 - (i % 2) * .25, 1.35, i * 6.283 / (f ? 5 : 9) + (i % 2) * .2, 0x3e7f3d, 0x9ccc58, { n: f ? 3 : 5, r0: .03, fold: .3, shape: t => Math.sin(Math.PI * (.14 + t * .84)) * (f ? 1 : 1 - .3 * Math.abs(Math.sin(t * 15))) }))),
   mush: f => { const L = []; czMushOne(L, 0, 0, .26, .21, 0xd63f36, 0xff7a5e, 1, f, 0); if (!f) { czMushOne(L, .24, .1, .15, .13, 0xd63f36, 0xff7a5e, 1, f, 1); czMushOne(L, -.18, .16, .11, .1, 0xd63f36, 0xff8a6a, 0, f, 2); } return czMerge(L); },
   mushb: f => { const L = []; czMushOne(L, 0, 0, .2, .18, 0xb57840, 0xf0c47e, 0, f, 0); if (!f) { czMushOne(L, .2, -.08, .13, .13, 0xb57840, 0xf0c47e, 0, f, 1); czMushOne(L, -.12, .18, .09, .09, 0xb57840, 0xf5d196, 0, f, 2); } return czMerge(L); },
+  bigmush: f => { const L = []; czMushOne(L, 0, 0, .95, .62, 0xc94f63, 0xffa08a, 1, f, .4); if (!f) { czMushOne(L, .52, .24, .42, .3, 0xc94f63, 0xffa08a, 1, f, 1); czMushOne(L, -.44, .3, .24, .2, 0xc94f63, 0xffb39a, 0, f, 2); } return czMerge(L); },
+  glow: f => { const L = []; czMushOne(L, 0, 0, .3, .17, 0x4fb8d8, 0xc9fff4, 1, f, 0); if (!f) { czMushOne(L, .2, .08, .2, .12, 0x4fb8d8, 0xd6fff6, 0, f, 1); czMushOne(L, -.16, .14, .13, .09, 0x6fcbe0, 0xe0fff8, 0, f, 2); } return czMerge(L); },
+  boulder: f => { const m = (x, y, z, ny) => czMix(0x8d877f, 0xbab4a6, .5 + ny * .5).lerp(new THREE.Color(0x86ab4e), czStep(.45, .9, ny) * .85); return czMerge([[0, .3, 0, .52, 1], [.46, .16, .2, .3, 2.2], [-.4, .14, .26, .26, 3.4]].slice(0, f ? 1 : 3).map(([x, y, z, r, q]) => czPart(czBall(r, f ? 1 : 3), m, { at: [x, y, z], s: [1.1, .85, 1], bump: czLump(r, q, .1) }))); },
   bedA: f => czBed(f, [0xff8fb0, 0xfff2ee, 0xf2607e]), bedB: f => czBed(f, [0xffc53d, 0xff8a4a, 0xfff0b0]), bedC: f => czBed(f, [0x9f82ea, 0xe3d6ff, 0x6f9cf0]),
   hedge: f => czMerge([czPart(czRBox(1.06, .62, .6, .14), (x, y, z, ny) => czMix(0x3f7f3e, 0x9ac854, czStep(.05, .6, y) * .55 + ny * .35), { at: [0, .33, 0], bump: f ? null : (x, y, z) => 1 + .05 * Math.sin(x * 15 + y * 9) * Math.sin(z * 13 + y * 11) })]),
   fence: f => czMerge([czBox(.13, .74, .13, 0xb98a58, -.5, .37, 0), czPart(new THREE.ConeGeometry(.1, .1, 4), 0xcfa070, { at: [-.5, .78, 0], r: [0, .785, 0] }), czBox(.98, .11, .055, 0xd2a672, 0, .53, 0, { r: [0, 0, .015] }), czBox(.98, .11, .055, 0xc89a66, 0, .27, 0, { r: [0, 0, -.02] })]),
@@ -61,4 +64,4 @@ Object.assign(CZN, {
 });
 for (const n of ["birch", "maple", "cherry", "poplar", "palm"]) CZTREE.add(n);
 const CZSOFT = new Set(["bush", "dead", "fern", "reed", "wheat", "bedA", "bedB", "bedC"]), CZFLAT = new Set(["flag1", "flag2", "flag3", "lily", "pebble"]);   // 바람에 흔들리는 것 · 그림자를 만들지 않는 납작한 것
-const CZSMALL = new Set(["fern", "mush", "mushb", "reed", "lily", "pebble", "flag1", "flag2", "flag3", "cabbage", "pumpkin", "wheat", "pot", "mailbox", "post"]);   // 작아서 멀리서는 그리지 않는 것
+const CZSMALL = new Set(["fern", "mush", "mushb", "glow", "reed", "lily", "pebble", "flag1", "flag2", "flag3", "cabbage", "pumpkin", "wheat", "pot", "mailbox", "post"]);   // 작아서 멀리서는 그리지 않는 것

@@ -69,6 +69,12 @@ const DINOS = [
   { e: "🦕", n: "파라사우롤로푸스", hp: 120, dmg: 10, spd: 45, xp: 20, tame: 6, ride: true, big: true },
   { e: "🦏", n: "트리케라톱스", hp: 90, dmg: 15, spd: 70, xp: 22, tame: 6, ride: true, aggro: true },
   { e: "🦖", n: "랩터", hp: 110, dmg: 18, spd: 105, xp: 30, tame: 8, ride: true, aggro: true },
+  // pal: 순한 동물 친구(때릴 수 없고, 행동 버튼으로 먹이를 줘요). perk: 같이 다닐 때 좋은 점. adopt: 입양 값(첫 친구는 무료)
+  { e: "🐶", n: "강아지", hp: 40, dmg: 8, spd: 80, xp: 0, tame: 3, pal: true, adopt: 300, perk: "채집할 때 가끔 재료를 하나 더 물어와요" },
+  { e: "🐱", n: "고양이", hp: 35, dmg: 8, spd: 80, xp: 0, tame: 3, pal: true, adopt: 300, perk: "치명타 +5%" },
+  { e: "🐰", n: "토끼", hp: 30, dmg: 6, spd: 80, xp: 0, tame: 3, pal: true, adopt: 300, perk: "이동 속도 +6%" },
+  { e: "🦊", n: "여우", hp: 45, dmg: 10, spd: 90, xp: 0, tame: 4, pal: true, perk: "경험치 +10%" },
+  { e: "🐻", n: "곰", hp: 90, dmg: 13, spd: 60, xp: 0, tame: 6, pal: true, ride: true, perk: "최대 체력 +10%" },
 ];
 const SETS = {
   hunter: { n: "사냥꾼", names: { weapon: "사냥꾼의 창", armor: "사냥꾼의 가죽옷", ring: "사냥꾼의 인장" }, bonus: { dmg: 14, crit: 8, ms: 10 } },

@@ -5,7 +5,7 @@
    단위는 칸(타일). 플레이어와 몬스터·동료(tryMove)가 같이 써요. 채집·건설은 여전히 칸 단위예요. */
 const MVS = [], MVR = .26;   // 이번 걸음에 볼 모양들 [종류(0 원·1 상자), …, 넘어갈 수 있는 높이]
 const mvCir = (x, y, r, top) => MVS.push([0, x, y, r, 0, top]), mvBox = (x0, y0, x1, y1, top) => MVS.push([1, x0, y0, x1, y1, top]);
-const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92 };
+const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92, elder: 1.75 };
 function mvWorldCell(X, Y) {   // 월드 칸 하나 → 보이는 모양
   const h = WORLD.hreg; if (h && X >= h.x && X < h.x + RW && Y >= h.y + 2 && Y < h.y + RH) { if (wsolid(X, Y)) mvBox(X, Y, X + 1, Y + 1, 4.4); return; }
   if (inVreg(X, Y)) { const vx = X - WORLD.vreg.x, vy = Y - WORLD.vreg.y; if (treeAt(vx, vy)) return mvCir(X + .5, Y + .5, .24, 2.4); if (rockAt(vx, vy)) return mvCir(X + .5, Y + .5, .4, .8); }
@@ -29,7 +29,10 @@ function mvWorldCell(X, Y) {   // 월드 칸 하나 → 보이는 모양
   mvBox(X, Y, X + 1, Y + 1, top);
 }
 function mvExtra(x, y) {   // 칸이 없는 기둥: 유적 기둥(15-u-houses.js mkRuin2와 같은 자리)과 숲 어귀 아치
-  const w = WORLD.byId.get("wruin"); if (w && Math.abs(x - w.x) < 11 && Math.abs(y - w.y) < 11) for (let i = 0; i < 12; i++) if (i !== 1 && i !== 2) { const a = i * .5236 + .26; mvCir(w.x + .5 + Math.cos(a) * 7.8, w.y + .5 + Math.sin(a) * 7.8, .44, 1.2); }
+  const w = WORLD.byId.get("wruin"); if (w && Math.abs(x - w.x) < 14 && Math.abs(y - w.y) < 14) {
+    const X = w.x + .5, Y = w.y + .5; for (const [i] of RUIN_COL) { const [a, b] = ruinColXZ(i); mvCir(X + a, Y + b, .44, 1.2); } for (const [a, b] of RUIN_OWL) mvCir(X + a, Y + b, .55, 1.6);
+    RUIN_WALL.forEach((r, wi) => { const n = ruinWallN(r); for (let k = 0; k < n * 2; k++) { const a = (r[0] + (k + .5) / n / 2 * (r[1] - r[0])) * Math.PI / 180; const wx = X + Math.cos(a) * RUIN_WR, wy = Y + Math.sin(a) * RUIN_WR; if (Math.abs(wx - x) < 2 && Math.abs(wy - y) < 2) mvCir(wx, wy, .33, ruinWallH(wi, k >> 1) * .575); } });
+  }
   for (const p of poisNear(x - 5, y - 5, x + 5, y + 5)) if (p.kind === "arch") for (const e of [-1, 1]) mvCir(p.x + e * 2.35, p.y, .22, 3);
 }
 const mvMode = () => scene === "home" ? 1 : scene === "dun" && dun && dun.kind !== "world" ? 2 : 0;   // 0 월드, 1 집 안, 2 동굴
