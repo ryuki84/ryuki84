@@ -370,8 +370,8 @@ const A = { chars: {}, props: {}, clips: {} };
 {
   const loader = new GLTFLoader();
   const list = [
-    ...['Knight', 'Barbarian', 'Mage', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'anims'].map(n => ['chars', n]),
-    ...['sword_1handed', 'axe_1handed', 'dagger', 'sword_2handed', 'staff', 'shield_round', 'skel_blade', 'skel_axe', 'skel_shield',
+    ...['Knight', 'Barbarian', 'Mage', 'Rogue', 'Rogue_Hood', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'anims'].map(n => ['chars', n]),
+    ...['sword_1handed', 'axe_1handed', 'dagger', 'sword_2handed', 'staff', 'shield_round', 'shield_square', 'shield_badge', 'skel_blade', 'skel_axe', 'skel_shield',
       'home_A', 'home_B', 'well', 'windmill', 'tavern', 'market', 'blacksmith', 'fence_wood', 'crate', 'barrel', 'chest', 'chest_gold',
       'pillar', 'pillar_deco', 'rubble', 'torch', 'keg', 'banner', 'nature'].map(n => ['props', n]),
   ];
@@ -729,15 +729,83 @@ scene.add(fireflies);
 
 // 캐릭터
 const CAP = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 12);
+// ---------- 주인공 겉모습 ----------
+// KayKit 캐릭터들은 뼈대가 같아서 머리 · 몸 · 다리 · 투구 · 망토를 섞어 쓸 수 있다
+const FACES = [['Knight', '금발'], ['Barbarian', '수염'], ['Mage', '검은 머리'], ['Rogue', '긴 머리'], ['Rogue_Hood', '두건']];
+const ARMOR_LOOK = { // 갑옷 종류 → 몸, 방패, 투구
+  가죽옷: { body: 'Barbarian', shield: 'shield_round' }, 사슬갑옷: { body: 'Knight', shield: 'shield_square' }, 판금갑옷: { body: 'Knight', shield: 'shield_badge', helm: true },
+};
+const CAPE_COLOR = [null, 0x2f62d8, 0xf0c020, 0xf06a14]; // 등급 (일반은 망토 없음)
+{ // 여행복과 두건의 초록을 남색으로 물들인다
+  let map = null;
+  const parts = [];
+  for (const n of ['Rogue', 'Rogue_Hood']) A.chars[n].scene.traverse(o => { if (o.isMesh) { parts.push(o); map = map || o.material.map; } });
+  const cv = document.createElement('canvas'); cv.width = map.image.width; cv.height = map.image.height;
+  const cx = cv.getContext('2d'); cx.drawImage(map.image, 0, 0);
+  const img = cx.getImageData(0, 0, cv.width, cv.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (g > r * 1.15 && g > b * 1.05) { d[i] = g * 0.28 + r * 0.2; d[i + 1] = g * 0.42; d[i + 2] = g * 0.8; }
+  }
+  cx.putImageData(img, 0, 0);
+  const dyed = new THREE.CanvasTexture(cv);
+  dyed.colorSpace = map.colorSpace; dyed.flipY = map.flipY; dyed.wrapS = map.wrapS; dyed.wrapT = map.wrapT;
+  const m = parts[0].material.clone(); m.map = dyed;
+  parts.forEach(o => { o.material = m; });
+}
+const capeMat = {};
+function capeMaterial(src, color) {
+  if (!capeMat[color]) { const m = src.clone(); m.map = null; m.color.setHex(color); capeMat[color] = toToon(m, true); }
+  return capeMat[color];
+}
+function heroPart(char, re) {
+  let m = null;
+  A.chars[char].scene.traverse(o => { if (!m && o.isMesh && re.test(o.name)) m = o; });
+  return m;
+}
+// 장비와 고른 얼굴에 맞춰 옷을 갈아입힌다 (뼈대와 동작은 그대로)
+function dressHero(g, armor, look) {
+  const ud = g.userData, a = (armor && ARMOR_LOOK[armor.base]) || {}, cape = armor ? CAPE_COLOR[armor.rarity] : null;
+  const helm = !!a.helm && look.helm, key = [a.body, a.shield, cape, helm, look.head].join();
+  if (ud.look === key) return;
+  ud.look = key;
+  for (const p of ud.parts) { p.parent.remove(p); p.skeleton?.dispose(); }
+  ud.parts = [];
+  const add = (char, re, material) => {
+    const src = heroPart(char, re), par = ud.bones[src.parent.name] || ud.model, m = src.isSkinnedMesh ? new THREE.SkinnedMesh(src.geometry) : new THREE.Mesh(src.geometry);
+    m.material = material || toToon(src.material, true);
+    m.position.copy(src.position); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale);
+    m.castShadow = true; m.frustumCulled = false; m.userData.noHull = true;
+    par.add(m);
+    if (src.isSkinnedMesh) m.bind(new THREE.Skeleton(src.skeleton.bones.map(b => ud.bones[b.name]), src.skeleton.boneInverses), src.bindMatrix);
+    modelOutline(m, 0.03);
+    ud.parts.push(m);
+  };
+  const body = a.body || 'Rogue';
+  add(helm ? 'Knight' : FACES[look.head][0], /_Head/); // 투구 밖으로 머리카락이나 두건이 나오지 않게
+  for (const re of [/_Body$/, /_ArmLeft$/, /_ArmRight$/, /_LegLeft$/, /_LegRight$/]) add(body, re);
+  if (helm) add('Knight', /_Helmet$/);
+  if (cape) add('Knight', /_Cape$/, capeMaterial(heroPart('Knight', /_Cape$/).material, cape));
+  if (ud.shield) ud.handL.remove(ud.shield);
+  ud.shield = a.shield ? attach(ud.handL, a.shield) : null;
+}
+function buildHero() {
+  const model = SkeletonUtils.clone(A.chars.Knight.scene), bones = {}, old = [];
+  model.scale.setScalar(0.8);
+  model.traverse(o => { if (o.isMesh) old.push(o); else if (o.name) bones[o.name] = o; });
+  old.forEach(o => o.parent.remove(o));
+  const g = new THREE.Group(); g.add(model);
+  g.userData = { model, bones, parts: [], shield: null, handR: bones.handslotr, handL: bones.handslotl, weaponHolder: bones.handslotr, anim: makeAnimator(model) };
+  return g;
+}
 function buildPlayer() {
-  const g = makeChar('Knight', { scale: 0.8 });
-  const ud = g.userData;
-  ud.shield = attach(ud.handL, 'shield_round');
+  const g = buildHero(), ud = g.userData;
+  dressHero(g, null, { head: 0, helm: true });
   const glider = new THREE.Group(); glider.position.y = 2.45; glider.visible = false; g.add(glider);
   const sail = mesh(new THREE.ConeGeometry(1.8, 0.5, 4, 1, true), mat(0xf2c14e, { side: THREE.DoubleSide }), 0, 0, 0, glider);
   sail.rotation.y = Math.PI / 4; sail.scale.set(1, 1, 0.6);
   for (const sx of [1, -1]) { const r = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), mat(0x6b4423), 0.35 * sx, -0.55, 0, glider); r.rotation.z = 0.5 * sx; }
-  ud.glider = glider; ud.weaponHolder = ud.handR;
+  ud.glider = glider;
   return g;
 }
 const WEAPON_MODEL = { 검: 'sword_1handed', 단검: 'dagger', 도끼: 'axe_1handed', 대검: 'sword_2handed', 망치: 'sword_2handed' };
@@ -967,6 +1035,7 @@ const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
   res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0 },
   items: [], equipped: null, armor: null, ring: null, bagLv: 0,
+  look: { head: 0, helm: true }, // 얼굴 번호, 투구 보이기
   quest: 0, questActive: false, questBase: 0,
   kills: { slime: 0, skeleton: 0, golem: 0 },
   structures: [], glider: false, shrineDone: false, shrineChestOpened: false,
@@ -1193,12 +1262,44 @@ const player = {
 scene.add(player.mesh);
 const playerGlow = new THREE.PointLight(0xffd49a, 0, 9, 1.5); // 밤에 주변을 비추는 등불
 scene.add(playerGlow);
-function refreshWeaponMesh() {
-  const h = player.mesh.userData.weaponHolder;
+function dressUp(g) { // 장착한 장비를 겉모습에 반영
+  const ud = g.userData, h = ud.weaponHolder, w = weapon();
+  dressHero(g, worn('armor'), state.look);
   while (h.children.length) h.remove(h.children[0]);
-  const w = weapon();
   if (w) h.add(buildWeaponMesh(w));
-  player.mesh.userData.shield.visible = !isTwoHanded(w);
+  if (ud.shield) ud.shield.visible = !isTwoHanded(w);
+}
+function refreshHero() {
+  dressUp(player.mesh);
+  if (heroView) dressUp(heroView.hero);
+}
+
+// 장비 탭의 캐릭터 미리보기. WebGL 화면을 하나 더 만들지 않고, 본 화면을 그리기 직전에 구석에 그려 옮겨 담는다
+let heroView = null;
+function drawHeroView() {
+  const cv = uiOpen === 'menu' && menuTab === 'equip' && $('heroView');
+  if (!cv) return;
+  if (!heroView) {
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, cv.width / cv.height, 0.1, 30), hero = buildHero();
+    sc.background = new THREE.Color(0x24415c);
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x8a9a80, 2.4));
+    const sun = new THREE.DirectionalLight(0xfff0d0, 2.4); sun.position.set(2, 4, 5); sc.add(sun);
+    cam.position.set(0, 1.5, 5.6); cam.lookAt(0, 1.02, 0);
+    sc.add(hero);
+    heroView = { sc, cam, hero, t: 0, last: 0 };
+    dressUp(hero);
+  }
+  const v = heroView, now = performance.now(), dt = Math.min(0.1, (now - v.last) / 1000);
+  if (cv.drawn && now - v.last < 45) return; // 초당 20장이면 충분하다
+  v.last = now; v.t += dt; cv.drawn = true;
+  v.hero.rotation.y = v.t * 0.9 - 0.4;
+  v.hero.userData.anim.set('Idle'); v.hero.userData.anim.update(dt);
+  const el = renderer.domElement, pr = renderer.getPixelRatio(), w = Math.min(cv.width, el.width), h = Math.min(cv.height, el.height);
+  renderer.setRenderTarget(null);
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, w / pr, h / pr); renderer.setViewport(0, 0, w / pr, h / pr);
+  renderer.render(v.sc, v.cam);
+  renderer.setScissorTest(false); renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  cv.getContext('2d').drawImage(el, 0, el.height - h, w, h, 0, 0, cv.width, cv.height);
 }
 
 // ============================================================
@@ -1814,9 +1915,9 @@ function withHpRatio(change) { // 최대 체력이 바뀌어도 체력 비율은
 function equip(id) {
   const w = state.items.find(i => i.id === id), slot = slotOf(w);
   withHpRatio(() => { state[SLOT_KEY[slot]] = id; });
-  if (slot === 'weapon') refreshWeaponMesh();
+  refreshHero();
 }
-function unequip(slot) { withHpRatio(() => { state[SLOT_KEY[slot]] = null; }); }
+function unequip(slot) { withHpRatio(() => { state[SLOT_KEY[slot]] = null; }); refreshHero(); }
 
 // ============================================================
 // 퍼즐 (유적의 수정)
@@ -2161,7 +2262,12 @@ function statsHtml(w, cur = w) { // cur 가 null 이면 빈 칸과 비교
 const headHtml = (w, extra = '') => `<div class="dhead"><i>${GEAR_ICON[w.base] || '🗡️'}</i><div><b style="color:${RARITY[w.rarity].css}">${w.name}</b><small>${RARITY[w.rarity].name} · ${w.base} · Lv ${w.lvl || 1}${extra}</small></div></div>`;
 function equipHtml() {
   const k = state.kills, mv = bonus('ms');
-  return `<div class="slots">${SLOTS.map(([slot, n]) => {
+  const hasHelm = !!ARMOR_LOOK[worn('armor')?.base]?.helm, L = state.look;
+  return `<div class="card2 hero"><canvas id="heroView" width="300" height="340"></canvas><div><h3>얼굴</h3>
+      <div class="faces">${FACES.map(([, n], i) => `<button data-look="head:${i}" class="${L.head === i ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <h3>투구</h3><div class="faces"><button data-look="helm:1" class="${L.helm ? 'on' : ''}">보이기</button><button data-look="helm:0" class="${L.helm ? '' : 'on'}">숨기기</button></div>
+      <p class="tip">${!hasHelm ? '투구는 판금갑옷을 입으면 나온다.' : L.helm ? '투구를 숨기면 얼굴이 보인다.' : '투구를 숨긴 상태다. 방어력은 그대로다.'} 망토 색은 갑옷 등급을 따른다.</p></div></div>
+    <div class="slots">${SLOTS.map(([slot, n]) => {
     const w = slot === 'weapon' ? weapon() : worn(slot), up = state.items.some(i => slotOf(i) === slot && better(i, w));
     return `<div class="card2"><h3>${n}</h3>${w ? headHtml(w) + statsHtml(w) : '<p class="tip">비어 있다</p>'}<button data-slot="${slot}">${w ? '바꾸기' : '고르기'}${up ? ' <b class="up">▲</b>' : ''}</button></div>`;
   }).join('')}</div>
@@ -2356,6 +2462,7 @@ $('menu').addEventListener('click', ev => {
     bag.sel = bag.sel === d.item ? null : d.item; bag.qty = 1;
     const w = state.items.find(i => i.id === d.item); if (w) delete w.fresh;
   }
+  if (d.look) { const [k, v] = d.look.split(':'); state.look[k] = k === 'helm' ? v === '1' : +v; refreshHero(); save(); }
   if (d.bag) bagAct(d.bag);
   if (d.craft) craft(RECIPES.find(r => r.id === d.craft));
   if (d.set) setAct(d.set);
@@ -2615,6 +2722,7 @@ function cleanSave(s) {
   return {
     level: int(s.level, 1, 1, 999), xp: int(s.xp, 0, 0), gold: int(s.gold, 0, 0), hp: num(s.hp, 100, 1), res: nums(s.res, state.res), kills: nums(s.kills, state.kills),
     items, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
+    look: { head: int(s.look?.head, 0, 0, FACES.length - 1), helm: s.look?.helm !== false },
     quest: int(s.quest, 0, 0, QUESTS.length), questActive: !!s.questActive, questBase: int(s.questBase, 0, 0),
     structures: (Array.isArray(s.structures) ? s.structures : []).filter(o => o && Object.hasOwn(BUILD_DEFS, o.type)).map(o => ({ type: o.type, ...at(o, { x: 0, z: 0 }), rot: num(o.rot, 0) })),
     glider: !!s.glider, shrineDone: !!s.shrineDone, shrineChestOpened: !!s.shrineChestOpened,
@@ -2785,6 +2893,7 @@ function loop() {
   updateFloaters(dt);
   U.uTime.value = performance.now() / 1000;
   U.uPlayer.value.copy(player.pos);
+  drawHeroView();
   if (composer && settings.quality === 'high') composer.render(); else renderer.render(scene, camera);
 }
 
@@ -2803,7 +2912,7 @@ function startGame(cont) {
     state.items.push(starter); state.equipped = starter.id;
   }
   if (!weapon()) { const s = makeWeapon(1, 0, '검'); state.items.push(s); state.equipped = s.id; }
-  refreshWeaponMesh();
+  refreshHero();
   player.pos.y = heightAt(player.pos.x, player.pos.z);
   camYaw = Math.PI * 0.25;
   $('title').classList.add('hidden');
@@ -2823,4 +2932,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
