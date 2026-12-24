@@ -53,12 +53,12 @@ function bodyBag() {
   const all = bagEntries(), list = bagCat === "all" ? all : all.filter(e => e.cat === bagCat), sel = all.find(e => e.key === bagSel) || null;
   if (!sel) bagSel = null;
   const chips = BCAT.map(([k, n]) => { const c = k === "all" ? all.length : all.filter(e => e.cat === k).length; return `<button class="bchip${bagCat === k ? " on" : ""}" data-bcat="${k}">${n} <i>${c}</i></button>`; }).join("");
-  const tiles = list.map(e => `<button class="btile${e.key === bagSel ? " on" : ""}" data-bsel="${e.key}" style="${e.rc ? `--rc:${e.rc}` : ""}"><b>${e.e}</b><span>${e.n}</span>${e.cnt > 1 ? `<i>${e.cnt}</i>` : ""}${e.cat === "gear" ? `<em>${e.sub.split(" ·")[0]}</em>` : ""}</button>`).join("") || `<div class="bempty">${bagCat === "all" ? "가방이 비어 있어요. 채집·낚시·사냥으로 물건을 모아 보세요." : "이 분류에는 아직 물건이 없어요."}</div>`;
+  const tiles = list.map(e => `<button class="btile${e.key === bagSel ? " on" : ""}" data-bsel="${e.key}" style="${e.rc ? `--rc:${e.rc}` : ""}"><b>${e.e}</b><span>${e.n}</span>${e.cnt > 1 ? `<i>${e.cnt}</i>` : ""}${e.cat === "gear" ? `<em>${e.sub.split(" ·")[0]}</em>${gainBadge(S.bag[e.gi])}` : ""}</button>`).join("") || `<div class="bempty">${bagCat === "all" ? "가방이 비어 있어요. 채집·낚시·사냥으로 물건을 모아 보세요." : "이 분류에는 아직 물건이 없어요."}</div>`;
   let det = `<div class="bdet empty"><small>물건을 누르면 자세히 보고 쓰기·분해·팔기·버리기를 할 수 있어요.</small></div>`;
   if (sel) {
     const q = Math.max(1, Math.min(sel.cnt, bagQty)), rate = sellRate(), price = Math.round(sel.unit * q * rate), arm = bagArm === sel.key;
     const salv = sel.salv ? Object.fromEntries(Object.entries(sel.salv).map(([k, v]) => [k, v * q])) : null;
-    det = `<div class="bdet"><div class="bdh"><b>${sel.e}</b><div><h3 style="${sel.rc ? `color:${sel.rc}` : ""}">${sel.n}${sel.cnt > 1 ? ` <small>×${sel.cnt}</small>` : ""}</h3><small>${sel.sub ? sel.sub + " · " : ""}${sel.desc}</small></div></div>
+    det = `<div class="bdet"><div class="bdh"><b>${sel.e}</b><div><h3 style="${sel.rc ? `color:${sel.rc}` : ""}">${sel.n}${sel.cnt > 1 ? ` <small>×${sel.cnt}</small>` : ""}</h3><small>${sel.sub ? sel.sub + " · " : ""}${sel.desc}</small></div></div>${sel.cat === "gear" ? cmpHtml(S.bag[sel.gi]) : ""}
       ${sel.cnt > 1 ? `<div class="bqty"><button data-bq="-">−</button><span>${q}개</span><button data-bq="+">＋</button><button data-bq="half">절반</button><button data-bq="all">전부</button></div>` : ""}
       <div class="bacts">${sel.use ? `<button data-bact="use">✋ ${sel.use}</button>` : ""}
       ${salv ? `<button data-bact="salv">🔨 분해 <small>${salvTxt(salv)}</small></button>` : ""}

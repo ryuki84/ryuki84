@@ -3,7 +3,7 @@
    - 동료 창(Y, 휴대폰은 더보기)에서 강아지·고양이·토끼를 입양할 수 있어요. 첫 친구는 무료
    - 같이 다니면 종류마다 좋은 점이 있어요(perk) */
 const PET_MAX = 6, isPal = m => !!(m && m.pal && m.wild && !m.hostile), petIs = i => { const p = activePet(); return !!p && p.idx === i; };
-const PAL = { dog: 5, cat: 6, bunny: 7, fox: 8, bear: 9 };
+const PAL = { dog: 5, cat: 6, bunny: 7, fox: 8, bear: 9, dragon: 10 };
 function petSpawn() { if (scene === "dun" && dun) dun.pet = activePet() ? { x: player.x - 20, y: player.y, cd: 0 } : null; player.mounted = false; player.hp = Math.min(player.hp, pstats().maxhp); }
 function petGo(i) { S.petA = S.pets[i] ? i : -1; petSpawn(); }
 function petAdopt(idx) {
@@ -18,9 +18,9 @@ function petFree(i) {   // 두 번 눌러야 보내줘요
 const vtimeNow = () => performance.now() / 1000;
 function bodyPets() {
   const st = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0", bt = (a, t, x = "") => `<button style="margin:0;padding:3px 11px;${x}" ${a}>${t}</button>`;
-  return `<h2>🐾 동료 <small>${S.pets.length}/${PET_MAX}</small></h2>${S.pets.map((p, i) => { const b = DINOS[p.idx], arm = freeArm === i && vtimeNow() - freeT < 6; return `<div style="${st}"><span>${b.e} ${b.n} Lv.${p.lv}<br><small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? " · 탈 수 있어요" : ""}${b.perk ? " · " + b.perk : ""}</small></span><span style="display:flex;gap:6px;flex:none">${bt(`data-pet="${i}"`, S.petA === i ? "쉬게 하기" : "동행", S.petA === i ? "background:#dff0c4" : "")}${bt(`data-petfree="${i}"`, arm ? "정말 보낼까요?" : "보내기", "opacity:.8")}</span></div>`; }).join("")}
+  return `<h2>🐾 동료 <small>${S.pets.length}/${PET_MAX}</small></h2>${S.pets.map((p, i) => { const b = DINOS[p.idx], arm = freeArm === i && vtimeNow() - freeT < 6; return `<div style="${st}"><span>${b.e} ${b.n} Lv.${p.lv}<br><small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? p.idx === PAL.dragon && p.lv < 5 ? " · Lv.5부터 탈 수 있어요" : " · 탈 수 있어요" : ""}${b.perk ? " · " + b.perk : ""}</small></span><span style="display:flex;gap:6px;flex:none">${bt(`data-pet="${i}"`, S.petA === i ? "쉬게 하기" : "동행", S.petA === i ? "background:#dff0c4" : "")}${bt(`data-petfree="${i}"`, arm ? "정말 보낼까요?" : "보내기", "opacity:.8")}</span></div>`; }).join("")}
     ${S.pets.length < PET_MAX ? `<h3>🏡 동물 친구 입양 <small class="hintsm">${S.palFree ? `가진 벨 ${S.bells}` : "첫 친구는 무료예요"}</small></h3>${DINOS.map((b, i) => b.adopt ? `<div style="${st}"><span>${b.e} ${b.n}<br><small>${b.perk}</small></span>${bt(`data-adopt="${i}" ${S.palFree && S.bells < b.adopt ? "disabled" : ""}`, S.palFree ? `🔔 ${b.adopt}` : "무료 입양")}</div>` : "").join("")}` : ""}
-    <div><small>들판과 숲에서 만난 동물·공룡에게 먹이(🫐/🥩)를 줘도 동료가 돼요. 여우와 곰은 숲에서만 만날 수 있어요.</small></div>`;
+    <div><small>들판과 숲에서 만난 동물·공룡에게 먹이(🫐/🥩)를 줘도 동료가 돼요. 여우와 곰은 숲에서만 만날 수 있어요. 대왕 용의 둥지에는 알이 있대요.</small></div>`;
 }
 { const h0 = hitMon; hitMon = function (m, mult) { if (isPal(m)) return; return h0.call(this, m, mult); }; }
 { const s0 = shotTarget; shotTarget = function () { const L = dun.mons; dun.mons = L.filter(m => !isPal(m)); try { return s0.call(this); } finally { dun.mons = L; } }; }

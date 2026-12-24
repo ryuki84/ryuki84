@@ -14,6 +14,8 @@ const open = require('../lib/harness');
     // 용: 가까이 가면 나타나고, 네 가지 특기를 모두 써요
     pt(); delete S.wcl.wnest; W.byId.get('wnest').spawned = false; at(N[0] - 7, N[1]); g.sim(1 / 60, 40); const D = g.dun.mons.find(m => m.dragon); if (!D) return { ...o, no: 1 }; o.dragon = D.n; g.dun.mons.length = 0; g.dun.mons.push(D);
     const seen = {}; let fire = 0, air = 0, safe = true; for (let t = 0; t < 60 * 50 && Object.keys(seen).length < 4; t++) { g.dun.mons.length = 0; g.dun.mons.push(D); P.hp = 1e6; P.vx = P.vy = 0; if (t % 400 === 0) at(N[0] - 2 - (t / 400 % 3) * 2, N[1]); if (t === 1500) D.hp = D.mhp * .4; g.sim(1 / 60, 1); if (D.gs) seen[D.gs] = 1; fire = Math.max(fire, g.dun.eproj.filter(q => q.fire).length); if (D.air > 2) { air = Math.max(air, D.air); const h = D.hp; g.hitMon(D, 1); if (D.hp !== h) safe = false; } } o.skills = Object.keys(seen).sort().join(); o.fire = fire; o.air = +air.toFixed(1); o.safe = safe;
+    // 불 뿜기: 일곱 칸 떨어져 서면(가까우면 몸에 맞아 바로 사라져요) 불꽃이 길게 이어져요
+    pt(); g.dun.mons.push(D); Object.assign(D, { x: D.hx, y: D.hy, air: 0, gs: null, cw: 0, ds: 'breath', bt: 1.5, bk: 0, ba: Math.PI }); P.x = D.x - 224; P.y = D.y; o.fire = 0; for (let t = 0; t < 80; t++) { P.hp = 1e6; g.sim(1 / 60, 1); o.fire = Math.max(o.fire, g.dun.eproj.filter(q => q.fire).length); }
     // 꼬리 치기: 서 있으면 맞고, 점프하면 피해요
     const tail = air => { pt(); g.dun.mons.push(D); Object.assign(D, { ds: null, air: 0, gs: 'tail', cw: .8, cd: 9, sk: 9, kb: 0 }); P.x = D.x + 60; P.y = D.y; P.air = 0; for (let t = 0; t < 54; t++) { D.cd = 9; P.inv = P.inv > .4 ? .2 : P.inv; if (air && D.cw < .3 && D.gs && !P.air) g.jump(); g.sim(1 / 60, 1); } return Math.round(1e6 - P.hp); }; o.tail = [tail(false), tail(true)];
     // 처치 → 부탁·보상 → 사흘 아침 뒤 돌아오기

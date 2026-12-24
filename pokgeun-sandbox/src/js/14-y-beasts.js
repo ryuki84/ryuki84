@@ -57,6 +57,11 @@ const BEAST = {
     p("head", [0, .62, .16], [bB(.45, (x, y, z) => { const r = Math.hypot(x, y - .88); return czMix(0xf4a7a0, 0x8478cf, czStep(.26, .36, r)); }, [0, .88, .17], [1.05, .95, .22], [-.22, 0, 0]), ...frill, bB(.29, bCol(c, b), [0, .7, .36], [1.08, .95, 1]), bB(.13, 0xffd78a, [0, .62, .63], [1, .85, .85]), ...[-1, 1].map(s => bCone(.058, .34, 0xfff4dc, [s * .16, .98, .52], [.75, 0, s * -.12], 10)), bCone(.05, .15, 0xfff4dc, [0, .78, .69], [.6, 0, 0], 10), ...bFace(p, .175, .72, .585, .05, { turn: .42 })]);
     p("tail", [0, .5, -.58], bTail([[0, .46, -.66, .17], [0, .42, -.82, .12], [0, .4, -.95, .075]], bCol(c, b))); bLegs(p, [[-.23, .12], [.23, .12], [.23, -.42], [-.23, -.42]], .115, .3, c, 0x7568c2); } },
   raptor: { h: 1.35, sc: 1.35, run: 12, wag: 3, seat: .66, make(p) { bipedDino(p, 0xf3a552, 0xfff0cf, 0xd1623c, 0x4aa6b5); } },
+  babydragon: { h: 1.3, sc: 1.25, run: 10, wag: 4, seat: .5, make(p) {   // 대왕 용의 알에서 태어난 아기 용
+    const c = 0x58cfae, b = 0xfff0c4, f = bCol(c, b, bSpots(0x35a88e, 2, 10)); p("body", [0, 0, 0], [bB(.27, f, [0, .42, -.08], [1, 1, 1.18]), ...[0, 1, 2].map(i => bCap(.022, .13 - i * .015, 0xffd98a, [0, .34 + i * .075, .2 + i * .006], [0, 0, HALF])), ...[0, 1, 2].map(i => bCone(.045, .11, 0xf2743e, [0, .68 - i * .03, -.12 - i * .13], [-.4 - i * .25, 0, 0], 6))]);
+    p("head", [0, .62, .1], [bB(.33, bCol(c, 0x9af0d4), [0, .9, .16], [1.1, .95, .98]), bB(.17, bCol(c, b), [0, .8, .42], [1.2, .75, .85]), ...[-1, 1].flatMap(s => [bB(.018, 0x2a7a68, [s * .055, .85, .565]), bCone(.05, .2, mGrad(0xf0b84a, 0xfff6d8, 1.1, 1.35), [s * .17, 1.2, .04], [-.35, 0, s * -.3], 8)]), ...[0, 1].map(i => bCone(.05, .12, 0xf2743e, [0, 1.19 - i * .04, .1 - i * .13], [-.3 - i * .35, 0, 0], 6)), bCone(.02, .05, 0xffffff, [.07, .715, .53], [Math.PI, 0, 0], 6), ...bFace(p, .165, .94, .43, .066, { turn: .4 })]);
+    for (const s of [-1, 1]) { p(s < 0 ? "earL" : "earR", [s * .28, .92, .06], [bB(.085, 0xffb06a, [s * .37, .95, .02], [1.5, .8, .3], [0, s * .6, s * .5])], "head"); p(s < 0 ? "wingR" : "wingL", [s * .16, .6, -.16], [bCap(.022, .28, c, [s * .3, .76, -.2], [0, 0, s * -.9]), ...[0, 1, 2].map(i => bB(.14, mGrad(0xf2743e, 0xffc46a, .5, .85), [s * (.24 + i * .11), .7 - i * .035, -.21], [.6, 1.2 - i * .15, .12], [0, 0, s * (.2 + i * .25)]))]); }
+    p("tail", [0, .4, -.36], [...bTail([[0, .38, -.42, .15], [0, .36, -.58, .11], [0, .4, -.72, .08]], bCol(c, b)), bCone(.08, .17, 0xf2743e, [0, .47, -.83], [-.9, 0, 0], 4)]); bLegs(p, [[-.15, .08], [.15, .08], [-.15, -.24], [.15, -.24]], .085, .24, c, 0x3fa88a); } },
   trex: { h: 1.4, sc: 2.9, run: 7, wag: 2.2, make(p) { bipedDino(p, 0x79bf62, 0xfbeec0, 0x4a8f50, 0xe87a5a, 1); } },
 };
 function bipedDino(p, c, b, st, fe, big) {   // 두 발 공룡: 랩터(깃털 볏)와 티라노(큰 머리·이빨)
@@ -67,7 +72,7 @@ function bipedDino(p, c, b, st, fe, big) {   // 두 발 공룡: 랩터(깃털 �
   p("tail", [0, .54, -.36], [...bTail([[0, .55, -.46, .19], [0, .58, -.64, .145], [0, .62, -.81, .105], [0, .67, -.96, .07]], bCol(c, b)), ...(big ? [] : [-1, 0, 1].map(i => bB(.06, i ? fe : 0x7fcfd6, [i * .06, .72, -1.06], [.6, .5, 1.9], [.35, i * -.4, 0])))]);
   bLegs(p, [[-.17, -.06], [.17, -.06]], big ? .125 : .1, .36, c, st);
 }
-const BEASTK = ["gecko", "boar", "para", "trike", "raptor", "dog", "cat", "bunny", "fox", "bear"], PALK = { "p/dog": "dog", "p/cat": "cat", "p/bunny": "bunny" };   // DINOS 순서와 같아요
+const BEASTK = ["gecko", "boar", "para", "trike", "raptor", "dog", "cat", "bunny", "fox", "bear", "babydragon"], PALK = { "p/dog": "dog", "p/cat": "cat", "p/bunny": "bunny" };   // DINOS 순서와 같아요
 const BSTC = {};
 function mkBeast(k) {
   const D = BEAST[k]; let P = BSTC[k];
@@ -84,6 +89,7 @@ function beastTick(e, mv, fast) {   // 걷기·뛰기·숨쉬기·꼬리·귀·�
   e.body.rotation.z = D.hop ? 0 : s * .035 * k; N.head.rotation.x = Math.sin(e.ph * 2) * .04 * k + Math.sin(t * .9) * .05 * (1 - k); N.head.rotation.y = (1 - k) * Math.sin(t * .55) * Math.max(0, Math.sin(t * .23)) * .5; N.head.rotation.z = (1 - k) * Math.sin(t * .7) * .04;
   if (N.tail) { N.tail.rotation.y = Math.sin(t * D.wag * (k > .5 ? 1.3 : 1)) * (D.wag > 6 ? .5 : .22); N.tail.rotation.x = Math.sin(t * 1.7) * .06; }
   for (const [q, i] of [[N.earL, -1], [N.earR, 1]]) if (q) { q.rotation.z = i * Math.abs(s) * .16 * k; q.rotation.x = -k * .12 + Math.sin(t * 1.3 + i) * .03; }
+  if (N.wingL) for (const [q, i] of [[N.wingR, -1], [N.wingL, 1]]) { const fl = e.soar ? 13 : k > .3 ? 10 : 2.2; q.rotation.z = i * (Math.sin(t * fl) * (e.soar ? .7 : k > .3 ? .35 : .12) + (e.soar ? .25 : 0)); q.rotation.y = i * (e.soar ? 0 : .35); }
   if (N.eyes) N.eyes.scale.y = (t * .8) % 3.7 > 3.58 ? .12 : 1;
   if (e.atkT > 0) { e.atkT -= DT; const q = Math.sin(clamp(1 - e.atkT / .5, 0, 1) * Math.PI); e.body.position.z = q * .28; e.body.rotation.x = q * .22; } else { e.body.position.z *= .8; e.body.rotation.x *= .8; }
 }

@@ -62,14 +62,16 @@ function craft(i) {
 let gearTab = "equip";
 function bodyEquip() {
   const st = pstats(), cnt = setCounts();
-  const sets = Object.entries(cnt).map(([id, n]) => `<div style="color:${RD[4]}">🌿 ${SETS[id].n} 세트 ${n}/3${n >= 3 ? " (전체 효과)" : n >= 2 ? " (절반 효과)" : ""} — ${statTxt(SETS[id].bonus)}</div>`).join("");
+  const sets = Object.entries(cnt).map(([id, n]) => `<div style="color:${RD[4]}">🌿 ${SETS[id].n} 세트 ${n}/3${n >= 3 ? " (전체 효과)" : n >= 2 ? " (절반 효과)" : ""} — ${statTxt(SETS[id].bonus)}${SETS[id].x ? ` · ${n >= 3 ? "🔥 " : "셋 모으면 "}${SETS[id].x}` : ""}</div>`).join("");
   return `<h2>⚔️ 장비 · Lv.${S.lv}</h2>
     <div>경험치 ${S.xp}/${xpNeed(S.lv)} · 최고 ${S.best}층</div>
+    <div><b>⚡ 전투력 ${Math.round(gearPower())}</b></div>
     <div>체력 ${st.maxhp} · 공격력 ${st.dmg} · 방어 ${st.armor}<br>치명타 ${st.crit}% · 공속 ×${st.as.toFixed(2)} · 이속 ×${st.ms.toFixed(2)} · 흡혈 ${st.ls}%</div>${sets}
     <h3>착용 중 <small class="hintsm">${TOUCHY ? "길게 눌러 " : ""}끌어서 가방에 놓거나 눌러서 해제</small></h3>
     <div class="slots">${["weapon", "armor", "ring"].map(k => { const it = S.eq[k]; return `<div class="slot g" data-drop="slot:${k}" ${it ? `data-un="${k}" data-drag="eq:${k}" data-icon="${it.e}"` : ""} style="${it ? `--rc:${RD[it.rar]}` : ""}"><b>${it ? it.e : { weapon: "🗡️", armor: "🛡️", ring: "💍" }[k]}</b><span>${it ? it.n : SLOTS[k].n + " 비어 있음"}</span>${it ? `<small>${statTxt(it.st) || ""}</small>` : ""}</div>`; }).join("")}</div>
+    ${autoBar()}
     <h3>장비 가방 ${gearUsed()}/${gearCap()}칸 <small class="hintsm">눌러서 착용 · ${TOUCHY ? "길게 눌러 " : ""}장비 칸으로 끌어 놓기</small></h3>
-    <div class="bagg" data-drop="bag:">${S.bag.map((it, i) => `<div class="tile g" data-eq="${i}" data-drag="bag:${i}" data-icon="${it.e}" style="--rc:${RD[it.rar]}" title="${it.n} · ${statTxt(it.st)}"><b>${it.e}</b><span>${it.n}</span><small>${RARITY[it.rar].n} · iLv${it.ilvl}</small></div>`).join("") || "<div class='empty'>비어 있어요. 던전·야생에서 장비를 찾거나 제작해 보세요!</div>"}</div>`;
+    <div class="bagg" data-drop="bag:">${S.bag.map((it, i) => `<div class="tile g" data-eq="${i}" data-drag="bag:${i}" data-icon="${it.e}" style="--rc:${RD[it.rar]}" title="${it.n} · ${statTxt(it.st)}"><b>${it.e}</b><span>${it.n}</span><small>${RARITY[it.rar].n} · iLv${it.ilvl}</small>${gainBadge(it)}</div>`).join("") || "<div class='empty'>비어 있어요. 던전·야생에서 장비를 찾거나 제작해 보세요!</div>"}</div>`;
 }
 function bodyChar() {
   const row = (l, r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0"><span>${l}</span>${r}</div>`;

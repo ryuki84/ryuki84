@@ -71,8 +71,10 @@ function mkBush() { if (COZY) return czModel("bush"); if (REAL && NAT) return na
 const FLC = { "🌷": [0xe8505a, 0xf5d142], "🌼": [0xfff3d6, 0xf5b942], "🌸": [0xf6a8c8, 0xfff3d6], "🌺": [0xd9408a, 0xf5d142] };
 function mkFlower(em) { const [c, c2] = FLC[em] || FLC["🌷"], g = new THREE.Group(); C(g, .015, .015, .3, 0x3d8444, 0, .15, 0, 4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; Sp(g, .06, c, Math.cos(a) * .08, .32, Math.sin(a) * .08, { s: [1, .6, 1] }); } Sp(g, .045, c2, 0, .34, 0); return g; }
 const FRC = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 };
-function mkGearModel(em) {
+function mkGearModel(em, rar) {
   const g = new THREE.Group();
+  if (rar === 5 && WP[em]) { const w = wpModel(em, 5); w.position.set(-.2, -.25, 0); w.rotation.z = -.6; g.add(w); return g; }   // 용 장비는 든 모양 그대로
+  if (rar === 5 && em === "🛡️") { g.add(wpShield(5)); return g; }
   if (em === "🛡️") { B(g, .34, .4, .06, 0xb8bcc8, 0, 0, 0); B(g, .2, .24, .08, 0x3d6ed0, 0, .02, 0); }
   else if (em === "🥋") { B(g, .4, .4, .22, 0xa87645, 0, 0, 0); B(g, .1, .12, .24, 0x5a3a22, 0, .12, 0); B(g, .14, .14, .2, 0xa87645, -.27, .1, 0); B(g, .14, .14, .2, 0xa87645, .27, .1, 0); }
   else if (em === "💍") { TR(g, .13, .045, 0xf5d142, 0, 0, 0); Sp(g, .06, 0x6ee7ff, 0, .14, 0); }

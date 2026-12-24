@@ -32,7 +32,7 @@ function jumpTick(dt) {
   const P = player; if (scene !== "dun" || !dun) { if (inAir()) landReset(); return; }
   P.jbuf = Math.max(0, (P.jbuf || 0) - dt); const g = wy(P.x / T, (P.y + 8) / T);
   if (!inAir()) { if (dun.kind !== "world" || !mvWet(P.x / T, (P.y + 8) / T)) { P.safe ??= {}; P.safe.x = P.x; P.safe.y = P.y; } return; }
-  const gl = !!S.wing && P.vz < 0 && jumpHeld() && !P.mounted && P.dash <= 0; if (gl && !P.glide) sfx("whirl"); P.glide = gl;
+  const gl = (P.mounted ? dragonRide() : !!S.wing) && P.vz < 0 && jumpHeld() && P.dash <= 0; if (gl && !P.glide) sfx("whirl"); P.glide = gl;
   P.vz -= (gl ? GLIDE_G : GRAV) * dt; if (gl) P.vz = Math.max(P.vz, -GLIDE_FALL); P.ay += P.vz * dt; const a = P.ay - g;
   if (a <= 0 && P.vz <= 0) { const v = P.vz, b = P.jbuf; touchDown(v); if (b > 0 && !inAir()) jump(); } else P.air = Math.max(.001, a);
   if (gl && Math.random() < dt * 14) burst(P.x - P.dx * 14, P.y + 4, 1, ["#ffffff", "#ffe9b0"], 12, .5, 0);
@@ -46,8 +46,8 @@ function mkWing() {
   return g;
 }
 function drawAir(e, dt) {   // drawDun에서 플레이어를 놓은 다음 부르면 자세와 날개를 맞춰요
-  const P = player, on = inAir(); if (P.glide && !e.wing) { e.wing = mkWing(); e.wing.position.y = 2.42; e.body.add(e.wing); }
-  if (e.wing) { const k = e.wingK = clamp((e.wingK || 0) + (P.glide ? dt * 7 : -dt * 9), 0, 1); e.wing.visible = k > .01; e.wing.scale.set(k, .6 + k * .4, k); e.wing.rotation.z = Math.sin(vtime * 2.3) * .05; }
-  e.tilt = (e.tilt || 0) + ((P.glide ? .32 : 0) - (e.tilt || 0)) * Math.min(1, dt * 8); if (e.kay) e.body.rotation.x = e.tilt;
+  const P = player, on = inAir(); if (P.glide && !P.mounted && !e.wing) { e.wing = mkWing(); e.wing.position.y = 2.42; e.body.add(e.wing); }
+  if (e.wing) { const k = e.wingK = clamp((e.wingK || 0) + (P.glide && !P.mounted ? dt * 7 : -dt * 9), 0, 1); e.wing.visible = k > .01; e.wing.scale.set(k, .6 + k * .4, k); e.wing.rotation.z = Math.sin(vtime * 2.3) * .05; }
+  e.tilt = (e.tilt || 0) + ((P.glide && !P.mounted ? .32 : 0) - (e.tilt || 0)) * Math.min(1, dt * 8); if (e.kay) e.body.rotation.x = e.tilt;
   if (on && !P.mounted) e.pose = "Jump_Idle";
 }

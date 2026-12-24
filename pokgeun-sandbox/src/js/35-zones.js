@@ -41,7 +41,7 @@ function gustAt() { if (!WORLD || scene !== "dun" || !dun || dun.kind !== "world
 { const jt = jumpTick; jumpTick = function (dt) {
   jt.call(this, dt); const P = player, q = gustAt(); if (!q) return;
   if (!inAir()) { if (!S.gustTip) { S.gustTip = 1; say(S.wing ? "🌬️ 상승기류예요! 점프를 꾹 누르고 있으면 높이 떠올라요." : "🌬️ 바람이 하늘로 솟구쳐요. 활공 날개가 있으면 탈 수 있을 것 같아요.", 4000); } return; }
-  if (!S.wing || !jumpHeld() || P.mounted) return; const top = gy(q[0] + WC0, q[1] + WC0) + GUST_TOP; if (P.ay > top) return; P.vz = Math.min(GUST_V, Math.max(P.vz, 1) + 26 * dt) * clamp((top - P.ay) / 1.5, .25, 1); P.glide = true;
+  if (!(P.mounted ? dragonRide() : S.wing) || !jumpHeld()) return; const top = gy(q[0] + WC0, q[1] + WC0) + GUST_TOP; if (P.ay > top) return; P.vz = Math.min(GUST_V, Math.max(P.vz, 1) + 26 * dt) * clamp((top - P.ay) / 1.5, .25, 1); P.glide = true;
 }; }
 /* ----- 매 프레임 ----- */
 { const wt = worldTick; worldTick = function (dt) {

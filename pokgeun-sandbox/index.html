@@ -360,6 +360,7 @@
   body.m2 #help .hfoot { position:sticky; bottom:calc(-16px - env(safe-area-inset-bottom)); margin:6px -18px calc(-16px - env(safe-area-inset-bottom)); padding:10px 18px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(255,252,244,0),rgba(255,252,244,.96) 30%); border-radius:0 0 22px 22px; }
   body.m2 #help .hfoot button { margin:0; }
   body.m2 #gear .gtabs { margin-right:40px !important; }
+  body.m2 #gear .gtabs + h2 { margin-top:10px; }
   body.m2 #actx { position:absolute; right:calc(100% + 8px); bottom:24px; order:0; }
   @media (orientation:landscape) {
     body.m2 #help { padding-top:12px; }
@@ -409,6 +410,14 @@
   .btile b { font-size:26px; line-height:1.1; } .btile span { font-size:11px; font-weight:700; line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .btile i { position:absolute; right:4px; top:3px; font-style:normal; font-size:11px; font-weight:800; background:rgba(74,59,42,.75); color:#fff; border-radius:999px; padding:0 6px; font-variant-numeric:tabular-nums; }
   .btile em { position:absolute; left:4px; top:3px; font-style:normal; font-size:9.5px; font-weight:800; color:var(--rc); }
+  .gup { position:absolute; right:3px; bottom:3px; left:auto !important; top:auto !important; font-style:normal; font-size:10px; font-weight:800; padding:0 5px; border-radius:999px; background:rgba(74,59,42,.1); color:#6b5a45 !important; }
+  .gup.up { background:#e2f5d2; color:#2f7d32 !important; } .gup.dn { background:#fbe3dc; color:#b5402a !important; }
+  .gcmp { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; margin:6px 0 2px; font-size:12px; } .gcmp > div { flex-basis:100%; } .gcmp .gup { position:static; font-size:11px; }
+  .gcmp > span { padding:1px 8px; border-radius:999px; background:rgba(255,255,255,.75); } .gcmp .up b { color:#2f7d32; } .gcmp .dn b { color:#b5402a; }
+  #gear .tile { position:relative; }
+  .autob { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 2px; } .autob button { margin:0; padding:6px 12px; flex:1 1 auto; } .autob .tg { background:rgba(255,255,255,.6); opacity:.8; } .autob .tg.on { background:#dff0c4; opacity:1; }
+  .eggc { display:flex; align-items:center; gap:12px; padding:10px 12px; margin:6px 0; border-radius:16px; background:rgba(255,255,255,.65); } .eggc > b { font-size:34px; } .eggc > div { flex:1; } .eggc span { font-weight:700; } .eggc small { display:block; opacity:.75; }
+  .eggc i { display:block; height:8px; margin:4px 0; border-radius:999px; background:rgba(74,59,42,.14); overflow:hidden; } .eggc u { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#8fe0c0,#ffb45a); } .eggc button { margin:0; }
   .btile.on { background:#fff; box-shadow:0 0 0 3px #f2a65a; }
   .bempty { grid-column:1/-1; padding:16px; text-align:center; font-size:13px; opacity:.75; }
   .bdet { position:sticky; bottom:-6px; margin-top:10px; padding:10px 12px; border-radius:16px; background:rgba(255,252,244,.97); border:1px solid rgba(74,59,42,.15); box-shadow:0 -6px 18px rgba(30,22,10,.12); }
@@ -622,8 +631,8 @@ const ITEMS = {
 };
 const DW = 48, DH = 32, BAGCAP = 20;
 const CAVE = { x: -60, y: -60, w: 2, h: 2 };
-const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }];
-const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57"];      // 밝은 종이 배경용
+const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }, { n: "용", c: "#ff5a3c", m: 4 }];
+const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57", "#c8321e"];      // 밝은 종이 배경용
 const SLOTS = {
   weapon: { n: "무기", es: ["🗡️", "🪓", "🔨", "🔱", "🔪", "🪄", "🏹"], base: ["검", "도끼", "망치", "창", "쌍단검", "지팡이", "석궁"] },
   armor:  { n: "방어구", es: ["🛡️", "🥋"], base: ["방패", "갑옷"] },
@@ -668,7 +677,7 @@ const ri = n => Math.random() * n | 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let uidN = Date.now(); const uid = () => ++uidN;
 const WILDG = { x: -60, y: -60, w: 2, h: 2 };
-const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"] };
+const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"], dscale: ["🐲", "용비늘"] };
 const DINOS = [
   { e: "🦎", n: "도마뱀", hp: 20, dmg: 4, spd: 90, xp: 5, tame: 3, ride: false },
   { e: "🐗", n: "멧돼지", hp: 45, dmg: 8, spd: 80, xp: 9, tame: 4, ride: true },
@@ -681,10 +690,12 @@ const DINOS = [
   { e: "🐰", n: "토끼", hp: 30, dmg: 6, spd: 80, xp: 0, tame: 3, pal: true, adopt: 300, perk: "이동 속도 +6%" },
   { e: "🦊", n: "여우", hp: 45, dmg: 10, spd: 90, xp: 0, tame: 4, pal: true, perk: "경험치 +10%" },
   { e: "🐻", n: "곰", hp: 90, dmg: 13, spd: 60, xp: 0, tame: 6, pal: true, ride: true, perk: "최대 체력 +10%" },
+  { e: "🐉", n: "아기 용", hp: 80, dmg: 15, spd: 95, xp: 0, tame: 99, pal: true, ride: true, perk: "가끔 작은 불을 뿜고, 자라면 타고 날아요" },
 ];
 const SETS = {
   hunter: { n: "사냥꾼", names: { weapon: "사냥꾼의 창", armor: "사냥꾼의 가죽옷", ring: "사냥꾼의 인장" }, bonus: { dmg: 14, crit: 8, ms: 10 } },
   tamer:  { n: "조련사", names: { weapon: "조련사의 지팡이", armor: "조련사의 망토", ring: "조련사의 목걸이" }, bonus: { hp: 80, armor: 20, ls: 3 } },
+  dragon: { n: "대왕 용", names: { weapon: "용염의 무기", armor: "용비늘 갑옷", ring: "용의 눈동자" }, bonus: { dmg: 24, hp: 100, armor: 14, crit: 6 }, x: "3연속째 공격마다 불꽃을 뿜어요" },
 };
 const RW = 12, RH = 8;           // 실내 크기(칸), 위 2줄은 벽
 const FURN = {
@@ -1088,14 +1099,16 @@ function craft(i) {
 let gearTab = "equip";
 function bodyEquip() {
   const st = pstats(), cnt = setCounts();
-  const sets = Object.entries(cnt).map(([id, n]) => `<div style="color:${RD[4]}">🌿 ${SETS[id].n} 세트 ${n}/3${n >= 3 ? " (전체 효과)" : n >= 2 ? " (절반 효과)" : ""} — ${statTxt(SETS[id].bonus)}</div>`).join("");
+  const sets = Object.entries(cnt).map(([id, n]) => `<div style="color:${RD[4]}">🌿 ${SETS[id].n} 세트 ${n}/3${n >= 3 ? " (전체 효과)" : n >= 2 ? " (절반 효과)" : ""} — ${statTxt(SETS[id].bonus)}${SETS[id].x ? ` · ${n >= 3 ? "🔥 " : "셋 모으면 "}${SETS[id].x}` : ""}</div>`).join("");
   return `<h2>⚔️ 장비 · Lv.${S.lv}</h2>
     <div>경험치 ${S.xp}/${xpNeed(S.lv)} · 최고 ${S.best}층</div>
+    <div><b>⚡ 전투력 ${Math.round(gearPower())}</b></div>
     <div>체력 ${st.maxhp} · 공격력 ${st.dmg} · 방어 ${st.armor}<br>치명타 ${st.crit}% · 공속 ×${st.as.toFixed(2)} · 이속 ×${st.ms.toFixed(2)} · 흡혈 ${st.ls}%</div>${sets}
     <h3>착용 중 <small class="hintsm">${TOUCHY ? "길게 눌러 " : ""}끌어서 가방에 놓거나 눌러서 해제</small></h3>
     <div class="slots">${["weapon", "armor", "ring"].map(k => { const it = S.eq[k]; return `<div class="slot g" data-drop="slot:${k}" ${it ? `data-un="${k}" data-drag="eq:${k}" data-icon="${it.e}"` : ""} style="${it ? `--rc:${RD[it.rar]}` : ""}"><b>${it ? it.e : { weapon: "🗡️", armor: "🛡️", ring: "💍" }[k]}</b><span>${it ? it.n : SLOTS[k].n + " 비어 있음"}</span>${it ? `<small>${statTxt(it.st) || ""}</small>` : ""}</div>`; }).join("")}</div>
+    ${autoBar()}
     <h3>장비 가방 ${gearUsed()}/${gearCap()}칸 <small class="hintsm">눌러서 착용 · ${TOUCHY ? "길게 눌러 " : ""}장비 칸으로 끌어 놓기</small></h3>
-    <div class="bagg" data-drop="bag:">${S.bag.map((it, i) => `<div class="tile g" data-eq="${i}" data-drag="bag:${i}" data-icon="${it.e}" style="--rc:${RD[it.rar]}" title="${it.n} · ${statTxt(it.st)}"><b>${it.e}</b><span>${it.n}</span><small>${RARITY[it.rar].n} · iLv${it.ilvl}</small></div>`).join("") || "<div class='empty'>비어 있어요. 던전·야생에서 장비를 찾거나 제작해 보세요!</div>"}</div>`;
+    <div class="bagg" data-drop="bag:">${S.bag.map((it, i) => `<div class="tile g" data-eq="${i}" data-drag="bag:${i}" data-icon="${it.e}" style="--rc:${RD[it.rar]}" title="${it.n} · ${statTxt(it.st)}"><b>${it.e}</b><span>${it.n}</span><small>${RARITY[it.rar].n} · iLv${it.ilvl}</small>${gainBadge(it)}</div>`).join("") || "<div class='empty'>비어 있어요. 던전·야생에서 장비를 찾거나 제작해 보세요!</div>"}</div>`;
 }
 function bodyChar() {
   const row = (l, r) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 0"><span>${l}</span>${r}</div>`;
@@ -1380,12 +1393,12 @@ function bodyBag() {
   const all = bagEntries(), list = bagCat === "all" ? all : all.filter(e => e.cat === bagCat), sel = all.find(e => e.key === bagSel) || null;
   if (!sel) bagSel = null;
   const chips = BCAT.map(([k, n]) => { const c = k === "all" ? all.length : all.filter(e => e.cat === k).length; return `<button class="bchip${bagCat === k ? " on" : ""}" data-bcat="${k}">${n} <i>${c}</i></button>`; }).join("");
-  const tiles = list.map(e => `<button class="btile${e.key === bagSel ? " on" : ""}" data-bsel="${e.key}" style="${e.rc ? `--rc:${e.rc}` : ""}"><b>${e.e}</b><span>${e.n}</span>${e.cnt > 1 ? `<i>${e.cnt}</i>` : ""}${e.cat === "gear" ? `<em>${e.sub.split(" ·")[0]}</em>` : ""}</button>`).join("") || `<div class="bempty">${bagCat === "all" ? "가방이 비어 있어요. 채집·낚시·사냥으로 물건을 모아 보세요." : "이 분류에는 아직 물건이 없어요."}</div>`;
+  const tiles = list.map(e => `<button class="btile${e.key === bagSel ? " on" : ""}" data-bsel="${e.key}" style="${e.rc ? `--rc:${e.rc}` : ""}"><b>${e.e}</b><span>${e.n}</span>${e.cnt > 1 ? `<i>${e.cnt}</i>` : ""}${e.cat === "gear" ? `<em>${e.sub.split(" ·")[0]}</em>${gainBadge(S.bag[e.gi])}` : ""}</button>`).join("") || `<div class="bempty">${bagCat === "all" ? "가방이 비어 있어요. 채집·낚시·사냥으로 물건을 모아 보세요." : "이 분류에는 아직 물건이 없어요."}</div>`;
   let det = `<div class="bdet empty"><small>물건을 누르면 자세히 보고 쓰기·분해·팔기·버리기를 할 수 있어요.</small></div>`;
   if (sel) {
     const q = Math.max(1, Math.min(sel.cnt, bagQty)), rate = sellRate(), price = Math.round(sel.unit * q * rate), arm = bagArm === sel.key;
     const salv = sel.salv ? Object.fromEntries(Object.entries(sel.salv).map(([k, v]) => [k, v * q])) : null;
-    det = `<div class="bdet"><div class="bdh"><b>${sel.e}</b><div><h3 style="${sel.rc ? `color:${sel.rc}` : ""}">${sel.n}${sel.cnt > 1 ? ` <small>×${sel.cnt}</small>` : ""}</h3><small>${sel.sub ? sel.sub + " · " : ""}${sel.desc}</small></div></div>
+    det = `<div class="bdet"><div class="bdh"><b>${sel.e}</b><div><h3 style="${sel.rc ? `color:${sel.rc}` : ""}">${sel.n}${sel.cnt > 1 ? ` <small>×${sel.cnt}</small>` : ""}</h3><small>${sel.sub ? sel.sub + " · " : ""}${sel.desc}</small></div></div>${sel.cat === "gear" ? cmpHtml(S.bag[sel.gi]) : ""}
       ${sel.cnt > 1 ? `<div class="bqty"><button data-bq="-">−</button><span>${q}개</span><button data-bq="+">＋</button><button data-bq="half">절반</button><button data-bq="all">전부</button></div>` : ""}
       <div class="bacts">${sel.use ? `<button data-bact="use">✋ ${sel.use}</button>` : ""}
       ${salv ? `<button data-bact="salv">🔨 분해 <small>${salvTxt(salv)}</small></button>` : ""}
@@ -1437,6 +1450,47 @@ CRAFT2.push(
   { id: "bag3", g: "bag", bench: 1, e: "🎒", n: "모험가 가방", cost: { hide: 12, fiber: 14, plank: 6, ore: 4, bone: 4 }, bag: 3, d: "장비 60칸 · 재료 80칸" },
 );
 window.__bagApi = { used: () => matUsed(), cap: () => matCap(), gearUsed: () => gearUsed(), gearCap: () => gearCap(), rate: () => sellRate(), entries: () => bagEntries() };
+
+/* ===== 장비 비교 · 자동 장착 (2026-12-24 사용자: 비교해서 좋은 걸 자동으로) =====
+   - 전투력 gearPower(eq): 그 장비를 꼈을 때의 pstats(직업·세트·동료 효과 포함)로 공격과 버티는 힘을 함께 계산해요
+   - 새로 얻은 장비(S.autoId보다 번호가 큰 것)만 자동으로 껴요. 그래서 직접 바꿔 낀 장비를 제멋대로 되돌리지 않아요
+   - 무기는 지금 쓰는 종류만. S.auto.any를 켜면 다른 종류도 껴요 */
+S.auto = { on: 1, any: 0, ...S.auto }; S.autoId ??= 0;
+const STATN = { dmg: "공격력", maxhp: "체력", armor: "방어", crit: "치명타", as: "공속", ms: "이속", ls: "흡혈" };
+function statsWith(eq) { const o = S.eq; S.eq = eq; try { return pstats(); } finally { S.eq = o; } }
+function gearPower(eq = S.eq) { const b = statsWith(eq), off = b.dmg * (1 + b.crit / 100) * b.as * (1 + b.ls * .012), def = b.maxhp * (1 + b.armor / 100); return Math.pow(off, .55) * Math.pow(def, .45) * Math.pow(b.ms, .3); }
+const wear = (it, eq = S.eq) => ({ ...eq, [it.slot]: it }), kindOk = it => S.auto.any || it.slot !== "weapon" || !S.eq.weapon || it.e === S.eq.weapon.e;
+const gearGain = it => gearPower(wear(it)) / gearPower() - 1;   // 끼면 전투력이 얼마나 달라지는지(비율)
+function gainBadge(it) { const g = Math.round(gearGain(it) * 100); return `<em class="gup ${g > 0 ? "up" : g < 0 ? "dn" : ""}">${g > 0 ? "▲" : g < 0 ? "▼" : "="}${g ? Math.abs(g) + "%" : ""}</em>`; }
+function statDiff(a, b) { return Object.keys(STATN).map(k => { const m = k === "as" || k === "ms" ? 100 : 1, x = Math.round(a[k] * m * 10) / 10, y = Math.round(b[k] * m * 10) / 10; return x === y ? null : { k, x, y, d: r1(y - x), u: k === "dmg" || k === "maxhp" || k === "armor" ? "" : "%" }; }).filter(Boolean); }
+function cmpHtml(it) {   // 가방 자세히 보기: 지금 낀 것과 비교
+  const cur = S.eq[it.slot], L = statDiff(statsWith(S.eq), statsWith(wear(it)));
+  return `<div class="gcmp"><div><small>지금: ${cur ? `${cur.e} ${cur.n}` : "비어 있음"}</small> ${gainBadge(it)}</div>${L.map(q => `<span class="${q.d > 0 ? "up" : "dn"}">${STATN[q.k]} ${q.x}→<b>${q.y}</b>${q.u}</span>`).join("") || "<small>능력치가 같아요</small>"}</div>`;
+}
+function wearAll(eq) {   // 가방과 바꿔 끼기. 가방 칸 수는 늘지 않아요(빈 칸에 끼면 오히려 줄어요)
+  const L = []; for (const k of ["weapon", "armor", "ring"]) { const it = eq[k], old = S.eq[k]; if (it === old || !it) continue; const i = S.bag.indexOf(it); if (i < 0) continue; S.bag.splice(i, 1); if (old) S.bag.push(old); S.eq[k] = it; L.push(it); } return L;
+}
+function autoSay(L, a, b) { const t = statDiff(a, b).filter(q => q.d > 0).slice(0, 3).map(q => `${STATN[q.k]} +${q.d}${q.u}`).join(" · "); sfx("gear"); say(`⚡ ${L.length > 1 ? `장비 ${L.length}개` : `${L[0].e} ${L[0].n}`} 자동 장착!${t ? ` ${t}` : ""}`, 3400); }
+function autoGear() {   // 새로 얻은 장비 살피기
+  const fresh = S.bag.filter(it => it.id > S.autoId); if (!fresh.length) return; S.autoId = Math.max(S.autoId, ...fresh.map(it => it.id)); if (!S.auto.on) return;
+  const a = statsWith(S.eq), on = new Set();
+  for (const it of fresh) {
+    if (!kindOk(it)) continue; let best = null, bp = gearPower() * 1.004; const tryEq = eq => { const p = gearPower(eq); if (p > bp) { bp = p; best = eq; } }; tryEq(wear(it));
+    if (it.set) {   // 같은 세트 짝이 가방에 있으면 함께 꼈을 때도 재요
+      const mates = S.bag.filter(o => o !== it && o.set === it.set && o.slot !== it.slot && kindOk(o)); for (const m of mates) { tryEq(wear(m, wear(it))); for (const n of mates) if (n.slot !== m.slot) tryEq(wear(n, wear(m, wear(it)))); }
+    }
+    if (best) wearAll(best).forEach(x => on.add(x));
+  }
+  const L = [...on].filter(it => S.eq[it.slot] === it); if (L.length) { afterGear(); autoSay(L, a, statsWith(S.eq)); }
+}
+function bestGear() {   // "가장 좋은 장비로" 단추: 가방 전체에서 가장 센 조합
+  const pick = k => { const L = S.bag.filter(it => it.slot === k && kindOk(it)).map(it => [it, gearPower(wear(it))]).sort((x, y) => y[1] - x[1]); return [S.eq[k], ...L.filter(([it], i) => i < 5 || it.set).slice(0, 14).map(q => q[0])]; };
+  const a = statsWith(S.eq); let best = null, bp = gearPower() * 1.0001; for (const weapon of pick("weapon")) for (const armor of pick("armor")) for (const ring of pick("ring")) { const eq = { weapon, armor, ring }, p = gearPower(eq); if (p > bp) { bp = p; best = eq; } }
+  const L = best ? wearAll(best) : []; if (!L.length) { say("👍 이미 가장 좋은 장비를 끼고 있어요.", 1800); return 0; } afterGear(); autoSay(L, a, statsWith(S.eq)); return L.length;
+}
+const autoBar = () => `<div class="autob"><button data-auto="best">⚡ 가장 좋은 장비로</button><button data-auto="on" class="tg${S.auto.on ? " on" : ""}">자동 장착 ${S.auto.on ? "켜짐" : "꺼짐"}</button><button data-auto="any" class="tg${S.auto.any ? " on" : ""}">${S.auto.any ? "무기 종류도 바꾸기" : "쓰던 무기 종류만"}</button></div>`;
+$("gear").addEventListener("click", e => { const b = e.target.closest("[data-auto]"); if (!b) return; e.stopPropagation(); sfx("ui"); const k = b.dataset.auto; if (k === "best") bestGear(); else { S.auto[k] = S.auto[k] ? 0 : 1; save(); } renderGear(); }, true);
+{ const u0 = updateDun; updateDun = function (dt) { const r = u0.call(this, dt); if (dun && !TITLE.on && !modal && (dun.agT = (dun.agT || 0) + dt) > .3) { dun.agT = 0; autoGear(); } return r; }; }
 
 /* ---------- RPG: 던전 · 야생 지대 ---------- */
 function matRow() { const s = Object.entries(MAT).filter(([k]) => S.mat[k] > 0).map(([k, [e]]) => `${e}${S.mat[k]}`).join(" "); return s ? `<div>${s}</div>` : ""; }
@@ -1739,7 +1793,7 @@ function updateDun(dt) {
   for (const q of dun.proj) {
     q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
     if (solidTile(Math.floor(q.x / T), Math.floor(q.y / T))) { q.life = 0; continue; }
-    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); HITK = q.kind === "arrow" ? "bow" : q.kind === "orb" ? "staff" : q.kind || "fire"; hitMon(m, q.m); if (q.boom) { wfx("wave", m.x, m.y, { c: q.col || 0xa8b8ff, r: q.boom / T * 1.1, d0: .4 }); for (const o of [...dun.mons]) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < q.boom) hitMon(o, q.m * .5); } HITK = null; if (!q.pierce) { q.life = 0; break; } }
+    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); HITK = q.kind === "flame" ? "fire" : q.kind === "arrow" ? "bow" : q.kind === "orb" ? "staff" : q.kind || "fire"; hitMon(m, q.m); if (q.boom) { wfx("wave", m.x, m.y, { c: q.col || 0xa8b8ff, r: q.boom / T * 1.1, d0: .4 }); for (const o of [...dun.mons]) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < q.boom) hitMon(o, q.m * .5); } HITK = null; if (!q.pierce) { q.life = 0; break; } }
   }
   dun.proj = dun.proj.filter(q => q.life > 0);
   for (const t of dun.tele) { t.t -= dt; if (t.t <= 0) { t.done = true; if (t.warn) continue; burst(t.x, t.y - 8, 24, ["#ff5a2a", "#ffb02a", "#fff"], 130, .6, 80, .6); sfx("kill"); shake = Math.max(shake, 5); if (t.dmg > 0 && Math.hypot(P.x - t.x, P.y + 8 - t.y) < t.r) damageP(t.dmg); } }
@@ -1758,6 +1812,7 @@ function updateDun(dt) {
     if (l.t === "bell") { sfx("coin"); S.bells += l.n; fx(P.x, P.y - 24, `+${l.n}🔔`, "#ffe27a"); }
     else if (l.t === "gem") { sfx("pick"); gemGain(l.n); }
     else if (l.t === "pot") { sfx("pick"); S.potions++; fx(P.x, P.y - 24, "🧪 +1", "#7bd88f"); }
+    else if (l.t === "mat" || l.t === "egg") { if (!takeLoot(l)) continue; }
     else if (l.t === "furn") { S.fin[l.id] = (S.fin[l.id] || 0) + 1; say(`${FURN[l.id].e} ${obj(FURN[l.id].n)} 주웠어요! 집에 놓아 보세요.`); }
     else if (l.t === "gear") {
       if (bagFull()) { if (!l.warn) { l.warn = 1; say("⚔️ 장비 가방이 가득 찼어요! 가방(Tab)에서 분해·팔기로 비워요."); } continue; }
@@ -2450,7 +2505,7 @@ const leg = (par, x, y, z, w, h, col, d = w) => { const p = new THREE.Group(); p
 const LOOK = { hair: [0x3a2a22, 0x1c1c28, 0xe8c070, 0xc8503a, 0x6a4ac8, 0x4a9ad8, 0xf0f0f4], skin: [0xffe0c8, 0xf2c79a, 0xd9a273, 0x9a6a46, 0x6a4430], eye: [0x4a7ad8, 0x3a9a5a, 0x8a5a34, 0xd8503a, 0x8a5ad0], out: [0x3d6ed0, 0xd9534f, 0x4a9a4a, 0x8a5ad0, 0x2fb0b0, 0x2e2e3e, 0xe8a23c, 0xf2ede0], hs: ["단발", "긴 머리", "포니테일", "삐죽머리", "올림머리", "민머리"], pants: [0x3a3a48, 0x4a3a2a, 0x2c3e78, 0x6a6a5a, 0x8a7a5a, 0xe8e4d8], boots: [0x3a2a20, 0x1c1c22, 0x7a5a3a, 0x8a2a2a], ot: ["셔츠", "조끼", "긴 코트", "로브"], hats: ["없음", "투구", "밀짚모자", "두건", "왕관"], bd: ["보통", "큰 키", "작은 키", "다부진"], br: ["없음", "콧수염", "턱수염"] };
 const lookOf = l => { const g = (k, n) => (((l && l[k]) | 0) % n + n) % n; return { av: g("av", 4), h: g("h", 6), hc: g("hc", 7), sk: g("sk", 5), ey: g("ey", 5), tp: g("tp", 8), c: g("c", 5), hat: g("hat", 5), cc: g("cc", 9), pc: g("pc", 6), bc: g("bc", 4), ot: g("ot", 4), bd: g("bd", 4), br: g("br", 3) }; };
 const shade = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
-const RTINT = [0xb8bcc8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d];
+const RTINT = [0xb8bcc8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d, 0x3fc8a4];
 const Sq = (p, r, c, x, y, z, o, sg = 20) => addM(p, geo(`q${r},${sg}`, () => new THREE.SphereGeometry(r, sg, Math.round(sg * .7))), c, x, y, z, o);
 const noOl = m => { m.userData.ol = 1; return m; };
 function addHair(head, st, col, lite) {
@@ -3061,15 +3116,15 @@ const WPG = {
     for (const s of [-1, 1]) { P(new THREE.TorusGeometry(.3, .026, 6, 14, 1.15), (x, y) => czMix(0x4f7a42, 0x9ac878, czStep(.05, .3, Math.abs(x))), { at: [s * .02, .19, .02], r: [0, 0, s > 0 ? .42 : PI2(.42)] }); P(new THREE.CylinderGeometry(.006, .006, .34, 4), 0xfff6e0, { at: [s * .145, .235, .04], r: [0, 0, s * (HALF - .42)] }); P(czBall(.026, 2), 0xf4cc5c, { at: [s * .29, .315, .02] }); } P(czRBox(.1, .06, .11, .02), 0xf4cc5c, { at: [0, .47, 0] }); P(czBall(.026, 2), g, { at: [0, .1, .06] }); P(new THREE.ConeGeometry(.03, .1, 6), 0xdfe6f0, { at: [0, .6, .065] }); },
 };
 const PI2 = a => Math.PI - 1.15 - a;
-const WGEM = [0xb8c4d8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d];
+const WGEM = [0xb8c4d8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d, 0xff8a3a];
 function wpModel(e, rar = 0, k = 1) {
-  if (WPALIAS[e]) { if (e === "smith") k = .62; e = WPALIAS[e]; } const w = WP[e] || WP["🗡️"], gem = w.k === "staff" ? [0x8fd0ff, 0x7fa8ff, 0xffc85a, 0xff8a5a, 0x7af0a0][rar] || 0x8fd0ff : WGEM[rar] || WGEM[0];
-  const g = geo("wp" + w.k + rar, () => { const L = []; WPG[w.k]((q, c, o) => L.push(czPart(q, c, o)), gem); return czMerge(L); });
+  if (WPALIAS[e]) { if (e === "smith") k = .62; e = WPALIAS[e]; } const w = WP[e] || WP["🗡️"], gem = w.k === "staff" ? [0x8fd0ff, 0x7fa8ff, 0xffc85a, 0xff8a5a, 0x7af0a0, 0xff7a2a][rar] || 0x8fd0ff : WGEM[rar] || WGEM[0];
+  const g = geo("wp" + w.k + rar, () => { const L = []; WPG[w.k]((q, c, o) => L.push(czPart(q, rar === 5 ? drC(c) : c, o)), gem); if (rar === 5) L.push(...drTrim(w.k)); return czMerge(L); });
   const mt = toonPatch(TOON({ vertexColors: true, gradientMap: gradTex })); mt.userData.own = 1; if (COZY) { mt.roughness = .42; mt.metalness = .12; if (rar >= 3) { mt.emissive.setHex(WGEM[rar]); mt.emissiveIntensity = .16; } }
   const m = new THREE.Mesh(g, mt), o = new THREE.Group(); m.castShadow = true; o.add(m); o.scale.setScalar(k); o.name = "wp_" + w.k; return o;
 }
 function wpShield(rar = 0) {   // 손등 바깥을 보는 둥근 방패
-  const c = [0x9a6a42, 0x4f7fc8, 0x8a5ad0, 0xd9502e, 0x3faa62][rar] || 0x9a6a42, g = geo("wpsh" + rar, () => { const L = [], P = (q, col, o) => L.push(czPart(q, col, o)); P(new THREE.SphereGeometry(.62, 26, 8, 0, Math.PI * 2, 0, .5).scale(1, .8, 1).translate(0, -.45, 0), (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return r > .15 && Math.abs(Math.sin(a * 2)) < .22 ? new THREE.Color(0xfff2d8) : czMix(c, 0xffffff, .12 * Math.sin(a * 8) * (rar ? 0 : 1)); }); P(new THREE.TorusGeometry(.297, .03, 8, 30).rotateX(HALF), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, -.015, 0] }); P(czBall(.075, 3), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, .045, 0], s: [1, .7, 1] }); P(czBall(.035, 2), WGEM[rar], { at: [0, .09, 0] }); return czMerge(L); });
+  const c = [0x9a6a42, 0x4f7fc8, 0x8a5ad0, 0xd9502e, 0x3faa62, 0x1f9a80][rar] || 0x9a6a42, g = geo("wpsh" + rar, () => { const L = [], P = (q, col, o) => L.push(czPart(q, col, o)); P(new THREE.SphereGeometry(.62, 26, 8, 0, Math.PI * 2, 0, .5).scale(1, .8, 1).translate(0, -.45, 0), (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return r > .15 && Math.abs(Math.sin(a * 2)) < .22 ? new THREE.Color(0xfff2d8) : czMix(c, 0xffffff, .12 * Math.sin(a * 8) * (rar ? 0 : 1)); }); P(new THREE.TorusGeometry(.297, .03, 8, 30).rotateX(HALF), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, -.015, 0] }); P(czBall(.075, 3), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, .045, 0], s: [1, .7, 1] }); P(czBall(.035, 2), WGEM[rar], { at: [0, .09, 0] }); return czMerge(L); });
   const mt = toonPatch(TOON({ vertexColors: true, side: THREE.DoubleSide, gradientMap: gradTex })); mt.userData.own = 1; if (COZY) mt.roughness = .45; const m = new THREE.Mesh(g, mt), o = new THREE.Group(); m.castShadow = true; m.rotation.set(HALF, 0, 0); m.position.set(0, 0, .09); o.add(m); o.name = "wp_shield"; return o;
 }
 
@@ -3428,6 +3483,11 @@ const BEAST = {
     p("head", [0, .62, .16], [bB(.45, (x, y, z) => { const r = Math.hypot(x, y - .88); return czMix(0xf4a7a0, 0x8478cf, czStep(.26, .36, r)); }, [0, .88, .17], [1.05, .95, .22], [-.22, 0, 0]), ...frill, bB(.29, bCol(c, b), [0, .7, .36], [1.08, .95, 1]), bB(.13, 0xffd78a, [0, .62, .63], [1, .85, .85]), ...[-1, 1].map(s => bCone(.058, .34, 0xfff4dc, [s * .16, .98, .52], [.75, 0, s * -.12], 10)), bCone(.05, .15, 0xfff4dc, [0, .78, .69], [.6, 0, 0], 10), ...bFace(p, .175, .72, .585, .05, { turn: .42 })]);
     p("tail", [0, .5, -.58], bTail([[0, .46, -.66, .17], [0, .42, -.82, .12], [0, .4, -.95, .075]], bCol(c, b))); bLegs(p, [[-.23, .12], [.23, .12], [.23, -.42], [-.23, -.42]], .115, .3, c, 0x7568c2); } },
   raptor: { h: 1.35, sc: 1.35, run: 12, wag: 3, seat: .66, make(p) { bipedDino(p, 0xf3a552, 0xfff0cf, 0xd1623c, 0x4aa6b5); } },
+  babydragon: { h: 1.3, sc: 1.25, run: 10, wag: 4, seat: .5, make(p) {   // 대왕 용의 알에서 태어난 아기 용
+    const c = 0x58cfae, b = 0xfff0c4, f = bCol(c, b, bSpots(0x35a88e, 2, 10)); p("body", [0, 0, 0], [bB(.27, f, [0, .42, -.08], [1, 1, 1.18]), ...[0, 1, 2].map(i => bCap(.022, .13 - i * .015, 0xffd98a, [0, .34 + i * .075, .2 + i * .006], [0, 0, HALF])), ...[0, 1, 2].map(i => bCone(.045, .11, 0xf2743e, [0, .68 - i * .03, -.12 - i * .13], [-.4 - i * .25, 0, 0], 6))]);
+    p("head", [0, .62, .1], [bB(.33, bCol(c, 0x9af0d4), [0, .9, .16], [1.1, .95, .98]), bB(.17, bCol(c, b), [0, .8, .42], [1.2, .75, .85]), ...[-1, 1].flatMap(s => [bB(.018, 0x2a7a68, [s * .055, .85, .565]), bCone(.05, .2, mGrad(0xf0b84a, 0xfff6d8, 1.1, 1.35), [s * .17, 1.2, .04], [-.35, 0, s * -.3], 8)]), ...[0, 1].map(i => bCone(.05, .12, 0xf2743e, [0, 1.19 - i * .04, .1 - i * .13], [-.3 - i * .35, 0, 0], 6)), bCone(.02, .05, 0xffffff, [.07, .715, .53], [Math.PI, 0, 0], 6), ...bFace(p, .165, .94, .43, .066, { turn: .4 })]);
+    for (const s of [-1, 1]) { p(s < 0 ? "earL" : "earR", [s * .28, .92, .06], [bB(.085, 0xffb06a, [s * .37, .95, .02], [1.5, .8, .3], [0, s * .6, s * .5])], "head"); p(s < 0 ? "wingR" : "wingL", [s * .16, .6, -.16], [bCap(.022, .28, c, [s * .3, .76, -.2], [0, 0, s * -.9]), ...[0, 1, 2].map(i => bB(.14, mGrad(0xf2743e, 0xffc46a, .5, .85), [s * (.24 + i * .11), .7 - i * .035, -.21], [.6, 1.2 - i * .15, .12], [0, 0, s * (.2 + i * .25)]))]); }
+    p("tail", [0, .4, -.36], [...bTail([[0, .38, -.42, .15], [0, .36, -.58, .11], [0, .4, -.72, .08]], bCol(c, b)), bCone(.08, .17, 0xf2743e, [0, .47, -.83], [-.9, 0, 0], 4)]); bLegs(p, [[-.15, .08], [.15, .08], [-.15, -.24], [.15, -.24]], .085, .24, c, 0x3fa88a); } },
   trex: { h: 1.4, sc: 2.9, run: 7, wag: 2.2, make(p) { bipedDino(p, 0x79bf62, 0xfbeec0, 0x4a8f50, 0xe87a5a, 1); } },
 };
 function bipedDino(p, c, b, st, fe, big) {   // 두 발 공룡: 랩터(깃털 볏)와 티라노(큰 머리·이빨)
@@ -3438,7 +3498,7 @@ function bipedDino(p, c, b, st, fe, big) {   // 두 발 공룡: 랩터(깃털 �
   p("tail", [0, .54, -.36], [...bTail([[0, .55, -.46, .19], [0, .58, -.64, .145], [0, .62, -.81, .105], [0, .67, -.96, .07]], bCol(c, b)), ...(big ? [] : [-1, 0, 1].map(i => bB(.06, i ? fe : 0x7fcfd6, [i * .06, .72, -1.06], [.6, .5, 1.9], [.35, i * -.4, 0])))]);
   bLegs(p, [[-.17, -.06], [.17, -.06]], big ? .125 : .1, .36, c, st);
 }
-const BEASTK = ["gecko", "boar", "para", "trike", "raptor", "dog", "cat", "bunny", "fox", "bear"], PALK = { "p/dog": "dog", "p/cat": "cat", "p/bunny": "bunny" };   // DINOS 순서와 같아요
+const BEASTK = ["gecko", "boar", "para", "trike", "raptor", "dog", "cat", "bunny", "fox", "bear", "babydragon"], PALK = { "p/dog": "dog", "p/cat": "cat", "p/bunny": "bunny" };   // DINOS 순서와 같아요
 const BSTC = {};
 function mkBeast(k) {
   const D = BEAST[k]; let P = BSTC[k];
@@ -3455,6 +3515,7 @@ function beastTick(e, mv, fast) {   // 걷기·뛰기·숨쉬기·꼬리·귀·�
   e.body.rotation.z = D.hop ? 0 : s * .035 * k; N.head.rotation.x = Math.sin(e.ph * 2) * .04 * k + Math.sin(t * .9) * .05 * (1 - k); N.head.rotation.y = (1 - k) * Math.sin(t * .55) * Math.max(0, Math.sin(t * .23)) * .5; N.head.rotation.z = (1 - k) * Math.sin(t * .7) * .04;
   if (N.tail) { N.tail.rotation.y = Math.sin(t * D.wag * (k > .5 ? 1.3 : 1)) * (D.wag > 6 ? .5 : .22); N.tail.rotation.x = Math.sin(t * 1.7) * .06; }
   for (const [q, i] of [[N.earL, -1], [N.earR, 1]]) if (q) { q.rotation.z = i * Math.abs(s) * .16 * k; q.rotation.x = -k * .12 + Math.sin(t * 1.3 + i) * .03; }
+  if (N.wingL) for (const [q, i] of [[N.wingR, -1], [N.wingL, 1]]) { const fl = e.soar ? 13 : k > .3 ? 10 : 2.2; q.rotation.z = i * (Math.sin(t * fl) * (e.soar ? .7 : k > .3 ? .35 : .12) + (e.soar ? .25 : 0)); q.rotation.y = i * (e.soar ? 0 : .35); }
   if (N.eyes) N.eyes.scale.y = (t * .8) % 3.7 > 3.58 ? .12 : 1;
   if (e.atkT > 0) { e.atkT -= DT; const q = Math.sin(clamp(1 - e.atkT / .5, 0, 1) * Math.PI); e.body.position.z = q * .28; e.body.rotation.x = q * .22; } else { e.body.position.z *= .8; e.body.rotation.x *= .8; }
 }
@@ -3663,8 +3724,10 @@ function mkBush() { if (COZY) return czModel("bush"); if (REAL && NAT) return na
 const FLC = { "🌷": [0xe8505a, 0xf5d142], "🌼": [0xfff3d6, 0xf5b942], "🌸": [0xf6a8c8, 0xfff3d6], "🌺": [0xd9408a, 0xf5d142] };
 function mkFlower(em) { const [c, c2] = FLC[em] || FLC["🌷"], g = new THREE.Group(); C(g, .015, .015, .3, 0x3d8444, 0, .15, 0, 4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; Sp(g, .06, c, Math.cos(a) * .08, .32, Math.sin(a) * .08, { s: [1, .6, 1] }); } Sp(g, .045, c2, 0, .34, 0); return g; }
 const FRC = { apple: 0xe8505a, orange: 0xf0a23c, peach: 0xf6a8c8 };
-function mkGearModel(em) {
+function mkGearModel(em, rar) {
   const g = new THREE.Group();
+  if (rar === 5 && WP[em]) { const w = wpModel(em, 5); w.position.set(-.2, -.25, 0); w.rotation.z = -.6; g.add(w); return g; }   // 용 장비는 든 모양 그대로
+  if (rar === 5 && em === "🛡️") { g.add(wpShield(5)); return g; }
   if (em === "🛡️") { B(g, .34, .4, .06, 0xb8bcc8, 0, 0, 0); B(g, .2, .24, .08, 0x3d6ed0, 0, .02, 0); }
   else if (em === "🥋") { B(g, .4, .4, .22, 0xa87645, 0, 0, 0); B(g, .1, .12, .24, 0x5a3a22, 0, .12, 0); B(g, .14, .14, .2, 0xa87645, -.27, .1, 0); B(g, .14, .14, .2, 0xa87645, .27, .1, 0); }
   else if (em === "💍") { TR(g, .13, .045, 0xf5d142, 0, 0, 0); Sp(g, .06, 0x6ee7ff, 0, .14, 0); }
@@ -4432,10 +4495,11 @@ function drawDun() {
   for (const l of dun.loot) {
     const e = ent(l, () => {
       const gg = new THREE.Group(), inner = new THREE.Group(); gg.add(inner);
-      if (l.t === "gear") { const c = RARITY[l.it.rar].c, col = new THREE.Color(c); inner.add(mkGearModel(l.it.e)); const beam = new THREE.Mesh(geo("beam", () => new THREE.CylinderGeometry(.1, .1, 2.4, 8, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .35, depthWrite: false })); beam.position.y = 1.2; gg.add(beam); const rg = new THREE.Mesh(geo("lring", () => new THREE.RingGeometry(.25, .38, 20)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, side: THREE.DoubleSide })); rg.rotation.x = -HALF; rg.position.y = .03; gg.add(rg); }
+      if (l.t === "gear") { const c = RARITY[l.it.rar].c, col = new THREE.Color(c); inner.add(mkGearModel(l.it.e, l.it.rar)); const beam = new THREE.Mesh(geo("beam", () => new THREE.CylinderGeometry(.1, .1, 2.4, 8, 1, true)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .35, depthWrite: false })); beam.position.y = 1.2; gg.add(beam); const rg = new THREE.Mesh(geo("lring", () => new THREE.RingGeometry(.25, .38, 20)), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .8, side: THREE.DoubleSide })); rg.rotation.x = -HALF; rg.position.y = .03; gg.add(rg); }
       else if (l.t === "gem") { inner.add(new THREE.Mesh(geo("gem", () => new THREE.OctahedronGeometry(.17)), HDR(0x5affc8))); }
       else if (l.t === "bell") { C(inner, .14, .14, .05, 0xf5d142, 0, 0, 0, 12, { r: [HALF, 0, 0] }); C(inner, .09, .09, .06, 0xfff3d6, 0, 0, 0, 12, { r: [HALF, 0, 0] }); }
       else if (l.t === "pot") { Sp(inner, .13, 0xe8505a, 0, 0, 0); C(inner, .04, .05, .12, 0xfff3d6, 0, .15, 0, 6); }
+      else if (l.t === "mat" || l.t === "egg") inner.add(mkLootX(l));
       else { inner.add(mkFurn(l.id)); inner.scale.setScalar(.5); }
       return { g: gg, inner };
     }, g.dyn);
@@ -4460,17 +4524,17 @@ function drawDun() {
   const pe = activePet(), pet = dun.pet;
   if (pet && pe) {
     const e = ent(pet, () => mkWildDino(pe.idx, false), g.dyn), ps = Math.hypot(pet.sx || 0, pet.sy || 0), mvp = ps > 10 || P.mounted;
-    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (pet.cd > (e.lcd || 0) + .5) e.atkT = .5; e.lcd = pet.cd; if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else if (ps > 10) face(e.g, pet.sx, pet.sy, 8); else face(e.g, P.x - pet.x, P.y - pet.y, 3); animE(e, mvp, P.mounted || ps > 110 ? 9 : 6, .55);
-    if (!P.mounted) labelT(`Lv.${pe.lv}`, pet.x / T, (pet.y + 8) / T, e.h + .1, "#9be39b");
+    e.g.position.set(pet.x / T, 0, (pet.y + 8) / T); if (pet.cd > (e.lcd || 0) + .5) e.atkT = .5; e.lcd = pet.cd; if (P.mounted) { face(e.g, P.dx, P.dy, 12); e.g.position.set(P.x / T, 0, pz); } else if (ps > 10) face(e.g, pet.sx, pet.sy, 8); else face(e.g, P.x - pet.x, P.y - pet.y, 3); if (pe.idx === PAL.dragon) { e.root.scale.setScalar(e.D.sc * petK(pe)); e.soar = P.mounted && inAir(); } animE(e, mvp, P.mounted || ps > 110 ? 9 : 6, .55);
+    if (!P.mounted) labelT(`Lv.${pe.lv}`, pet.x / T, (pet.y + 8) / T, e.h * petK(pe) + .1, "#9be39b");
   }
   const e = refreshLook(ent(PK.d, mkPlayer, g.dyn));
-  const lift = P.mounted && pet && pe ? BEAST[BEASTK[pe.idx]].seat * BEAST[BEASTK[pe.idx]].sc || .9 : 0;
+  const lift = P.mounted && pet && pe ? BEAST[BEASTK[pe.idx]].seat * BEAST[BEASTK[pe.idx]].sc * petK(pe) || .9 : 0;
   e.g.position.set(P.x / T, lift, pz); labelT(`Lv.${S.lv}`, P.x / T, pz, 2.75 + lift, "#ffe27a"); face(e.g, P.dx, P.dy, 18); animE(e, P.mv && !modal && !P.mounted, 10, .75); flash(e, P.flash > 0);
   e.g.visible = !(P.inv > 0 && Math.floor(vtime * 20) % 2);
   e.pose = P.mounted ? "Sit_Chair_Idle" : null; drawAir(e, DT);
   if (!e.kay) { const wp = S.eq.weapon && S.eq.weapon.e; if (e.wk !== wp) { if (e.wm) e.ra.remove(e.wm); e.wk = wp; e.wm = wp ? outline(weaponModel(wp)) : null; if (e.wm) e.ra.add(e.wm); }
   if (e.wm && !P.mounted) { const sw = P.atkCd > 0 ? 1 - P.atkCd / (.42 / pstats().as) : 1; e.ra.rotation.x = P.atkCd > 0 ? -2.3 + sw * 3.2 : e.ra.rotation.x; } }
-  for (const q of dun.proj) { const arrow = q.kind === "arrow", pr = ent(q, () => { const gg = new THREE.Group(); if (arrow) { gg.add(czMeshOf([czCyl(.022, .022, .62, 0x9a6b42, 0, 0, 0, { n: 5, r: [HALF, 0, 0] }), czPart(new THREE.ConeGeometry(.055, .16, 5).rotateX(HALF), 0xb8bcc8, { at: [0, 0, .37] }), czBox(.15, .015, .14, 0xf6efe0, 0, 0, -.27), czBox(.015, .15, .14, 0xe8584a, 0, 0, -.27)], czMat("rock"))); return { g: gg }; } const s = new THREE.Mesh(geo("fbs", () => new THREE.SphereGeometry(.2, 10, 8)), HDR(0xffa534)); gg.add(s); const s2 = new THREE.Mesh(geo("fbs2", () => new THREE.SphereGeometry(.11, 8, 6)), HDR(0xfff3a0)); gg.add(s2); return { g: gg }; }, g.dyn); pr.g.position.set(q.x / T, .7, (q.y + 8) / T); if (arrow) { pr.g.rotation.y = Math.atan2(q.vx, q.vy); pr.g.position.y = .85; continue; } if (q.col) pr.g.children[0].material.color.setHex(q.col).multiplyScalar(2.4); if (q.sz) pr.g.scale.setScalar(q.sz); light(q.x / T, (q.y + 8) / T, 5, q.col || 0xffa534, .8, 1.6); if (Math.random() < .5) { parts.push({ x: q.x / T, z: (q.y + 8) / T, h: .7, vx: (Math.random() - .5), vz: (Math.random() - .5), vh: .3, g: 0, l: .25, c: new THREE.Color(Math.random() < .5 ? 0xf5d142 : 0xe8913a) }); } }
+  for (const q of dun.proj) { const arrow = q.kind === "arrow", pr = ent(q, () => { const gg = new THREE.Group(); if (q.kind === "flame") { gg.add(mkFlame(.3)); return { g: gg }; } if (arrow) { gg.add(czMeshOf([czCyl(.022, .022, .62, 0x9a6b42, 0, 0, 0, { n: 5, r: [HALF, 0, 0] }), czPart(new THREE.ConeGeometry(.055, .16, 5).rotateX(HALF), 0xb8bcc8, { at: [0, 0, .37] }), czBox(.15, .015, .14, 0xf6efe0, 0, 0, -.27), czBox(.015, .15, .14, 0xe8584a, 0, 0, -.27)], czMat("rock"))); return { g: gg }; } const s = new THREE.Mesh(geo("fbs", () => new THREE.SphereGeometry(.2, 10, 8)), HDR(0xffa534)); gg.add(s); const s2 = new THREE.Mesh(geo("fbs2", () => new THREE.SphereGeometry(.11, 8, 6)), HDR(0xfff3a0)); gg.add(s2); return { g: gg }; }, g.dyn); pr.g.position.set(q.x / T, .7, (q.y + 8) / T); if (q.kind === "flame") { const u = 1 - q.life / q.l0; pr.g.scale.setScalar((.85 + u * 1.7) * Math.min(1, (1 - u) * 4)); continue; } if (arrow) { pr.g.rotation.y = Math.atan2(q.vx, q.vy); pr.g.position.y = .85; continue; } if (q.col) pr.g.children[0].material.color.setHex(q.col).multiplyScalar(2.4); if (q.sz) pr.g.scale.setScalar(q.sz); light(q.x / T, (q.y + 8) / T, 5, q.col || 0xffa534, .8, 1.6); if (Math.random() < .5) { parts.push({ x: q.x / T, z: (q.y + 8) / T, h: .7, vx: (Math.random() - .5), vz: (Math.random() - .5), vh: .3, g: 0, l: .25, c: new THREE.Color(Math.random() < .5 ? 0xf5d142 : 0xe8913a) }); } }
   if (dun.arena) {
     const ob = dun.run.perk.orbit || 0; for (let i = 0; i < ob; i++) { const o = ((dun.orbObjs ||= [])[i] ||= {}), e = ent(o, mkBlade, g.dyn), a = (dun.orbA || 0) + i * 6.283 / ob; e.g.position.set((P.x + Math.cos(a) * 64) / T, .7, (P.y + 8 + Math.sin(a) * 64) / T); e.g.rotation.y += DT * 12; }
     for (const bl of dun.bolts || []) { const be = ent(bl, () => { const gg = new THREE.Group(), m = new THREE.Mesh(geo("bolt", () => new THREE.BoxGeometry(.18, 7, .18)), HDR(0xbfefff, 2.6, { transparent: true })); m.position.y = 3.5; m.material.userData.own = 1; gg.add(m); return { g: gg, m }; }, g.dyn); be.g.position.set(bl.x / T, 0, (bl.y + 8) / T); be.m.material.opacity = Math.min(1, bl.t * 4); light(bl.x / T, (bl.y + 8) / T, 5, 0xbfefff, 1.5, 1.2); }
@@ -5492,7 +5556,7 @@ function jumpTick(dt) {
   const P = player; if (scene !== "dun" || !dun) { if (inAir()) landReset(); return; }
   P.jbuf = Math.max(0, (P.jbuf || 0) - dt); const g = wy(P.x / T, (P.y + 8) / T);
   if (!inAir()) { if (dun.kind !== "world" || !mvWet(P.x / T, (P.y + 8) / T)) { P.safe ??= {}; P.safe.x = P.x; P.safe.y = P.y; } return; }
-  const gl = !!S.wing && P.vz < 0 && jumpHeld() && !P.mounted && P.dash <= 0; if (gl && !P.glide) sfx("whirl"); P.glide = gl;
+  const gl = (P.mounted ? dragonRide() : !!S.wing) && P.vz < 0 && jumpHeld() && P.dash <= 0; if (gl && !P.glide) sfx("whirl"); P.glide = gl;
   P.vz -= (gl ? GLIDE_G : GRAV) * dt; if (gl) P.vz = Math.max(P.vz, -GLIDE_FALL); P.ay += P.vz * dt; const a = P.ay - g;
   if (a <= 0 && P.vz <= 0) { const v = P.vz, b = P.jbuf; touchDown(v); if (b > 0 && !inAir()) jump(); } else P.air = Math.max(.001, a);
   if (gl && Math.random() < dt * 14) burst(P.x - P.dx * 14, P.y + 4, 1, ["#ffffff", "#ffe9b0"], 12, .5, 0);
@@ -5506,9 +5570,9 @@ function mkWing() {
   return g;
 }
 function drawAir(e, dt) {   // drawDun에서 플레이어를 놓은 다음 부르면 자세와 날개를 맞춰요
-  const P = player, on = inAir(); if (P.glide && !e.wing) { e.wing = mkWing(); e.wing.position.y = 2.42; e.body.add(e.wing); }
-  if (e.wing) { const k = e.wingK = clamp((e.wingK || 0) + (P.glide ? dt * 7 : -dt * 9), 0, 1); e.wing.visible = k > .01; e.wing.scale.set(k, .6 + k * .4, k); e.wing.rotation.z = Math.sin(vtime * 2.3) * .05; }
-  e.tilt = (e.tilt || 0) + ((P.glide ? .32 : 0) - (e.tilt || 0)) * Math.min(1, dt * 8); if (e.kay) e.body.rotation.x = e.tilt;
+  const P = player, on = inAir(); if (P.glide && !P.mounted && !e.wing) { e.wing = mkWing(); e.wing.position.y = 2.42; e.body.add(e.wing); }
+  if (e.wing) { const k = e.wingK = clamp((e.wingK || 0) + (P.glide && !P.mounted ? dt * 7 : -dt * 9), 0, 1); e.wing.visible = k > .01; e.wing.scale.set(k, .6 + k * .4, k); e.wing.rotation.z = Math.sin(vtime * 2.3) * .05; }
+  e.tilt = (e.tilt || 0) + ((P.glide && !P.mounted ? .32 : 0) - (e.tilt || 0)) * Math.min(1, dt * 8); if (e.kay) e.body.rotation.x = e.tilt;
   if (on && !P.mounted) e.pose = "Jump_Idle";
 }
 
@@ -6752,7 +6816,7 @@ Object.assign(window.__game, { TITLE, JOBS, jobGive: (k, f) => jobGive(k, f), ti
    - 동료 창(Y, 휴대폰은 더보기)에서 강아지·고양이·토끼를 입양할 수 있어요. 첫 친구는 무료
    - 같이 다니면 종류마다 좋은 점이 있어요(perk) */
 const PET_MAX = 6, isPal = m => !!(m && m.pal && m.wild && !m.hostile), petIs = i => { const p = activePet(); return !!p && p.idx === i; };
-const PAL = { dog: 5, cat: 6, bunny: 7, fox: 8, bear: 9 };
+const PAL = { dog: 5, cat: 6, bunny: 7, fox: 8, bear: 9, dragon: 10 };
 function petSpawn() { if (scene === "dun" && dun) dun.pet = activePet() ? { x: player.x - 20, y: player.y, cd: 0 } : null; player.mounted = false; player.hp = Math.min(player.hp, pstats().maxhp); }
 function petGo(i) { S.petA = S.pets[i] ? i : -1; petSpawn(); }
 function petAdopt(idx) {
@@ -6767,9 +6831,9 @@ function petFree(i) {   // 두 번 눌러야 보내줘요
 const vtimeNow = () => performance.now() / 1000;
 function bodyPets() {
   const st = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0", bt = (a, t, x = "") => `<button style="margin:0;padding:3px 11px;${x}" ${a}>${t}</button>`;
-  return `<h2>🐾 동료 <small>${S.pets.length}/${PET_MAX}</small></h2>${S.pets.map((p, i) => { const b = DINOS[p.idx], arm = freeArm === i && vtimeNow() - freeT < 6; return `<div style="${st}"><span>${b.e} ${b.n} Lv.${p.lv}<br><small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? " · 탈 수 있어요" : ""}${b.perk ? " · " + b.perk : ""}</small></span><span style="display:flex;gap:6px;flex:none">${bt(`data-pet="${i}"`, S.petA === i ? "쉬게 하기" : "동행", S.petA === i ? "background:#dff0c4" : "")}${bt(`data-petfree="${i}"`, arm ? "정말 보낼까요?" : "보내기", "opacity:.8")}</span></div>`; }).join("")}
+  return `<h2>🐾 동료 <small>${S.pets.length}/${PET_MAX}</small></h2>${S.pets.map((p, i) => { const b = DINOS[p.idx], arm = freeArm === i && vtimeNow() - freeT < 6; return `<div style="${st}"><span>${b.e} ${b.n} Lv.${p.lv}<br><small>공격 ${Math.round(b.dmg * (.8 + .25 * p.lv))}${b.ride ? p.idx === PAL.dragon && p.lv < 5 ? " · Lv.5부터 탈 수 있어요" : " · 탈 수 있어요" : ""}${b.perk ? " · " + b.perk : ""}</small></span><span style="display:flex;gap:6px;flex:none">${bt(`data-pet="${i}"`, S.petA === i ? "쉬게 하기" : "동행", S.petA === i ? "background:#dff0c4" : "")}${bt(`data-petfree="${i}"`, arm ? "정말 보낼까요?" : "보내기", "opacity:.8")}</span></div>`; }).join("")}
     ${S.pets.length < PET_MAX ? `<h3>🏡 동물 친구 입양 <small class="hintsm">${S.palFree ? `가진 벨 ${S.bells}` : "첫 친구는 무료예요"}</small></h3>${DINOS.map((b, i) => b.adopt ? `<div style="${st}"><span>${b.e} ${b.n}<br><small>${b.perk}</small></span>${bt(`data-adopt="${i}" ${S.palFree && S.bells < b.adopt ? "disabled" : ""}`, S.palFree ? `🔔 ${b.adopt}` : "무료 입양")}</div>` : "").join("")}` : ""}
-    <div><small>들판과 숲에서 만난 동물·공룡에게 먹이(🫐/🥩)를 줘도 동료가 돼요. 여우와 곰은 숲에서만 만날 수 있어요.</small></div>`;
+    <div><small>들판과 숲에서 만난 동물·공룡에게 먹이(🫐/🥩)를 줘도 동료가 돼요. 여우와 곰은 숲에서만 만날 수 있어요. 대왕 용의 둥지에는 알이 있대요.</small></div>`;
 }
 { const h0 = hitMon; hitMon = function (m, mult) { if (isPal(m)) return; return h0.call(this, m, mult); }; }
 { const s0 = shotTarget; shotTarget = function () { const L = dun.mons; dun.mons = L.filter(m => !isPal(m)); try { return s0.call(this); } finally { dun.mons = L; } }; }
@@ -6832,7 +6896,7 @@ function gustAt() { if (!WORLD || scene !== "dun" || !dun || dun.kind !== "world
 { const jt = jumpTick; jumpTick = function (dt) {
   jt.call(this, dt); const P = player, q = gustAt(); if (!q) return;
   if (!inAir()) { if (!S.gustTip) { S.gustTip = 1; say(S.wing ? "🌬️ 상승기류예요! 점프를 꾹 누르고 있으면 높이 떠올라요." : "🌬️ 바람이 하늘로 솟구쳐요. 활공 날개가 있으면 탈 수 있을 것 같아요.", 4000); } return; }
-  if (!S.wing || !jumpHeld() || P.mounted) return; const top = gy(q[0] + WC0, q[1] + WC0) + GUST_TOP; if (P.ay > top) return; P.vz = Math.min(GUST_V, Math.max(P.vz, 1) + 26 * dt) * clamp((top - P.ay) / 1.5, .25, 1); P.glide = true;
+  if (!(P.mounted ? dragonRide() : S.wing) || !jumpHeld()) return; const top = gy(q[0] + WC0, q[1] + WC0) + GUST_TOP; if (P.ay > top) return; P.vz = Math.min(GUST_V, Math.max(P.vz, 1) + 26 * dt) * clamp((top - P.ay) / 1.5, .25, 1); P.glide = true;
 }; }
 /* ----- 매 프레임 ----- */
 { const wt = worldTick; worldTick = function (dt) {
@@ -6967,6 +7031,73 @@ function mkNest() {
 }
 DECO.dnest = () => mkNest();
 Object.assign(window.__game, { hitMon: (m, k) => hitMon(m, k), ELAI, dragonAI, mkDragonMon, NEST_AT, wtick: dt => worldTick(dt) });
+
+/* ===== 용 전용 (2026-12-24 사용자): 용비늘 장비 · 세트 불꽃 · 용의 알 · 아기 용 =====
+   - 대왕 용을 이기면 용비늘(S.mat.dscale)과 용 장비(등급 5) 하나, 첫 승리에는 용의 알. 용 장비는 제작(모험 장비)으로도 만들 수 있어요
+   - 세트 셋을 다 끼면 3연속째 공격마다 앞으로 불꽃을 뿜어요
+   - 알(S.egg = { p 진행 0~1 })은 걷거나 모닥불 곁에 있으면 따뜻해져요. 다 되면 동료 창에서 부화 */
+const DRAR = 5, eggReady = () => !!S.egg && S.egg.p >= 1, hasBaby = () => S.pets.some(p => p.idx === PAL.dragon);
+function dragonGear(slot, ilvl) {
+  const own = [...Object.values(S.eq), ...S.bag].filter(it => it && it.set === "dragon").map(it => it.slot), left = ["weapon", "armor", "ring"].filter(k => !own.includes(k)), k = slot || (left.length ? left[ri(left.length)] : ["weapon", "armor", "ring"][ri(3)]), it = genGear(ilvl, 0, { slot: k, rar: 3 });
+  for (const q in it.st) it.st[q] = Math.round(it.st[q] * 1.15);
+  if (k === "weapon") { const e = S.eq.weapon && WP[S.eq.weapon.e] ? S.eq.weapon.e : JOBS[S.job] ? JOBS[S.job].wpn.e : it.e; it.e = e; it.n = `용염의 ${WP[e].n}`; }
+  else if (k === "armor") { const w = S.eq.weapon && WP[S.eq.weapon.e]; it.e = w && (w.two || w.both) ? "🥋" : it.e; it.n = it.e === "🛡️" ? "용비늘 방패" : "용비늘 갑옷"; } else it.n = "용의 눈동자";
+  return Object.assign(it, { rar: DRAR, set: "dragon", price: Math.round((8 + ilvl * 6) * 34) });
+}
+const drIlvl = () => Math.max(6, S.lv + 5);
+RECIPES.push(...[["weapon", "⚔️", "용염의 무기 (용)", { dscale: 6, ore: 6 }], ["armor", "🛡️", "용비늘 방어구 (용)", { dscale: 6, hide: 6 }], ["ring", "💍", "용의 눈동자 (용)", { dscale: 5, ore: 3 }]].map(([k, e, n, cost]) => ({ e, n, cost, make: () => dragonGear(k, drIlvl()) })));
+MATP.dscale = 90;
+
+/* ---------- 얻기 ---------- */
+{ const k0 = killMon; killMon = function (m) {
+  const hit = m.dragon && dun.mons.includes(m); k0.call(this, m); if (!hit) return; const at = (a, r = 46) => ({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r });
+  S.drK = (S.drK || 0) + 1; dun.loot.push({ t: "gear", it: dragonGear(null, drIlvl()), ...at(.6) }, { t: "mat", k: "dscale", n: 3 + ri(3), ...at(2.4) });
+  if (!S.egg && !hasBaby() && (S.drK === 1 || !S.eggGot || Math.random() < .3)) dun.loot.push({ t: "egg", ...at(4.2, 40) });
+}; }
+{ const o0 = openChest; openChest = function (p) { const had = S.wopen[p.id]; o0.call(this, p); if (!had && p.id === "wnestc") dun.loot.push({ t: "mat", k: "dscale", n: 2 + ri(2), x: (p.x + 1.2) * T, y: (p.y + 1.7) * T }); }; }
+function takeLoot(l) {   // 07의 줍기에서 불러요. false면 자리가 없어서 그대로 둬요
+  if (l.t === "mat") { if (matRoom(l.k) < l.n) { if (!l.warn) { l.warn = 1; say("🧺 재료 가방이 가득 찼어요!"); } return false; } sfx("pick"); matAdd(l.k, l.n); say(`${MAT[l.k][0]} ${MAT[l.k][1]} ${l.n}개! 제작 → 모험 장비에서 용 장비를 만들 수 있어요.`, 3200); }
+  else { S.egg = { p: 0 }; S.eggGot = 1; sfx("lvl"); burst(l.x, l.y, 26, ["#8fe0c0", "#ffe08a", "#fff"], 110, .9, -40); say("🥚 용의 알을 얻었어요! 걸어 다니거나 모닥불 곁에 있으면 따뜻해져요.", 4600); save(); }
+  return true;
+}
+const mkLootX = l => { if (l.t === "egg") { const o = new THREE.Mesh(geo("dregg", () => czMerge([eggPart(0, 0, 0, .36, 0x8fe0c0, 0x3fa88a)])), czMat("rock")); return o; } const o = new THREE.Group(); [[0, 0, 0], [.12, .06, .5], [-.12, .05, -.5]].forEach(([x, y, a]) => { const m = new THREE.Mesh(geo("dscl", () => czMerge([bB(.16, bCol(0x3fd0aa, 0x1f7a68), [0, 0, 0], [.8, 1.15, .3]), bB(.05, 0xffd98a, [0, .02, .045], [1, 1.6, .5])])), czMat("rock")); m.position.set(x, y, 0); m.rotation.z = a; o.add(m); }); return o; };
+const eggPart = (x, y, z, r, c, d) => czPart(new THREE.SphereGeometry(r, 20, 16), (X, Y, Z) => Math.sin(X * 15 + 1) * Math.sin(Y * 13) * Math.sin(Z * 15) > .22 ? new THREE.Color(d) : new THREE.Color(c), { at: [x, y, z], s: [1, 1.28, 1] });
+
+/* ---------- 알 돌보기와 부화 ---------- */
+function eggTick(dt) {
+  const E = S.egg, P = player; if (!E || E.p >= 1) return; const d = E.x === undefined ? 0 : Math.hypot(P.x - E.x, P.y - E.y) / T; E.x = P.x; E.y = P.y; const was = E.p; E.p = Math.min(1, E.p + (d < 3 ? d / 700 : 0) + (fireAt(P.x, P.y) ? dt / 120 : 0));
+  if (was < .5 && E.p >= .5) say("🥚 알 속에서 콩콩 소리가 나요. 절반쯤 따뜻해졌어요.", 3000); if (E.p >= 1) { sfx("tame"); say("🥚 알이 흔들려요! 동료 창(Y)에서 부화시켜 주세요.", 4600); save(); }
+}
+function eggHatch() {
+  if (!eggReady()) return; if (S.pets.length >= PET_MAX) return say(`동료가 가득 찼어요 (최대 ${PET_MAX}). 한 친구를 보내면 부화할 수 있어요.`, 2600);
+  S.egg = null; S.pets.push({ idx: PAL.dragon, lv: 1, xp: 0 }); petGo(S.pets.length - 1); sfx("lvl"); if (dun && dun.pet) burst(dun.pet.x, dun.pet.y, 34, ["#8fe0c0", "#ffe08a", "#fff", "#ff9a5a"], 130, 1, -40, .6); say("🐉 아기 용이 태어났어요! 함께 다니면 작은 불을 뿜고, Lv.5가 되면 타고 날 수 있어요.", 5200); save();
+}
+{ const b0 = bodyPets; bodyPets = function () {
+  const E = S.egg, h = !E ? "" : `<div class="eggc"><b>🥚</b><div><span>용의 알 ${eggReady() ? "· 곧 태어나요!" : Math.floor(E.p * 100) + "%"}</span><i><u style="width:${(E.p * 100).toFixed(0)}%"></u></i><small>${eggReady() ? "톡톡 두드려 깨워 주세요." : "걸어 다니거나 모닥불 곁에 있으면 따뜻해져요."}</small></div>${eggReady() ? `<button data-egg="1">부화시키기</button>` : ""}</div>`;
+  return b0.call(this).replace("</h2>", "</h2>" + h); }; }
+$("gear").addEventListener("click", e => { if (!e.target.closest("[data-egg]")) return; e.stopPropagation(); closeShop(); eggHatch(); }, true);
+{ const w0 = worldTick; worldTick = function (dt) { w0.call(this, dt); eggTick(dt); }; }
+
+/* ---------- 아기 용: 작은 불 · 자라기 · 타고 날기 ---------- */
+const petK = pe => pe && pe.idx === PAL.dragon ? .8 + Math.min(10, pe.lv - 1) * .075 : 1, dragonRide = () => player.mounted && petIs(PAL.dragon);
+const puffFire = (x, y, a, n, m, sp = .26) => { const hit = new Set(); for (let i = 0; i < n; i++) { const b = a + (n > 1 ? (i / (n - 1) - .5) * 2 * sp : 0), v = 210 + (i % 3) * 34; dun.proj.push({ kind: "flame", x: x + Math.cos(b) * 18, y: y + Math.sin(b) * 18, vx: Math.cos(b) * v, vy: Math.sin(b) * v, m, life: .55, l0: .55, pierce: true, hit }); } sfx("fire"); };
+{ const h0 = petHit; petHit = function (m, pe) { const q = dun.pet; if (pe.idx === PAL.dragon && q && !(q.fT > vtime)) { q.fT = vtime + 3.6; puffFire(q.x, q.y, Math.atan2(m.y - q.y, m.x - q.x), 5, .3 + .03 * pe.lv); } return h0.call(this, m, pe); }; }
+{ const t0 = toggleMount; toggleMount = function () { const pe = activePet(); if (pe && pe.idx === PAL.dragon && pe.lv < 5 && !player.mounted) return say("🐉 아직 어려요. Lv.5가 되면 등에 탈 수 있어요.", 2200); const was = player.mounted; t0.call(this); if (!was && dragonRide()) say("🐉 탑승! 점프한 뒤 계속 누르고 있으면 날개로 멀리 날아요.", 3000); }; }
+
+/* ---------- 세트 셋: 3연속째에 불꽃 ---------- */
+const drSet = () => (setCounts().dragon || 0) >= 3;
+{ const n0 = nextSwing; nextSwing = function () { const s = n0.call(this), w = wpNow(); if (s === w.combo[2] && drSet()) player.drT = Math.max(.05, (s.hit || .4) * w.cd); return s; }; }
+{ const u0 = updateDun; updateDun = function (dt) { const P = player; if (P.drT > 0 && (P.drT -= dt) <= 0) puffFire(P.x, P.y, Math.atan2(P.dy, P.dx), 7, .7, .42); return u0.call(this, dt); }; }
+
+/* ---------- 겉모습: 용비늘 무기 · 방패, 갑옷을 끼면 등에 작은 날개 ---------- */
+const drC = c => (x, y, z, ny) => { const b = typeof c === "function" ? c(x, y, z, ny).clone() : new THREE.Color(c), q = {}; b.getHSL(q); if (q.s > .45 && q.h > .09 && q.h < .17 && q.l > .5) return b; return q.l > .5 ? czMix(0x0fa07c, 0x8dffd6, (q.l - .5) * 1.6 - (Math.abs(x) < .02 ? .5 : 0)) : czMix(0x5a1426, 0xe0603a, q.l * 1.5); };   // 금장식은 그대로, 쇠는 비취색, 자루는 붉은색
+const DRTRIM = { sword: [.17, 1], axe: [.76, .9], hammer: [1.12, 1.3], spear: [1.0, .8], dagger: [.12, .7], staff: [.76, 1], bow: [.46, .8] };
+const drTrim = k => { const [y, s] = DRTRIM[k] || [.2, 1]; return [-1, 1].flatMap(i => [bCone(.026 * s, .15 * s, 0xffe2a8, [i * .06 * s, y + .09 * s, 0], [0, 0, i * -.55], 7), bB(.075 * s, mGrad(0xf2743e, 0xffc46a, y - .05, y + .1), [i * .16 * s, y + .015, -.01], [1.35, .6, .25], [0, 0, i * .55]), bB(.05 * s, 0xf2743e, [i * .24 * s, y + .07 * s, -.01], [1.2, .5, .25], [0, 0, i * .8])]); };
+{ const s0 = wpShield; wpShield = function (rar) { const o = s0.call(this, rar); if (rar === DRAR) { const m = new THREE.Mesh(geo("drsh", () => czMerge([-1, 1].flatMap(s => [bCone(.045, .22, 0xffe2a8, [s * .17, .33, .1], [0, 0, s * -.35], 8), bB(.045, 0xffd257, [s * .1, .07, .19], [1.2, .7, .5], [0, 0, s * .4]), bB(.02, 0x5a1420, [s * .1, .07, .212], [.5, 1.3, .5])]).concat([bB(.09, 0x2aa888, [0, -.1, .17], [1.2, .7, .7])]))), czMat("rock")); m.castShadow = true; o.add(m); } return o; }; }
+function mkBackWing() { const g = new THREE.Group(); g.w = [-1, 1].map(s => { const m = new THREE.Mesh(geo("drbw" + s, () => czMerge([bCap(.02, .3, 0x3fa88a, [s * .14, .12, 0], [0, 0, s * -.95]), ...[0, 1, 2].map(i => bB(.13, mGrad(0xf2743e, 0xffc46a, -.15, .2), [s * (.1 + i * .1), .05 - i * .035, -.01], [.55, 1.25 - i * .18, .12], [0, 0, s * (.15 + i * .28)]))])), czMat("rock")); m.castShadow = true; m.position.x = s * .05; g.add(m); return m; }); return g; }
+{ const m0 = mkChibi; mkChibi = function (spec, eq, armed) { const e = m0.call(this, spec, eq, armed); if (eq && eq.armor && eq.armor.rar === DRAR && e.nodes && e.nodes.chest) { const w = mkBackWing(); w.position.set(0, .2, -.34); w.scale.setScalar(1.55); e.nodes.chest.add(w); e.dw = w; } return e; }; }
+{ const k0 = kayTick; kayTick = function (e, mv) { const r = k0.call(this, e, mv); if (e.dw) { const f = e.pose === "Jump_Idle" ? 18 : mv ? 9 : 2.4, a = mv || f > 10 ? .45 : .14; e.dw.w.forEach((o, i) => { o.rotation.y = (i ? -1 : 1) * (.45 + Math.sin(vtime * f) * a); }); } return r; }; }
+Object.assign(window.__game, { equipBag: i => equipBag(i), killMon: m => killMon(m), RECIPES, craftOld: i => craft(i), keys, dragonGear: (k, l) => dragonGear(k, l), autoGear: () => autoGear(), bestGear: () => bestGear(), gearPower: q => gearPower(q), cmpHtml: it => cmpHtml(it), genGear: (...a) => genGear(...a), eggTick: d => eggTick(d), eggHatch: () => eggHatch(), openChest: p => openChest(p), nextSwing: () => nextSwing() });
 
 </script>
 </body>

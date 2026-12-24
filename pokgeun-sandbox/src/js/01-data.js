@@ -26,8 +26,8 @@ const ITEMS = {
 };
 const DW = 48, DH = 32, BAGCAP = 20;
 const CAVE = { x: -60, y: -60, w: 2, h: 2 };
-const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }];
-const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57"];      // 밝은 종이 배경용
+const RARITY = [{ n: "일반", c: "#eeeeee", m: 1 }, { n: "마법", c: "#6fa8ff", m: 1.5 }, { n: "희귀", c: "#ffd34d", m: 2.3 }, { n: "전설", c: "#ff8a2b", m: 3.5 }, { n: "세트", c: "#5be37d", m: 3.2 }, { n: "용", c: "#ff5a3c", m: 4 }];
+const RD = ["#555", "#2b6fd6", "#b8860b", "#d2691e", "#2e8b57", "#c8321e"];      // 밝은 종이 배경용
 const SLOTS = {
   weapon: { n: "무기", es: ["🗡️", "🪓", "🔨", "🔱", "🔪", "🪄", "🏹"], base: ["검", "도끼", "망치", "창", "쌍단검", "지팡이", "석궁"] },
   armor:  { n: "방어구", es: ["🛡️", "🥋"], base: ["방패", "갑옷"] },
@@ -72,7 +72,7 @@ const ri = n => Math.random() * n | 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let uidN = Date.now(); const uid = () => ++uidN;
 const WILDG = { x: -60, y: -60, w: 2, h: 2 };
-const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"] };
+const MAT = { wood: ["🪵", "나무"], stone: ["🪨", "돌"], fiber: ["🌿", "섬유"], berry: ["🫐", "열매"], meat: ["🥩", "고기"], hide: ["🐾", "가죽"], bone: ["🦴", "뼈"], ore: ["🔩", "철광석"], dscale: ["🐲", "용비늘"] };
 const DINOS = [
   { e: "🦎", n: "도마뱀", hp: 20, dmg: 4, spd: 90, xp: 5, tame: 3, ride: false },
   { e: "🐗", n: "멧돼지", hp: 45, dmg: 8, spd: 80, xp: 9, tame: 4, ride: true },
@@ -85,10 +85,12 @@ const DINOS = [
   { e: "🐰", n: "토끼", hp: 30, dmg: 6, spd: 80, xp: 0, tame: 3, pal: true, adopt: 300, perk: "이동 속도 +6%" },
   { e: "🦊", n: "여우", hp: 45, dmg: 10, spd: 90, xp: 0, tame: 4, pal: true, perk: "경험치 +10%" },
   { e: "🐻", n: "곰", hp: 90, dmg: 13, spd: 60, xp: 0, tame: 6, pal: true, ride: true, perk: "최대 체력 +10%" },
+  { e: "🐉", n: "아기 용", hp: 80, dmg: 15, spd: 95, xp: 0, tame: 99, pal: true, ride: true, perk: "가끔 작은 불을 뿜고, 자라면 타고 날아요" },
 ];
 const SETS = {
   hunter: { n: "사냥꾼", names: { weapon: "사냥꾼의 창", armor: "사냥꾼의 가죽옷", ring: "사냥꾼의 인장" }, bonus: { dmg: 14, crit: 8, ms: 10 } },
   tamer:  { n: "조련사", names: { weapon: "조련사의 지팡이", armor: "조련사의 망토", ring: "조련사의 목걸이" }, bonus: { hp: 80, armor: 20, ls: 3 } },
+  dragon: { n: "대왕 용", names: { weapon: "용염의 무기", armor: "용비늘 갑옷", ring: "용의 눈동자" }, bonus: { dmg: 24, hp: 100, armor: 14, crit: 6 }, x: "3연속째 공격마다 불꽃을 뿜어요" },
 };
 const RW = 12, RH = 8;           // 실내 크기(칸), 위 2줄은 벽
 const FURN = {

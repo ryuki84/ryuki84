@@ -40,15 +40,15 @@ const WPG = {
     for (const s of [-1, 1]) { P(new THREE.TorusGeometry(.3, .026, 6, 14, 1.15), (x, y) => czMix(0x4f7a42, 0x9ac878, czStep(.05, .3, Math.abs(x))), { at: [s * .02, .19, .02], r: [0, 0, s > 0 ? .42 : PI2(.42)] }); P(new THREE.CylinderGeometry(.006, .006, .34, 4), 0xfff6e0, { at: [s * .145, .235, .04], r: [0, 0, s * (HALF - .42)] }); P(czBall(.026, 2), 0xf4cc5c, { at: [s * .29, .315, .02] }); } P(czRBox(.1, .06, .11, .02), 0xf4cc5c, { at: [0, .47, 0] }); P(czBall(.026, 2), g, { at: [0, .1, .06] }); P(new THREE.ConeGeometry(.03, .1, 6), 0xdfe6f0, { at: [0, .6, .065] }); },
 };
 const PI2 = a => Math.PI - 1.15 - a;
-const WGEM = [0xb8c4d8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d];
+const WGEM = [0xb8c4d8, 0x6fa8ff, 0xffd34d, 0xff8a2b, 0x5be37d, 0xff8a3a];
 function wpModel(e, rar = 0, k = 1) {
-  if (WPALIAS[e]) { if (e === "smith") k = .62; e = WPALIAS[e]; } const w = WP[e] || WP["🗡️"], gem = w.k === "staff" ? [0x8fd0ff, 0x7fa8ff, 0xffc85a, 0xff8a5a, 0x7af0a0][rar] || 0x8fd0ff : WGEM[rar] || WGEM[0];
-  const g = geo("wp" + w.k + rar, () => { const L = []; WPG[w.k]((q, c, o) => L.push(czPart(q, c, o)), gem); return czMerge(L); });
+  if (WPALIAS[e]) { if (e === "smith") k = .62; e = WPALIAS[e]; } const w = WP[e] || WP["🗡️"], gem = w.k === "staff" ? [0x8fd0ff, 0x7fa8ff, 0xffc85a, 0xff8a5a, 0x7af0a0, 0xff7a2a][rar] || 0x8fd0ff : WGEM[rar] || WGEM[0];
+  const g = geo("wp" + w.k + rar, () => { const L = []; WPG[w.k]((q, c, o) => L.push(czPart(q, rar === 5 ? drC(c) : c, o)), gem); if (rar === 5) L.push(...drTrim(w.k)); return czMerge(L); });
   const mt = toonPatch(TOON({ vertexColors: true, gradientMap: gradTex })); mt.userData.own = 1; if (COZY) { mt.roughness = .42; mt.metalness = .12; if (rar >= 3) { mt.emissive.setHex(WGEM[rar]); mt.emissiveIntensity = .16; } }
   const m = new THREE.Mesh(g, mt), o = new THREE.Group(); m.castShadow = true; o.add(m); o.scale.setScalar(k); o.name = "wp_" + w.k; return o;
 }
 function wpShield(rar = 0) {   // 손등 바깥을 보는 둥근 방패
-  const c = [0x9a6a42, 0x4f7fc8, 0x8a5ad0, 0xd9502e, 0x3faa62][rar] || 0x9a6a42, g = geo("wpsh" + rar, () => { const L = [], P = (q, col, o) => L.push(czPart(q, col, o)); P(new THREE.SphereGeometry(.62, 26, 8, 0, Math.PI * 2, 0, .5).scale(1, .8, 1).translate(0, -.45, 0), (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return r > .15 && Math.abs(Math.sin(a * 2)) < .22 ? new THREE.Color(0xfff2d8) : czMix(c, 0xffffff, .12 * Math.sin(a * 8) * (rar ? 0 : 1)); }); P(new THREE.TorusGeometry(.297, .03, 8, 30).rotateX(HALF), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, -.015, 0] }); P(czBall(.075, 3), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, .045, 0], s: [1, .7, 1] }); P(czBall(.035, 2), WGEM[rar], { at: [0, .09, 0] }); return czMerge(L); });
+  const c = [0x9a6a42, 0x4f7fc8, 0x8a5ad0, 0xd9502e, 0x3faa62, 0x1f9a80][rar] || 0x9a6a42, g = geo("wpsh" + rar, () => { const L = [], P = (q, col, o) => L.push(czPart(q, col, o)); P(new THREE.SphereGeometry(.62, 26, 8, 0, Math.PI * 2, 0, .5).scale(1, .8, 1).translate(0, -.45, 0), (x, y, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); return r > .15 && Math.abs(Math.sin(a * 2)) < .22 ? new THREE.Color(0xfff2d8) : czMix(c, 0xffffff, .12 * Math.sin(a * 8) * (rar ? 0 : 1)); }); P(new THREE.TorusGeometry(.297, .03, 8, 30).rotateX(HALF), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, -.015, 0] }); P(czBall(.075, 3), rar ? 0xf4cc5c : 0xc9d1de, { at: [0, .045, 0], s: [1, .7, 1] }); P(czBall(.035, 2), WGEM[rar], { at: [0, .09, 0] }); return czMerge(L); });
   const mt = toonPatch(TOON({ vertexColors: true, side: THREE.DoubleSide, gradientMap: gradTex })); mt.userData.own = 1; if (COZY) mt.roughness = .45; const m = new THREE.Mesh(g, mt), o = new THREE.Group(); m.castShadow = true; m.rotation.set(HALF, 0, 0); m.position.set(0, 0, .09); o.add(m); o.name = "wp_shield"; return o;
 }
 

@@ -299,7 +299,7 @@ function updateDun(dt) {
   for (const q of dun.proj) {
     q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
     if (solidTile(Math.floor(q.x / T), Math.floor(q.y / T))) { q.life = 0; continue; }
-    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); HITK = q.kind === "arrow" ? "bow" : q.kind === "orb" ? "staff" : q.kind || "fire"; hitMon(m, q.m); if (q.boom) { wfx("wave", m.x, m.y, { c: q.col || 0xa8b8ff, r: q.boom / T * 1.1, d0: .4 }); for (const o of [...dun.mons]) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < q.boom) hitMon(o, q.m * .5); } HITK = null; if (!q.pierce) { q.life = 0; break; } }
+    for (const m of [...dun.mons]) if (!q.hit.has(m) && Math.hypot(m.x - q.x, m.y - q.y) < 22 + (m.boss ? 12 : 0)) { q.hit.add(m); HITK = q.kind === "flame" ? "fire" : q.kind === "arrow" ? "bow" : q.kind === "orb" ? "staff" : q.kind || "fire"; hitMon(m, q.m); if (q.boom) { wfx("wave", m.x, m.y, { c: q.col || 0xa8b8ff, r: q.boom / T * 1.1, d0: .4 }); for (const o of [...dun.mons]) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < q.boom) hitMon(o, q.m * .5); } HITK = null; if (!q.pierce) { q.life = 0; break; } }
   }
   dun.proj = dun.proj.filter(q => q.life > 0);
   for (const t of dun.tele) { t.t -= dt; if (t.t <= 0) { t.done = true; if (t.warn) continue; burst(t.x, t.y - 8, 24, ["#ff5a2a", "#ffb02a", "#fff"], 130, .6, 80, .6); sfx("kill"); shake = Math.max(shake, 5); if (t.dmg > 0 && Math.hypot(P.x - t.x, P.y + 8 - t.y) < t.r) damageP(t.dmg); } }
@@ -318,6 +318,7 @@ function updateDun(dt) {
     if (l.t === "bell") { sfx("coin"); S.bells += l.n; fx(P.x, P.y - 24, `+${l.n}🔔`, "#ffe27a"); }
     else if (l.t === "gem") { sfx("pick"); gemGain(l.n); }
     else if (l.t === "pot") { sfx("pick"); S.potions++; fx(P.x, P.y - 24, "🧪 +1", "#7bd88f"); }
+    else if (l.t === "mat" || l.t === "egg") { if (!takeLoot(l)) continue; }
     else if (l.t === "furn") { S.fin[l.id] = (S.fin[l.id] || 0) + 1; say(`${FURN[l.id].e} ${obj(FURN[l.id].n)} 주웠어요! 집에 놓아 보세요.`); }
     else if (l.t === "gear") {
       if (bagFull()) { if (!l.warn) { l.warn = 1; say("⚔️ 장비 가방이 가득 찼어요! 가방(Tab)에서 분해·팔기로 비워요."); } continue; }
