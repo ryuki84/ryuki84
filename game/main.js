@@ -88,7 +88,8 @@ try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 저장 불가 환경 */ } }
 const CAN_VIBRATE = 'vibrate' in navigator; // 아이폰은 지원하지 않는다
 const buzz = p => { if (CAN_VIBRATE && settings.vibrate) { try { navigator.vibrate(p); } catch { /* 막힌 환경 */ } } };
-const pixelRatio = () => Math.min(devicePixelRatio, { low: COARSE ? 0.85 : 1, mid: 1.2 }[settings.quality] || (COARSE ? 1.5 : 1.75));
+let autoScale = 1; // 느린 기기에서는 해상도를 스스로 낮춘다
+const pixelRatio = () => Math.min(devicePixelRatio, { low: COARSE ? 0.85 : 1, mid: 1.2 }[settings.quality] || (COARSE ? 1.5 : 1.75)) * autoScale;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
@@ -133,7 +134,20 @@ if (!COARSE) {
   }));
   composer.addPass(new OutputPass());
 }
+const pace = { t: 0, n: 0, fast: 0 };
+function autoResolution(raw) { // raw: 직전 장면에 걸린 시간(초)
+  if (raw > 0.5) return; // 다른 앱에 다녀온 경우
+  pace.t += raw; pace.n++;
+  if (pace.t < 2) return;
+  const fps = pace.n / pace.t, old = autoScale;
+  pace.t = pace.n = 0;
+  pace.fast = fps > 55 ? pace.fast + 1 : 0;
+  if (fps < 28) autoScale = Math.max(0.6, autoScale - 0.1);
+  else if (pace.fast >= 5) { autoScale = Math.min(1, autoScale + 0.1); pace.fast = 0; }
+  if (autoScale !== old) { renderer.setPixelRatio(pixelRatio()); if (composer) composer.setPixelRatio(pixelRatio()); }
+}
 function applyQuality() {
+  autoScale = 1;
   renderer.setPixelRatio(pixelRatio());
   if (composer) composer.setPixelRatio(pixelRatio());
   sun.castShadow = settings.quality !== 'low';
@@ -175,6 +189,24 @@ sky.renderOrder = -10;
 scene.add(sky);
 
 // ---------- 지형 ----------
+// 큰 지형을 조각으로 나눠 화면 밖은 그리지 않는다 (법선은 나누기 전에 계산해 이음매가 없다)
+function addTerrain(g, seg, parts) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), row = seg + 1, step = seg / parts;
+  for (let pz = 0; pz < parts; pz++) for (let px = 0; px < parts; px++) {
+    const n = step + 1, c = new THREE.BufferGeometry(), idx = [];
+    for (const name of ['position', 'normal', 'color']) {
+      const src = g.attributes[name], arr = new Float32Array(n * n * 3);
+      for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const s = (pz * step + z) * row + px * step + x, d = (z * n + x) * 3; arr[d] = src.getX(s); arr[d + 1] = src.getY(s); arr[d + 2] = src.getZ(s); }
+      c.setAttribute(name, new THREE.BufferAttribute(arr, 3));
+    }
+    let top = -1e9;
+    for (let i = 1; i < n * n * 3; i += 3) top = Math.max(top, c.attributes.position.array[i]);
+    if (top < -7) continue; // 깊은 바닷속은 보이지 않는다
+    for (let z = 0; z < step; z++) for (let x = 0; x < step; x++) { const a = z * n + x, b = a + n; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    c.setIndex(idx); c.computeBoundingSphere();
+    const m = new THREE.Mesh(c, mat); m.receiveShadow = true; scene.add(m);
+  }
+}
 {
   const SEG = 220;
   const g = new THREE.PlaneGeometry(WORLD, WORLD, SEG, SEG);
@@ -206,9 +238,7 @@ scene.add(sky);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   g.computeVertexNormals();
-  const terrain = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  terrain.receiveShadow = true;
-  scene.add(terrain);
+  addTerrain(g, SEG, 10);
 }
 
 // 서리 섬 지형
@@ -231,8 +261,7 @@ scene.add(sky);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  m.receiveShadow = true; scene.add(m);
+  addTerrain(g, 120, 6);
 }
 
 // ---------- 물 (수심에 따른 색 · 해안 거품 · 반짝임) ----------
@@ -591,15 +620,46 @@ function natPlace(key, obj, targetH, jitter = 1) {
   obj.userData.nat = it; obj.userData.h = def.h * sc; obj.userData.w = def.w * sc * 0.5;
   return it;
 }
+// 멀리 있는 나무용 간단한 모양: 잎은 덩어리 셋 중 하나만 남겨 키우고, 줄기와 바위는 가까운 점끼리 합친다
+const LOW_GEO = new Map();
+function lowGeo(geo, leaves) {
+  if (LOW_GEO.has(geo)) return LOW_GEO.get(geo);
+  const pos = geo.attributes.position, idx = geo.index.array, out = geo.clone(), keep = [];
+  if (leaves) {
+    const up = Int32Array.from({ length: pos.count }, (_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let i = 0; i < idx.length; i += 3) { up[find(idx[i + 1])] = find(idx[i]); up[find(idx[i + 2])] = find(idx[i]); }
+    const mid = new Map(); let n = 0;
+    for (let i = 0; i < pos.count; i++) { const r = find(i); let c = mid.get(r); if (!c) mid.set(r, (c = { x: 0, y: 0, z: 0, k: 0, on: n++ % 3 === 0 })); c.x += pos.getX(i); c.y += pos.getY(i); c.z += pos.getZ(i); c.k++; }
+    const p = out.attributes.position, g = 1.55;
+    for (let i = 0; i < pos.count; i++) { const c = mid.get(find(i)), k = c.k; p.setXYZ(i, c.x / k + (pos.getX(i) - c.x / k) * g, c.y / k + (pos.getY(i) - c.y / k) * g, c.z / k + (pos.getZ(i) - c.z / k) * g); }
+    for (let i = 0; i < idx.length; i += 3) if (mid.get(find(idx[i])).on) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  } else {
+    geo.computeBoundingBox();
+    const b = geo.boundingBox, cell = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / 16, first = new Map(), to = new Int32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) { const k = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => Math.round(v / cell)).join(); if (!first.has(k)) first.set(k, i); to[i] = first.get(k); }
+    for (let i = 0; i < idx.length; i += 3) { const [a, c, d] = [to[idx[i]], to[idx[i + 1]], to[idx[i + 2]]]; if (a !== c && c !== d && a !== d) keep.push(a, c, d); }
+  }
+  out.setIndex(keep); LOW_GEO.set(geo, out);
+  return out;
+}
+const NEAR_R = COARSE ? 22 : 42, NEAR_MAX = COARSE ? 40 : 160; // 이 거리 안의 나무만 원래 모델로 그린다
+const natNear = new Map(); // 종류 → { ims, items }
 function natSync(it) {
   if (!it) return;
   it.obj.updateMatrix();
   const m = it.obj.visible && !it.hidden ? it.obj.matrix : ZERO_M;
-  for (const [im, i] of it.refs) { im.setMatrixAt(i, m); im.instanceMatrix.needsUpdate = true; }
+  for (const [im, i] of it.refs) { im.setMatrixAt(i, it.slot >= 0 ? ZERO_M : m); im.instanceMatrix.needsUpdate = true; }
+  if (it.slot >= 0) for (const im of natNear.get(it.key).ims) { im.setMatrixAt(it.slot, m); im.instanceMatrix.needsUpdate = true; }
 }
 function natBuild() {
   const CH = 40, groups = new Map();
   for (const it of natItems) {
+    it.slot = -1;
+    if (!natNear.has(it.key)) natNear.set(it.key, { items: [], ims: NAT[it.key].parts.map(p => {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, NEAR_MAX);
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; scene.add(im);
+      return im;
+    }) });
     const k = `${it.key}|${Math.floor((it.obj.position.x + WORLD / 2) / CH)}|${Math.floor((it.obj.position.z + WORLD / 2) / CH)}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(it);
@@ -607,13 +667,33 @@ function natBuild() {
   for (const list of groups.values()) {
     const def = NAT[list[0].key];
     def.parts.forEach((p, pi) => {
-      const im = new THREE.InstancedMesh(p.geo, p.mat, list.length);
+      const im = new THREE.InstancedMesh(lowGeo(p.geo, p.leaves), p.mat, list.length);
       im.castShadow = true; im.receiveShadow = true;
       list.forEach((it, i) => { it.refs[pi] = [im, i]; });
       scene.add(im);
     });
     list.forEach(natSync);
     for (const [im] of list[0].refs) im.computeBoundingSphere();
+  }
+}
+// 플레이어가 움직이면 가까운 나무를 다시 고른다
+const natAt = { x: 1e9, z: 1e9 };
+function natLod(x, z) {
+  if (Math.hypot(x - natAt.x, z - natAt.z) < 2.5) return;
+  natAt.x = x; natAt.z = z;
+  const near = new Map();
+  for (const it of natItems) {
+    it.d = Math.hypot(it.obj.position.x - x, it.obj.position.z - z);
+    if (it.d < NEAR_R) { if (!near.has(it.key)) near.set(it.key, []); near.get(it.key).push(it); }
+  }
+  for (const [key, pool] of natNear) {
+    const next = (near.get(key) || []).sort((a, b) => a.d - b.d).slice(0, NEAR_MAX), old = pool.items;
+    for (const it of old) it.slot = -1;
+    next.forEach((it, i) => { it.slot = i; });
+    for (const it of old) if (it.slot < 0) natSync(it);
+    next.forEach(natSync);
+    pool.items = next;
+    for (const im of pool.ims) im.count = next.length;
   }
 }
 // 카메라를 가리는 나무: 인스턴스를 숨기고 반투명 복제본으로 대신 그림
@@ -692,6 +772,17 @@ function grassMaterial(strength) {
   m.customProgramCacheKey = () => 'grass' + strength;
   return m;
 }
+// 풀과 꽃을 구역으로 나눠 화면 밖은 그리지 않는다
+function chunked(geo, material, pts, place) {
+  const groups = new Map();
+  for (const p of pts) { const k = `${Math.floor(p[0] / 28)}|${Math.floor(p[2] / 28)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+  for (const list of groups.values()) {
+    const im = new THREE.InstancedMesh(geo, material, list.length);
+    list.forEach((p, i) => place(im, p, i));
+    im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 1;
+    scene.add(im); meadow.push(im);
+  }
+}
 const meadow = []; // 서리 섬에 있을 때는 그리지 않는다
 function scatter(count, ok) {
   const pts = [];
@@ -724,33 +815,27 @@ const grassOk = (x, z, h) => {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   const pts = scatter(COARSE ? 5500 : 16000, grassOk);
-  const grass = new THREE.InstancedMesh(g, grassMaterial(0.12), pts.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), tint = new THREE.Color();
-  pts.forEach(([x, y, z], i) => {
+  chunked(g, grassMaterial(0.12), pts, (grass, [x, y, z], i) => {
     const k = 0.8 + Math.random() * 0.7;
     m4.compose(v.set(x, y - 0.03, z), q.setFromEuler(e.set(0, Math.random() * 6.28, 0)), s.set(k, k * (0.8 + Math.random() * 0.5), k));
     grass.setMatrixAt(i, m4);
     const n = fbm(x * 0.04 + 9, z * 0.04);
     grass.setColorAt(i, tint.setRGB(0.8 + n * 0.4, 0.9 + n * 0.2, 0.8));
   });
-  grass.receiveShadow = true; grass.frustumCulled = false; meadow.push(grass);
-  scene.add(grass);
 
   // 꽃
   const fg = mergeParts([[new THREE.CylinderGeometry(0.015, 0.015, 0.34, 4), 0x4f9e3f, 0, 0.17, 0],
-    [S(0.075, 6, 4), 0xffffff, 0.06, 0.35, 0], [S(0.075, 6, 4), 0xffffff, -0.06, 0.35, 0], [S(0.075, 6, 4), 0xffffff, 0, 0.35, 0.06],
-    [S(0.075, 6, 4), 0xffffff, 0, 0.35, -0.06], [S(0.05, 6, 4), 0xffe14d, 0, 0.38, 0]]);
+    [S(0.075, 5, 3), 0xffffff, 0.06, 0.35, 0], [S(0.075, 5, 3), 0xffffff, -0.06, 0.35, 0], [S(0.075, 5, 3), 0xffffff, 0, 0.35, 0.06],
+    [S(0.075, 5, 3), 0xffffff, 0, 0.35, -0.06], [S(0.05, 5, 3), 0xffe14d, 0, 0.38, 0]]);
   const fpts = scatter(COARSE ? 700 : 2200, (x, z, h) => grassOk(x, z, h) && fbm(x * 0.09 + 20, z * 0.09) > 0.55);
-  const flowers = new THREE.InstancedMesh(fg, grassMaterial(0.08), fpts.length);
   const FC = [0xff8fb8, 0xffffff, 0xffd84a, 0xb49bff, 0xff6b6b, 0x8fd3ff].map(c => new THREE.Color(c));
-  fpts.forEach(([x, y, z], i) => {
+  chunked(fg, grassMaterial(0.08), fpts, (flowers, [x, y, z], i) => {
     const k = 0.9 + Math.random() * 0.6;
     m4.compose(v.set(x, y, z), q.setFromEuler(e.set(0, Math.random() * 6.28, 0)), s.set(k, k, k));
     flowers.setMatrixAt(i, m4);
     flowers.setColorAt(i, FC[Math.floor(fbm(x * 0.07, z * 0.07 + 40) * 13) % FC.length]);
   });
-  meadow.push(flowers); flowers.frustumCulled = false; flowers.receiveShadow = true;
-  scene.add(flowers);
 }
 
 // ---------- 구름 ----------
@@ -1480,9 +1565,11 @@ function drawHeroView() {
   v.hero.rotation.y = v.t * 0.9 - 0.4;
   v.hero.userData.anim.set('Idle'); v.hero.userData.anim.update(dt);
   const el = renderer.domElement, pr = renderer.getPixelRatio(), w = Math.min(cv.width, el.width), h = Math.min(cv.height, el.height);
+  const shadowDue = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
   renderer.setRenderTarget(null);
   renderer.setScissorTest(true); renderer.setScissor(0, 0, w / pr, h / pr); renderer.setViewport(0, 0, w / pr, h / pr);
   renderer.render(v.sc, v.cam);
+  renderer.shadowMap.needsUpdate = shadowDue;
   renderer.setScissorTest(false); renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.setViewport(0, 0, innerWidth, innerHeight);
   cv.getContext('2d').drawImage(el, 0, el.height - h, w, h, 0, 0, cv.width, cv.height);
 }
@@ -3262,6 +3349,7 @@ function tick(dt) { // 게임 한 걸음 (그리기 제외)
   updateLoot(dt);
   updateCrystals(dt);
   updateWorld(dt);
+  natLod(player.pos.x, player.pos.z);
   updateTreeFade(dt);
   updateBuild();
   updateLevelTag(dt);
@@ -3270,9 +3358,13 @@ function tick(dt) { // 게임 한 걸음 (그리기 제외)
   saveTimer += dt;
   if (saveTimer > 10) { saveTimer = 0; save(); if ((backupTimer += 10) >= 600) { backupTimer = 0; backup(); } }
 }
+let frameNo = 0;
+if (COARSE) renderer.shadowMap.autoUpdate = false;
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
+  if (started) autoResolution(raw);
+  if (COARSE) renderer.shadowMap.needsUpdate = (frameNo++ & 1) === 0; // 휴대폰에서는 그림자를 한 장 걸러 갱신
   if (started) tick(dt);
   else {
     camYaw += dt * 0.05; // 타이틀 화면 회전
