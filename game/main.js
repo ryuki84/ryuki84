@@ -3231,6 +3231,22 @@ function updateWorld(dt) {
 
 const clock = new THREE.Clock();
 let saveTimer = 0;
+// 주인공 머리 위 레벨 표시
+let levelTag = null;
+function updateLevelTag(dt) {
+  if (levelTag?.level !== state.level) {
+    const pop = !!levelTag;
+    if (levelTag) { scene.remove(levelTag.m); levelTag.m.material.map.dispose(); levelTag.m.material.dispose(); }
+    const m = makeLabel(`Lv ${state.level}`, '#ffe9a8', 40);
+    scene.add(m);
+    levelTag = { level: state.level, m, base: m.scale.clone(), pop: pop ? 1 : 0 }; // 레벨이 오르면 잠깐 커진다
+  }
+  const t = levelTag;
+  t.pop = Math.max(0, t.pop - dt * 1.2);
+  t.m.scale.copy(t.base).multiplyScalar(1 + Math.sin(t.pop * Math.PI) * 0.8);
+  t.m.position.set(player.pos.x, player.pos.y + (player.gliding ? 3.5 : 2.55), player.pos.z);
+  t.m.visible = !player.dead;
+}
 function tick(dt) { // 게임 한 걸음 (그리기 제외)
   updateTime(dt);
   updatePlayer(dt);
@@ -3248,6 +3264,7 @@ function tick(dt) { // 게임 한 걸음 (그리기 제외)
   updateWorld(dt);
   updateTreeFade(dt);
   updateBuild();
+  updateLevelTag(dt);
   updateHud();
   drawMinimap();
   saveTimer += dt;
@@ -3304,4 +3321,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { tick, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { tick, renderer, get levelTag() { return levelTag; }, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
