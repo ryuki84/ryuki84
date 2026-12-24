@@ -115,7 +115,9 @@ document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xbfe6ff, 55, 190);
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 600);
+const fitFov = () => { camera.fov = innerWidth < innerHeight ? 64 : 50; }; // 세로 화면은 폭이 좁아 더 넓게 본다
+fitFov(); camera.updateProjectionMatrix();
 const U = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } }; // 셰이더 공용 유니폼
 
 const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x7a8a4a, 1.0);
@@ -168,7 +170,7 @@ function applyQuality() {
 }
 applyQuality();
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  fitFov(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   if (composer) composer.setSize(innerWidth, innerHeight);
 });
@@ -1872,7 +1874,7 @@ function drawHeroView() {
 // ============================================================
 const keys = {};
 const mouse = new THREE.Vector2();
-let camYaw = Math.PI * 0.25, camDist = 15, camPitch = 0.66;
+let camYaw = Math.PI * 0.25, camDist = 19, camPitch = 0.66;
 let rDrag = false, lastMX = 0, started = false, uiOpen = null;
 let buildMode = null; // {type, ghost, rot}
 
@@ -1912,7 +1914,7 @@ addEventListener('mousemove', e => {
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   if (rDrag) { camYaw -= (e.clientX - lastMX) * 0.006; lastMX = e.clientX; }
 });
-addEventListener('wheel', e => { if (!uiOpen) camDist = clamp(camDist + e.deltaY * 0.01, 8, 32); }, { passive: true });
+addEventListener('wheel', e => { if (!uiOpen) camDist = clamp(camDist + e.deltaY * 0.01, 8, 40); }, { passive: true });
 
 // ---------- 모바일 터치 ----------
 let touchMode = false, attackHeld = false;
@@ -1972,7 +1974,7 @@ cv.addEventListener('touchmove', e => {
   }
   if (looks.size === 2 && pinch) {
     const [a, b] = [...looks.values()];
-    camDist = clamp(pinch.cam * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 8, 32);
+    camDist = clamp(pinch.cam * pinch.d / (Math.hypot(a.x - b.x, a.y - b.y) || 1), 8, 40);
   }
 }, { passive: false });
 function endTouch(e) {
