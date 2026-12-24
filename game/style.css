@@ -14,7 +14,7 @@ html, body { touch-action: none; -webkit-touch-callout: none; -webkit-tap-highli
 .bar.xp { height: 6px; }
 .bar.xp div { background: #8be36b; }
 .bar span { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 16px; font-weight: 700; }
-#weapon { font-size: 12px; opacity: .95; }
+#weapon { font-size: 12px; opacity: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 #side { position: absolute; right: 16px; top: 16px; width: 186px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 #minimap { width: 170px; height: 170px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); align-self: center;

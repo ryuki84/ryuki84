@@ -51,7 +51,20 @@ const FROST = { x: 0, z: -300, size: 140 };
 const FCAMP = { x: 0, z: -264, r: 11 };
 const FBOSS = { x: 0, z: -326 };
 const inFrost = z => z < -170;
-const regionOf = z => inFrost(z) ? FROST : { x: 0, z: 0, size: WORLD };
+// 볕모래 섬: 남쪽 바다 건너의 사막
+const SAND = { x: 0, z: 300, size: 150 }, SCAMP = { x: 0, z: 264, r: 11 }, SBOSS = { x: 0, z: 330 }, OASIS = { x: -30, z: 296 };
+const inSand = z => z > 170;
+const MAIN = { x: 0, z: 0, size: WORLD };
+const regionOf = z => inFrost(z) ? FROST : inSand(z) ? SAND : MAIN;
+function sandHeight(x, z) {
+  const X = x - SAND.x, Z = z - SAND.z, d = Math.hypot(X, Z) / (SAND.size / 2);
+  let h = 2.6 + Math.sin(X * 0.13 + Math.sin(Z * 0.06) * 2.2) * 1.1 + fbm(X * 0.04 + 140, Z * 0.04 + 140) * 6 - 2.2 - Math.pow(Math.max(0, d - 0.6), 2) * 80;
+  for (const [c, r, target] of [[SCAMP, 15, 2.6], [SBOSS, 19, 4], [OASIS, 11, -1.6]]) {
+    const v = Math.hypot(x - c.x, z - c.z);
+    if (v < r) { const t = smooth(v / r); h = target * (1 - t) + h * t; }
+  }
+  return h;
+}
 function frostHeight(x, z) {
   const X = x - FROST.x, Z = z - FROST.z, d = Math.hypot(X, Z) / (FROST.size / 2);
   let h = fbm(X * 0.035 + 80, Z * 0.035 + 80) * 13 - 2 - Math.pow(Math.max(0, d - 0.55), 2) * 75;
@@ -63,6 +76,7 @@ function frostHeight(x, z) {
 }
 function heightAt(x, z) {
   if (inFrost(z)) return frostHeight(x, z);
+  if (inSand(z)) return sandHeight(x, z);
   const d = Math.hypot(x, z) / (WORLD * 0.5);
   let h = fbm(x * 0.022 + 10, z * 0.022 + 10) * 15 - 3.5;
   h -= Math.pow(Math.max(0, d - 0.6), 2) * 90;           // 섬 가장자리
@@ -264,6 +278,29 @@ function addTerrain(g, seg, parts) {
   addTerrain(g, 120, 6);
 }
 
+{ // 사막 지형
+  const g = new THREE.PlaneGeometry(SAND.size, SAND.size, 120, 120);
+  g.rotateX(-Math.PI / 2); g.translate(SAND.x, 0, SAND.z);
+  const pos = g.attributes.position, cols = [], c = new THREE.Color();
+  const sand = new THREE.Color(0xefcf8e), dune = new THREE.Color(0xd9a35c), wet = new THREE.Color(0xc9a574), rock = new THREE.Color(0xa8694a), green = new THREE.Color(0x7fb04f);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = heightAt(x, z);
+    pos.setY(i, h);
+    const sx = heightAt(x + 0.6, z) - heightAt(x - 0.6, z), slope = Math.hypot(sx, heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) / 1.2;
+    c.copy(sand).lerp(dune, clamp(0.35 + sx * 0.6 + (fbm(x * 0.08, z * 0.08) - 0.5), 0, 0.85));
+    if (h < 0.9) c.lerp(wet, smooth(clamp((0.9 - h) / 0.7, 0, 1)));
+    if (slope > 0.75) c.lerp(rock, smooth(clamp((slope - 0.75) * 2, 0, 0.9)));
+    const o = Math.hypot(x - OASIS.x, z - OASIS.z);
+    if (o < 15 && h > 0.2) c.lerp(green, smooth(clamp((15 - o) / 7, 0, 1)) * 0.85);
+    const b = Math.hypot(x - SBOSS.x, z - SBOSS.z);
+    if (b < 13) c.lerp(rock, 0.35 * smooth(1 - b / 13));
+    cols.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.computeVertexNormals();
+  addTerrain(g, 120, 6);
+}
+
 // ---------- 물 (수심에 따른 색 · 해안 거품 · 반짝임) ----------
 const depthTex = (R, N) => {
   const d = new Uint8Array(N * N * 4);
@@ -276,10 +313,10 @@ const depthTex = (R, N) => {
   return t;
 };
 const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-  uDepth: { value: null }, uDepth2: { value: null }, uLight: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+  uDepth: { value: null }, uDepth2: { value: null }, uDepth3: { value: null }, uLight: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
   uShallow: { value: new THREE.Color(0x19c2c9) }, uDeep: { value: new THREE.Color(0x1660b0) }, uTime: { value: 0 },
 }]);
-waterU.uDepth.value = depthTex(regionOf(0), 256); waterU.uDepth2.value = depthTex(FROST, 160);
+waterU.uDepth.value = depthTex(regionOf(0), 256); waterU.uDepth2.value = depthTex(FROST, 160); waterU.uDepth3.value = depthTex(SAND, 160);
 waterU.uTime = U.uTime;
 const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), new THREE.ShaderMaterial({
   uniforms: waterU, transparent: true, depthWrite: false, fog: true,
@@ -289,12 +326,12 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 1, 1), new THREE.
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `uniform sampler2D uDepth, uDepth2; uniform float uTime, uLight; uniform vec3 uShallow, uDeep, uSunDir; varying vec3 vW;
+  fragmentShader: `uniform sampler2D uDepth, uDepth2, uDepth3; uniform float uTime, uLight; uniform vec3 uShallow, uDeep, uSunDir; varying vec3 vW;
     #include <fog_pars_fragment>
     void main(){
-      bool fr = vW.z < -170.0;
-      vec2 uv = (fr ? (vW.xz - vec2(${FROST.x.toFixed(1)}, ${FROST.z.toFixed(1)})) / ${FROST.size.toFixed(1)} : vW.xz / ${WORLD.toFixed(1)}) + 0.5;
-      float depth = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 8.0 : (fr ? texture2D(uDepth2, uv).r : texture2D(uDepth, uv).r) * 8.0;
+      bool fr = vW.z < -170.0, sa = vW.z > 170.0;
+      vec2 uv = (fr ? (vW.xz - vec2(${FROST.x.toFixed(1)}, ${FROST.z.toFixed(1)})) / ${FROST.size.toFixed(1)} : sa ? (vW.xz - vec2(${SAND.x.toFixed(1)}, ${SAND.z.toFixed(1)})) / ${SAND.size.toFixed(1)} : vW.xz / ${WORLD.toFixed(1)}) + 0.5;
+      float depth = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? 8.0 : (fr ? texture2D(uDepth2, uv).r : sa ? texture2D(uDepth3, uv).r : texture2D(uDepth, uv).r) * 8.0;
       float wv = sin(vW.x * 0.9 + uTime * 1.4) * sin(vW.z * 0.8 - uTime * 1.1) + sin(vW.x * 0.37 - vW.z * 0.41 + uTime * 0.8) * 0.6;
       vec3 col = mix(uShallow, uDeep, smoothstep(0.0, 4.5, depth));
       col = mix(col, uDeep * 0.6, smoothstep(5.0, 8.0, depth));
@@ -485,10 +522,16 @@ function makeAnimator(model) {
     update(dt) { lock -= dt; mixer.update(dt); },
   };
 }
-function makeChar(name, { scale = 0.8, ol = true } = {}) {
+const TINTS = new Map();
+function tinted(m, color) {
+  const k = m.uuid + color;
+  if (!TINTS.has(k)) { const c = m.clone(); c.color.multiply(new THREE.Color(color)); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; TINTS.set(k, c); }
+  return TINTS.get(k);
+}
+function makeChar(name, { scale = 0.8, ol = true, tint = 0 } = {}) {
   const model = SkeletonUtils.clone(A.chars[name].scene);
   model.scale.setScalar(scale);
-  model.traverse(m => { if (m.isMesh) { m.material = toToon(m.material, true); m.castShadow = true; m.frustumCulled = false; m.userData.noHull = true; } });
+  model.traverse(m => { if (m.isMesh) { m.material = tint ? tinted(toToon(m.material, true), tint) : toToon(m.material, true); m.castShadow = true; m.frustumCulled = false; m.userData.noHull = true; } });
   if (ol) modelOutline(model, 0.03);
   const g = new THREE.Group(); g.add(model);
   g.userData = { model, handR: model.getObjectByName('handslotr'), handL: model.getObjectByName('handslotl'), anim: makeAnimator(model) };
@@ -733,6 +776,34 @@ function buildFrostCrystal() {
   m.castShadow = true; g.add(m); g.scale.setScalar(rand(0.85, 1.2));
   return g;
 }
+const CAP = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 12);
+const SUN_MAT = CRYSTAL_MAT.clone(); if (SUN_MAT.color) SUN_MAT.color.set(0xffa53a); if (SUN_MAT.emissive) SUN_MAT.emissive.set(0xc85a10);
+const SUN_SHAPE = CRYSTAL_SHAPE.clone(); SUN_SHAPE.deleteAttribute('color'); SUN_MAT.vertexColors = false;
+function buildSunstone() {
+  const g = new THREE.Group(), m = new THREE.Mesh(SUN_SHAPE, SUN_MAT);
+  m.castShadow = true; g.add(m); g.scale.setScalar(rand(0.85, 1.2));
+  return g;
+}
+const CACTUS = [0, 1].map(k => mergeParts([
+  [CAP(0.3, 1.5), 0x4f9a4a, 0, 1.05, 0], [CAP(0.16, 0.4), 0x57a651, 0.52, 1.35, 0], [CAP(0.14, 0.3), 0x57a651, 0.36, 1.05, 0, 1.6, 0.6, 1],
+  ...(k ? [[CAP(0.15, 0.35), 0x57a651, -0.5, 1.7, 0], [CAP(0.13, 0.3), 0x57a651, -0.34, 1.45, 0, 1.6, 0.6, 1]] : []),
+  [S(0.14, 8, 6), 0xff7fae, 0, 2.12, 0], [S(0.09, 8, 6), 0xffd84a, 0, 2.22, 0],
+]));
+function buildCactus() {
+  const g = new THREE.Group(), m = new THREE.Mesh(CACTUS[srand() < 0.5 ? 0 : 1], VC_MAT);
+  m.castShadow = m.receiveShadow = true; g.add(m); g.scale.setScalar(0.8 + srand() * 0.6);
+  return g;
+}
+const PALM = mergeParts([
+  ...[0, 1, 2, 3, 4].map(i => [new THREE.CylinderGeometry(0.16 - i * 0.015, 0.2 - i * 0.015, 0.85, 7), i % 2 ? 0x9a6a3c : 0x8a5c32, i * i * 0.05, 0.4 + i * 0.8, 0]),
+  ...Array.from({ length: 8 }, (_, i) => { const l = new THREE.ConeGeometry(0.34, 2.1, 4); l.scale(1, 1, 0.22); l.translate(0, 1.05, 0); l.rotateZ(-1.75 - (i % 2) * 0.3); l.rotateY(i * Math.PI / 4); return [l, i % 2 ? 0x4f9f3f : 0x5fb34a, 0.8, 4.1, 0]; }),
+  ...[0, 2, 4].map(a => [S(0.15, 8, 6), 0x7a4f2c, 0.8 + Math.cos(a) * 0.22, 3.85, Math.sin(a) * 0.22]),
+]);
+function buildPalm() {
+  const g = new THREE.Group(), m = new THREE.Mesh(PALM, VC_MAT);
+  m.castShadow = true; g.add(m); g.scale.setScalar(0.85 + srand() * 0.4);
+  return g;
+}
 function buildBush() {
   const g = new THREE.Group();
   natPlace('bush', g, 1.05);
@@ -871,21 +942,20 @@ scene.add(fireflies);
 const SNOW_N = COARSE ? 260 : 500, SNOW_R = 22;
 const snowGeo = new THREE.BufferGeometry();
 snowGeo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: SNOW_N * 3 }, () => Math.random()), 3));
-const snowU = { uC: { value: new THREE.Vector3() }, uTime: U.uTime, uMap: { value: dotTex }, uPx: { value: 1 } };
+const snowU = { uC: { value: new THREE.Vector3() }, uTime: U.uTime, uMap: { value: dotTex }, uPx: { value: 1 }, uCol: { value: new THREE.Vector4(1, 1, 1, 0.85) }, uWind: { value: new THREE.Vector3(1.2, 2, 0.5) } };
 const snowfall = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
   uniforms: snowU, transparent: true, depthWrite: false,
-  vertexShader: `uniform vec3 uC; uniform float uTime, uPx;
+  vertexShader: `uniform vec3 uC, uWind; uniform float uTime, uPx;
     void main(){ float R = ${(SNOW_R * 2).toFixed(1)};
-      vec3 p = position * R + vec3(uTime * 1.2 + sin(uTime + position.y * 20.0) * 0.6, -uTime * (2.0 + position.x * 1.5), uTime * 0.5);
+      vec3 p = position * R + vec3(uTime * uWind.x + sin(uTime + position.y * 20.0) * 0.6, -uTime * uWind.y * (1.0 + position.x * 0.75), uTime * uWind.z);
       p = mod(p - uC, R) - R * 0.5 + uC; // 언제나 플레이어 둘레에 내린다
       vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (90.0 + position.z * 60.0) / -mv.z; }`,
-  fragmentShader: 'uniform sampler2D uMap; void main(){ gl_FragColor = vec4(1.0, 1.0, 1.0, texture2D(uMap, gl_PointCoord).a * 0.85); }',
+  fragmentShader: 'uniform sampler2D uMap; uniform vec4 uCol; void main(){ gl_FragColor = vec4(uCol.rgb, texture2D(uMap, gl_PointCoord).a * uCol.a); }',
 }));
 snowfall.frustumCulled = false; snowfall.visible = false;
 scene.add(snowfall);
 
 // 캐릭터
-const CAP = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 12);
 // ---------- 주인공 겉모습 ----------
 // KayKit 캐릭터들은 뼈대가 같아서 머리 · 몸 · 다리 · 투구 · 망토를 섞어 쓸 수 있다
 const FACES = [['Knight', '금발'], ['Barbarian', '수염'], ['Mage', '검은 머리'], ['Rogue', '긴 머리'], ['Rogue_Hood', '두건']];
@@ -1056,12 +1126,63 @@ function buildWolf(elite) {
   Object.assign(g.userData, { paws, tail, body, head });
   return g;
 }
-function buildShaman() {
+function buildCactling(elite) {
+  const g = buildSlime(elite ? 0xb05aff : 0x5fb850), sq = g.userData.squash, th = mat(0xfff0c8);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, y = 0.35 + (i % 3) * 0.22, r = 0.52 - (i % 3) * 0.08; const t = mesh(new THREE.ConeGeometry(0.035, 0.24, 4), th, Math.cos(a) * r, y, Math.sin(a) * r - 0.05, sq); t.rotation.set(Math.sin(a) * 1.4, 0, -Math.cos(a) * 1.4); }
+  mesh(S(0.12, 8, 6), mat(0xff7fae), 0, 1.0, 0, sq);
+  return g;
+}
+function buildScorpion(elite) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const shell = mat(elite ? 0x8a4fd0 : 0xc2452d), dark = mat(elite ? 0x553090 : 0x8a2c20), eye = mat(0xffe08a, { emissive: 0xffc04a, emissiveIntensity: 1 });
+  mesh(S(0.5, 12, 9), shell, 0, 0.5, 0, body).scale.set(0.95, 0.55, 1.25);
+  mesh(S(0.4, 12, 9), dark, 0, 0.56, -0.45, body).scale.set(0.9, 0.55, 1);
+  const head = new THREE.Group(); head.position.set(0, 0.5, 0.6); body.add(head);
+  mesh(S(0.26, 10, 8), shell, 0, 0, 0, head).scale.y = 0.75;
+  for (const x of [1, -1]) {
+    mesh(S(0.05, 8, 6), eye, 0.11 * x, 0.12, 0.17, head);
+    const arm = mesh(CAP(0.09, 0.4), dark, 0.42 * x, 0, 0.18, head); arm.rotation.set(1.2, 0, 0.7 * x);
+    mesh(S(0.2, 10, 8), shell, 0.55 * x, 0.02, 0.52, head).scale.set(0.8, 0.7, 1.2);
+    for (const k of [1, -1]) { const c = mesh(new THREE.ConeGeometry(0.07, 0.34, 5), dark, 0.55 * x + 0.08 * k, 0.02, 0.8, head); c.rotation.x = Math.PI / 2; }
+  }
+  const tail = new THREE.Group(); tail.position.set(0, 0.6, -0.8); body.add(tail);
+  [[0, 0, 0.2], [0.2, -0.24, 0.18], [0.52, -0.32, 0.16], [0.84, -0.2, 0.14], [1.04, 0.06, 0.13]].forEach(([y, z, r], i) => mesh(S(r, 9, 7), i % 2 ? dark : shell, 0, y, z, tail));
+  const st = mesh(new THREE.ConeGeometry(0.09, 0.4, 6), eye, 0, 1.02, 0.34, tail); st.rotation.x = 1.9;
+  const paws = [];
+  for (const z of [0.3, -0.15]) for (const x of [1, -1]) {
+    const l = new THREE.Group(); l.position.set(0.4 * x, 0.5, z); body.add(l); paws.push(l);
+    for (const dz of [0, -0.22]) { const a = mesh(CAP(0.05, 0.42), dark, 0.22 * x, -0.12, dz, l); a.rotation.z = 0.95 * x; }
+  }
+  Object.assign(g.userData, { paws, tail, body, head });
+  return g;
+}
+function buildMummy(elite) {
+  const g = makeChar('Skeleton_Warrior', { scale: 0.86, ol: !COARSE, tint: elite ? 0xb58af0 : 0xffd79a }), ud = g.userData;
+  attach(ud.handR, 'skel_axe'); attach(ud.handL, 'skel_shield'); ud.anim.once('Spawn_Ground_Skeletons', 1.3, 0.01);
+  return g;
+}
+function buildWorm() { // 모래에서 솟은 지네: 몸통 고리와 집게 입
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const a = mat(0xd08a45), b = mat(0x9a5530), bone = mat(0xfff0cf), glow = mat(0xff8a2a, { emissive: 0xff6a10, emissiveIntensity: 1 }), segs = [];
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7, r = 1.15 - t * 0.3, m = new THREE.Group(); m.position.set(0, 0.2 + i * 0.62, Math.sin(t * 2.6) * -0.7 + t * t * 1.5); body.add(m); segs.push(m);
+    mesh(S(r, 14, 10), i % 2 ? b : a, 0, 0, 0, m).scale.y = 0.62;
+    for (const x of [1, -1]) { const c = mesh(new THREE.ConeGeometry(0.16, 0.8, 5), bone, x * (r + 0.15), 0, 0, m); c.rotation.z = -1.9 * x; }
+  }
+  const head = new THREE.Group(); head.position.set(0, 5.05, 1.15); body.add(head);
+  mesh(S(0.95, 16, 12), a, 0, 0, 0, head).scale.set(1.05, 0.85, 1.1);
+  mesh(S(0.55, 12, 9), glow, 0, -0.1, 0.62, head).scale.z = 0.7;
+  for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283, c = mesh(new THREE.ConeGeometry(0.14, 0.75, 5), bone, Math.cos(q) * 0.6, -0.1 + Math.sin(q) * 0.55, 1.0, head); c.rotation.set(1.57 + Math.sin(q) * 0.45, 0, Math.cos(q) * 0.45); }
+  for (const x of [1, -1]) { mesh(S(0.16, 8, 6), glow, 0.55 * x, 0.5, 0.55, head); const h = mesh(new THREE.ConeGeometry(0.2, 1.2, 6), b, 0.6 * x, 0.85, -0.2, head); h.rotation.set(-0.5, 0, -0.5 * x); }
+  Object.assign(g.userData, { worm: segs, head, body });
+  return g;
+}
+function buildShaman(elite, robeC = 0x3f6fb5, orbC = 0x9fe8ff, orbE = 0x3fc0ff) {
   const g = makeChar('Skeleton_Minion', { scale: 0.78, ol: !COARSE }), ud = g.userData;
   attach(ud.handR, 'staff');
-  const robe = mat(0x3f6fb5, { side: THREE.DoubleSide });
+  const robe = mat(robeC, { side: THREE.DoubleSide });
   const hood = mesh(new THREE.ConeGeometry(0.72, 1.0, 10), robe, 0, 1.08, 0, ud.model.getObjectByName('head') || ud.model); hood.userData.noHull = true;
-  const orb = mesh(new THREE.OctahedronGeometry(0.2), mat(0x9fe8ff, { emissive: 0x3fc0ff, emissiveIntensity: 1 }), 0, 2.45, 0, g); orb.userData.noHull = true;
+  const orb = mesh(new THREE.OctahedronGeometry(0.2), mat(orbC, { emissive: orbE, emissiveIntensity: 1 }), 0, 2.45, 0, g); orb.userData.noHull = true;
   ud.orb = orb; ud.anim.once('Spawn_Ground_Skeletons', 1.3, 0.01);
   return g;
 }
@@ -1279,14 +1400,14 @@ function weaponDesc(w) {
 // ============================================================
 const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
-  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0, frost: 0,
+  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0, frost: 0, sun: 0,
     fish: 0, goldfish: 0, seedc: 0, seedp: 0, carrot: 0, pumpkin: 0, grill: 0, soup: 0, pie: 0, feast: 0 },
   meal: null, town: {}, job: null, jobs: 0, // 먹은 요리, 지은 마을 건물, 하고 있는 의뢰, 끝낸 의뢰 수
   items: [], store: [], equipped: null, armor: null, ring: null, bagLv: 0,
   ranks: { spin: 1 }, skills: ['spin', null], // 배운 단계, 버튼에 올린 기술
   look: { head: 0, helm: true }, // 얼굴 번호, 투구 보이기
   quest: 0, questActive: false, questBase: 0,
-  kills: { slime: 0, skeleton: 0, golem: 0, frostslime: 0, wolf: 0, shaman: 0, giant: 0 }, frostSeen: false,
+  kills: { slime: 0, skeleton: 0, golem: 0, frostslime: 0, wolf: 0, shaman: 0, giant: 0, cactling: 0, scorpion: 0, mummy: 0, sunmage: 0, worm: 0 }, frostSeen: false, sandSeen: false,
   structures: [], glider: false, shrineDone: false, shrineChestOpened: false,
   openedChests: [], time: 0.28, spawn: { x: 0, z: 4 },
 };
@@ -1380,6 +1501,7 @@ const TRACKS = { // 빠르기, 화음(근음, 단조인지), 가락에 쓰는 �
   field: { bpm: 100, chords: [['G'], ['D'], ['E', 1], ['C']], scale: [0, 2, 4, 7, 9], root: 'G', lead: 'triangle', dens: 0.42, pluck: 1, drum: 0.4 },
   night: { bpm: 66, chords: [['A', 1], ['F'], ['D', 1], ['E', 1]], scale: [0, 3, 5, 7, 10], root: 'A', lead: 'sine', dens: 0.26 },
   frost: { bpm: 72, chords: [['E', 1], ['C'], ['G'], ['D']], scale: [0, 3, 5, 7, 10], root: 'E', lead: 'sine', dens: 0.4, bell: 1 },
+  sand: { bpm: 96, chords: [['A', 1], ['Bb'], ['A', 1], ['G', 1]], scale: [0, 1, 4, 5, 7], root: 'A', lead: 'triangle', dens: 0.5, pluck: 1, drum: 0.5 },
   boss: { bpm: 138, chords: [['D', 1], ['D', 1], ['Bb'], ['A', 1]], scale: [0, 3, 5, 7, 10], root: 'D', lead: 'sawtooth', dens: 0.6, drum: 1, bass: 1 },
 };
 const music = { track: null, step: 0, next: 0, out: null, phrase: [], last: 4 };
@@ -1392,6 +1514,7 @@ function note(midi, t, dur, type, vol, attack = 0.01) {
 function pickTrack() {
   if (enemies.some(e => e.def.boss && e.aggroed && !e.dead && e.pos.distanceTo(player.pos) < 32)) return 'boss';
   if (inFrost(player.pos.z)) return 'frost';
+  if (inSand(player.pos.z)) return 'sand';
   if (safeZone(player.pos.x, player.pos.z)) return 'village';
   return isNight() ? 'night' : 'field';
 }
@@ -1548,6 +1671,21 @@ placeResources();
     resources.push(o); n++;
   }
 }
+{ // 볕모래 섬의 자연물
+  const free = (x, z) => Math.hypot(x - SCAMP.x, z - SCAMP.z) > SCAMP.r + 1 && Math.hypot(x - SBOSS.x, z - SBOSS.z) > 14 && !(Math.abs(x) < 4 && z < SCAMP.z);
+  for (const [type, count] of [['palm', 22], ['crystal', 26], ['rock', 40], ['cactus', 60], ['bush', 10]]) for (let n = 0, tries = 0; n < count && tries < 2500; tries++) {
+    const wet = type === 'palm' || type === 'bush', a = srand() * 6.283, d = 8 + srand() * 9;
+    const x = wet ? OASIS.x + Math.cos(a) * d : SAND.x + (srand() - 0.5) * 130, z = wet ? OASIS.z + Math.sin(a) * d : SAND.z + (srand() - 0.5) * 130, h = heightAt(x, z);
+    if (h < (wet ? 0.5 : 1) || !free(x, z) || resources.some(o => Math.hypot(o.x - x, o.z - z) < 2.4)) continue;
+    const big = srand() < 0.45;
+    const m = type === 'crystal' ? buildSunstone() : type === 'rock' ? buildRock(big) : type === 'palm' ? buildPalm() : type === 'cactus' ? buildCactus() : buildBush();
+    const hp = { crystal: 6, rock: big ? 6 : 4, palm: 5, cactus: 3, bush: 1 }[type];
+    m.position.set(x, h - 0.05, z); m.rotation.y = srand() * 6; scene.add(m);
+    const o = { type, mesh: m, x, z, hp, maxHp: hp, alive: true, regrow: 0, shake: 0, ripe: true, ...(type === 'crystal' ? { gem: 'sun' } : {}) };
+    if (type !== 'bush') o.col = addStatic(x, z, { crystal: 0.8, rock: big ? 1.3 : 0.9, palm: 0.4, cactus: 0.5 }[type], o);
+    resources.push(o); n++;
+  }
+}
 natBuild();
 
 // 마을
@@ -1596,11 +1734,16 @@ function placeVillage() {
 placeVillage();
 
 // 보관함 · 배 · 서리 섬 야영지
-const STORAGES = [{ x: -7.5, z: -13 }, { x: FCAMP.x + 5, z: FCAMP.z - 3 }]; // 처음부터 놓여 있는 보관함
-const FIRES = [{ x: FCAMP.x - 1, z: FCAMP.z + 1 }]; // 꺼지지 않는 모닥불
+const STORAGES = [{ x: -7.5, z: -13 }, { x: FCAMP.x + 5, z: FCAMP.z - 3 }, { x: SCAMP.x + 5, z: SCAMP.z + 3 }]; // 처음부터 놓여 있는 보관함
+const FIRES = [{ x: FCAMP.x - 1, z: FCAMP.z + 1 }, { x: SCAMP.x - 1, z: SCAMP.z - 1 }]; // 꺼지지 않는 모닥불
+// 남쪽 나루는 바닷가를 찾아 놓는다
+const shoreZ = (x, z, dir) => { while (heightAt(x, z) > 0.75) z += dir * 0.25; return z; };
+const southZ = shoreZ(5, 60, 1), sandZ = shoreZ(0, 262, -1);
 const BOATS = [ // 배, 타는 곳
-  { x: 0, z: -96.5, rot: 0, dock: { x: 0, z: -92.5 }, to: 1 },
-  { x: 0, z: -243.5, rot: Math.PI, dock: { x: 0, z: -248 }, to: 0 },
+  { x: 0, z: -96.5, rot: 0, dock: { x: 0, z: -92.5 }, to: 1, name: '북쪽 나루', go: '서리 섬으로' },
+  { x: 0, z: -243.5, rot: Math.PI, dock: { x: 0, z: -248 }, to: 0, name: '서리 섬 나루', go: '바람결 마을로' },
+  { x: 5, z: southZ + 4, rot: Math.PI, dock: { x: 5, z: southZ }, to: 3, name: '남쪽 나루', go: '볕모래 섬으로', sand: true },
+  { x: 0, z: sandZ - 4, rot: 0, dock: { x: 0, z: sandZ }, to: 2, name: '볕모래 섬 나루', go: '바람결 마을로', sand: true },
 ];
 for (const o of STORAGES) { const m = buildStorage(); m.position.set(o.x, heightAt(o.x, o.z), o.z); scene.add(m); addStatic(o.x, o.z, 0.9); }
 for (const b of BOATS) {
@@ -1611,15 +1754,16 @@ for (const b of BOATS) {
     const p = mesh(new THREE.BoxGeometry(1.7, 0.12, 0.54), mat(i % 2 ? 0xa9784a : 0xb98a58), b.x + 2.2, 0.62, z); scene.add(p);
     if (i % 3 === 1) for (const sx of [1, -1]) scene.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.4, 6), mat(0x6b4423), b.x + 2.2 + sx * 0.8, -0.2, z));
   }
-  const lb = makeLabel(b.to ? '⛵ 북쪽 나루' : '⛵ 서리 섬 나루', '#e8f6ff', 36); lb.position.set(b.x, 4.4, b.z); scene.add(lb);
+  const lb = makeLabel('⛵ ' + b.name, '#e8f6ff', 36); lb.position.set(b.x, 4.4, b.z); scene.add(lb);
 }
-{
-  const fire = buildCampfire(), f = FIRES[0]; fire.position.set(f.x, heightAt(f.x, f.z), f.z); scene.add(fire); f.mesh = fire; addStatic(f.x, f.z, 0.9);
-  const home = propModel('home_B', { scale: 4.4, ol: COARSE ? 0 : 0.008 }); home.position.set(FCAMP.x - 6, heightAt(FCAMP.x - 6, FCAMP.z - 5) - 0.05, FCAMP.z - 5); home.rotation.y = 0.7; scene.add(home); addStatic(FCAMP.x - 6, FCAMP.z - 5, 2.3);
-  for (const [x, z] of [[4, 6], [-6, 4]]) { const l = buildLantern(); l.position.set(FCAMP.x + x, heightAt(FCAMP.x + x, FCAMP.z + z), FCAMP.z + z); scene.add(l); villageProps.push(l); }
-  const lb = makeLabel('🏕️ 눈바람 야영지', '#e8f6ff', 40); lb.position.set(FCAMP.x, 7.2, FCAMP.z - 6); scene.add(lb);
+for (const [C, f, dir, name] of [[FCAMP, FIRES[0], 1, '눈바람 야영지'], [SCAMP, FIRES[1], -1, '야자수 야영지']]) { // dir: 바다 쪽
+  const fire = buildCampfire(); fire.position.set(f.x, heightAt(f.x, f.z), f.z); scene.add(fire); f.mesh = fire; addStatic(f.x, f.z, 0.9);
+  const hx = C.x - 6, hz = C.z - 5 * dir, home = propModel(dir > 0 ? 'home_B' : 'market', { scale: dir > 0 ? 4.4 : 3.4, ol: COARSE ? 0 : 0.008 }); home.position.set(hx, heightAt(hx, hz) - 0.05, hz); home.rotation.y = dir > 0 ? 0.7 : 2.4; scene.add(home); addStatic(hx, hz, 2.3);
+  for (const [x, z] of [[4, 6], [-6, 4]]) { const l = buildLantern(), lx = C.x + x, lz = C.z + z * dir; l.position.set(lx, heightAt(lx, lz), lz); scene.add(l); villageProps.push(l); }
+  const lb = makeLabel('🏕️ ' + name, '#e8f6ff', 40); lb.position.set(C.x, 7.2, C.z - 6 * dir); scene.add(lb);
 }
-const safeZone = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || Math.hypot(x - FCAMP.x, z - FCAMP.z) < FCAMP.r;
+const inRegion = (a, b) => regionOf(a) === regionOf(b);
+const safeZone = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || Math.hypot(x - FCAMP.x, z - FCAMP.z) < FCAMP.r || Math.hypot(x - SCAMP.x, z - SCAMP.z) < SCAMP.r;
 
 // 고대 유적 (퍼즐)
 const crystals = [];
@@ -1664,6 +1808,9 @@ addChest('beach', -68, -38, false);
 addChest('frost1', -36, -284, false);
 addChest('frost2', 30, -290, false);
 addChest('frostpeak', 0, -341, true);
+addChest('sand1', -44, 318, false);
+addChest('sand2', 38, 300, false);
+addChest('sandpeak', 0, 346, true);
 addChest('forest', 30, 55, false);
 addChest('cliff', -20, -75, false);
 shrineChest = addChest('shrine', SHRINE.x, SHRINE.z, true, true);
@@ -1928,8 +2075,13 @@ const ETYPES = {
   frostslime: { name: '서리 슬라임', hp: 62, speed: 2.8, dmg: 10, xp: 28, gold: [3, 8], r: 0.6, reach: 1.3, aggro: 12, slow: 2.5 },
   wolf: { name: '눈늑대', hp: 78, speed: 5.4, dmg: 14, xp: 42, gold: [4, 10], r: 0.6, reach: 4.2, aggro: 17, lunge: true, drop: 0.35 },
   shaman: { name: '서리 주술사', hp: 64, speed: 3.0, dmg: 13, xp: 50, gold: [6, 14], r: 0.6, reach: 11, aggro: 16, ranged: true, slow: 2, drop: 0.45 },
-  giant: { name: '서리 거인', hp: 1500, speed: 2.3, dmg: 34, xp: 700, gold: [140, 220], r: 1.9, reach: 3.6, aggro: 22, boss: true, slow: 2, top: 6.4 },
-  golem: { name: '바위 골렘', hp: 520, speed: 2.0, dmg: 26, xp: 220, gold: [40, 80], r: 1.5, reach: 2.8, aggro: 18, boss: true },
+  giant: { name: '서리 거인', hp: 3300, speed: 2.3, dmg: 34, xp: 700, gold: [140, 220], r: 1.9, reach: 3.6, aggro: 22, boss: true, slow: 2, top: 6.4 },
+  cactling: { name: '선인장 슬라임', hp: 74, speed: 2.8, dmg: 12, xp: 34, gold: [5, 11], r: 0.6, reach: 1.4, aggro: 12, thorns: 0.25 },
+  scorpion: { name: '붉은 전갈', hp: 96, speed: 4.6, dmg: 13, xp: 48, gold: [6, 13], r: 0.7, reach: 1.9, aggro: 15, poison: 4, top: 1.9 },
+  mummy: { name: '모래 무덤지기', hp: 170, speed: 3.0, dmg: 20, xp: 66, gold: [8, 16], r: 0.7, reach: 1.9, aggro: 14, drop: 0.4 },
+  sunmage: { name: '태양 주술사', hp: 84, speed: 3.2, dmg: 16, xp: 60, gold: [8, 18], r: 0.6, reach: 12, aggro: 17, ranged: true, shot: 0xffa53a, drop: 0.45 },
+  worm: { name: '모래 폭군', hp: 5600, speed: 1.6, dmg: 38, xp: 1400, gold: [260, 380], r: 1.8, reach: 3.8, aggro: 24, boss: true, top: 6.6, shot: 0xffa53a },
+  golem: { name: '바위 골렘', hp: 850, speed: 2.0, dmg: 26, xp: 220, gold: [40, 80], r: 1.5, reach: 2.8, aggro: 18, boss: true },
 };
 const ENEMY_MATS = { // [재료, 확률, 최소, 최대]
   slime: [['hide', 0.4, 1, 1]],
@@ -1939,15 +2091,22 @@ const ENEMY_MATS = { // [재료, 확률, 최소, 최대]
   wolf: [['hide', 0.8, 1, 2]],
   shaman: [['bone', 0.7, 1, 2], ['frost', 0.45, 1, 1]],
   giant: [['frost', 1, 8, 12], ['ore', 1, 6, 9]],
+  cactling: [['fiber', 0.7, 1, 2], ['berry', 0.3, 1, 1]],
+  scorpion: [['hide', 0.7, 1, 2], ['sun', 0.18, 1, 1]],
+  mummy: [['bone', 0.8, 1, 3], ['fiber', 0.4, 1, 2]],
+  sunmage: [['bone', 0.6, 1, 2], ['sun', 0.5, 1, 1]],
+  worm: [['sun', 1, 10, 14], ['ore', 1, 8, 12]],
 };
 const MONSTER_MESH = {
   slime: elite => buildSlime(elite ? 0xb05aff : pick([0x62d26f, 0x5ac8e8, 0xf2c94e])), skeleton: buildSkeleton, golem: () => buildGolem(),
   frostslime: buildFrostSlime, wolf: buildWolf, shaman: buildShaman, giant: buildGiant,
+  cactling: buildCactling, scorpion: buildScorpion, mummy: buildMummy, sunmage: () => buildShaman(false, 0xc8622a, 0xffc04a, 0xff7a1a), worm: buildWorm,
 };
 // 지역마다 정해진 몬스터 레벨. 내 레벨이 훨씬 높아져도 다섯 단계 아래까지는 따라온다
-const BOSS_LEVEL = { golem: 7, giant: 13 };
+const BOSS_LEVEL = { golem: 7, giant: 13, worm: 20 };
 function areaLevel(x, z) {
   if (inFrost(z)) return Math.min(12, 8 + Math.floor(Math.max(0, Math.hypot(x - FCAMP.x, z - FCAMP.z) - 16) / 18));
+  if (inSand(z)) return Math.min(18, 14 + Math.floor(Math.max(0, Math.hypot(x - SCAMP.x, z - SCAMP.z) - 16) / 16));
   return clamp(1 + Math.floor((Math.hypot(x, z) - 28) / 13), 1, 6);
 }
 const levelColor = d => d >= 3 ? '#ff5a4a' : d >= 1 ? '#ffb35a' : d >= -2 ? '#ffffff' : '#9fd89a'; // 나보다 강하면 빨강, 약하면 초록
@@ -1963,7 +2122,7 @@ class Enemy {
   constructor(type, x, z, elite = false) {
     this.type = type; this.def = ETYPES[type]; this.elite = elite;
     this.level = Math.max(BOSS_LEVEL[type] || areaLevel(x, z) + (elite ? 1 : 0), state.level - 5);
-    const lvlScale = 1 + (this.level - 1) * 0.12;
+    const lvlScale = 1 + (this.level - 1) * 0.14;
     this.maxHp = Math.round(this.def.hp * lvlScale * (elite ? 2.5 : 1));
     this.hp = this.maxHp;
     this.mesh = MONSTER_MESH[type](elite);
@@ -1987,11 +2146,16 @@ class Enemy {
     }
   }
   clear() { for (const o of [this.mesh, this.bar, this.label, this.tag]) if (o) scene.remove(o); }
-  damage() { return Math.round(this.def.dmg * (1 + (this.level - 1) * 0.1) * (this.elite ? 1.6 : 1)); }
-  strike(mult = 1) { if (!player.dead) damagePlayer(Math.round(this.damage() * mult), this.pos, false, this.def.slow); }
-  shoot(spread) { shootIce(this.pos, Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) + spread, this.damage(), this.def.slow, this.def.boss ? 1.5 : 1); }
+  damage() { return Math.round(this.def.dmg * (1 + (this.level - 1) * 0.13) * (this.elite ? 1.6 : 1)); }
+  strike(mult = 1) {
+    if (player.dead || player.inv > 0) return;
+    damagePlayer(Math.round(this.damage() * mult), this.pos, false, this.def.slow);
+    if (this.def.poison && !player.dead) player.poison = { t: this.def.poison, tick: 0.8, d: Math.max(1, Math.round(this.damage() * 0.12)) };
+  }
+  shoot(spread) { shootIce(this.pos, Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) + spread, this.damage(), this.def.slow, this.def.boss ? 1.5 : 1, this.def.shot); }
   hit(dmg, from, crit) {
-    if (this.dead) return;
+    if (this.dead || this.under > 0) return; // 땅속에 있을 때는 맞지 않는다
+    if (this.def.thorns && from === player.pos && player.pos.distanceTo(this.pos) < 3 && player.inv <= 0 && state.hp > 12) { state.hp -= Math.max(1, Math.round(this.damage() * this.def.thorns * (1 - guard()))); } // 가시: 가까이서 때리면 조금 다친다
     this.hp -= dmg;
     this.stun = this.def.boss ? 0.05 : 0.22; this.windup = this.def.boss ? this.windup : 0;
     const d = new THREE.Vector2(this.pos.x - from.x, this.pos.z - from.z).normalize().multiplyScalar(this.def.boss ? 1 : 7);
@@ -2054,7 +2218,15 @@ class Enemy {
     let mvx = 0, mvz = 0, speed = this.def.speed;
     if (this.slow > 0) { this.slow -= dt; speed *= 0.5; }
     const aggro = !player.dead && !inVillage && !nearFire && (dist < this.def.aggro || (this.aggroed && dist < this.def.aggro * 1.8));
-    if (this.leap > 0) { // 눈늑대 돌진
+    if (this.under > 0) { // 모래 폭군: 땅속으로 파고들어 발밑에서 솟는다
+      this.under -= dt; this.windup = 0;
+      if (this.under > 1.05) { this.pos.x = player.pos.x; this.pos.z = player.pos.z; const bd = Math.hypot(this.pos.x - SBOSS.x, this.pos.z - SBOSS.z); if (bd > 26 || safeZone(this.pos.x, this.pos.z)) { this.pos.x = SBOSS.x; this.pos.z = SBOSS.z; } }
+      else if (!this.warned) { this.warned = true; this.pos.y = heightAt(this.pos.x, this.pos.z); warnCircle(this.pos, 4.2, 1.05); sfx(60, 0.9, 'sawtooth', 0.06, 40); }
+      if (this.under <= 0) {
+        this.warned = false; this.atkCd = 1.8; ring(this.pos, 4.4, 0xffc06a); sound('slam'); shake = 0.8;
+        if (Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) < 4.2 && player.pos.y - heightAt(player.pos.x, player.pos.z) < 1.2) this.strike(1.25);
+      }
+    } else if (this.leap > 0) { // 눈늑대 돌진
       this.leap -= dt; mvx = Math.sin(this.face); mvz = Math.cos(this.face); speed = 13;
       if (dist < 1.3 && !this.bit) { this.bit = true; this.strike(); }
     } else if (this.stun > 0) {
@@ -2085,10 +2257,15 @@ class Enemy {
         this.act = dist > 6 ? 'volley' : this.turn % 2 ? 'slam' : null;
         if (this.act) { this.windup = this.act === 'slam' ? 1.15 : 0.7; if (this.act === 'slam') warnCircle(this.pos, SLAM_R, 1.15); }
       }
-      if (this.windup > 0) { /* 큰 기술 준비 중 */ }
+      if (this.type === 'worm' && this.atkCd <= 0 && dist < 22) {
+        this.turn = (this.turn || 0) + 1;
+        if (this.turn % 3 === 0 || dist > 13) { this.under = 2.3; this.warned = false; sound('slam'); ring(this.pos, 3, 0xe0b070); }
+        else if (dist > this.def.reach || this.turn % 3 === 1) { this.act = 'volley'; this.windup = 0.7; }
+      }
+      if (this.windup > 0 || this.under > 0) { /* 큰 기술 준비 중 */ }
       else if (this.def.ranged && dist < 5) { mvx = -dx / dist; mvz = -dz / dist; } // 가까이 오면 물러난다
       else if (dist > this.def.reach) { mvx = dx / dist; mvz = dz / dist; }
-      if (!(this.windup > 0) && dist <= this.def.reach && this.atkCd <= 0) {
+      if (!(this.windup > 0) && !(this.under > 0) && dist <= this.def.reach && this.atkCd <= 0) {
         this.windup = this.def.boss ? 0.8 : 0.5;
         if (this.rig) { const n = this.def.ranged ? 'Spellcast_Shoot' : this.elite || Math.random() < 0.5 ? '1H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Horizontal'; this.rig.once(n, this.rig.dur(n) * 0.45 / 0.5, 0.06, 0.75); }
       }
@@ -2111,6 +2288,12 @@ class Enemy {
     // 애니메이션
     this.mesh.position.copy(this.pos);
     this.mesh.rotation.y = this.face;
+    if (ud.worm) {
+      const sink = this.under > 0 ? clamp(Math.min((2.3 - this.under) * 3, this.under * 7), 0, 1) : 0;
+      ud.body.position.y = -sink * 7; ud.body.rotation.x = this.windup > 0 ? -0.18 : 0;
+      ud.worm.forEach((m, i) => { m.position.x = Math.sin(this.t * 2.2 + i * 0.6) * 0.05 * i; m.rotation.y = Math.sin(this.t * 1.5 + i * 0.5) * 0.12; });
+      ud.head.position.x = Math.sin(this.t * 2.2 + 4.8) * 0.4; ud.head.rotation.x = this.windup > 0 ? -0.4 : Math.sin(this.t * 1.8) * 0.12;
+    }
     if (ud.orb) { ud.orb.rotation.y += dt * 2; ud.orb.position.y = 2.45 + Math.sin(this.t * 2) * 0.1; ud.orb.scale.setScalar(this.windup > 0 ? 1.7 : 1); }
     if (ud.paws) {
       const run = moving ? (aggro || this.leap > 0 ? 15 : 7) : 0, sw = run ? Math.sin(this.t * run) * 0.75 : 0;
@@ -2118,7 +2301,7 @@ class Enemy {
       ud.tail.rotation.y = Math.sin(this.t * 5) * 0.35;
       ud.body.position.y = this.leap > 0 ? 0.45 : run ? Math.abs(Math.sin(this.t * run)) * 0.08 : 0;
       ud.body.scale.y = this.windup > 0 ? 0.8 : 1; ud.head.rotation.x = this.windup > 0 ? 0.35 : 0; // 웅크리면 곧 달려든다
-    } else if (ud.squash) {
+    } else if (ud.worm) { /* 위에서 움직였다 */ } else if (ud.squash) {
       const hop = Math.abs(Math.sin(this.t * (moving ? 9 : 3)));
       this.mesh.position.y += hop * (moving ? 0.5 : 0.08);
       ud.squash.scale.set(1 + (1 - hop) * 0.15, 0.8 - (1 - hop) * 0.15 + (this.windup > 0 ? 0.3 : 0), 1 + (1 - hop) * 0.15);
@@ -2158,10 +2341,11 @@ function warnCircle(pos, r, dur) { // 바닥 경고: 안쪽부터 차오른다
 }
 // 얼음 탄환
 const shots = [], SHOT_GEO = new THREE.OctahedronGeometry(0.28), SHOT_MAT = new THREE.MeshBasicMaterial({ color: 0x9fe8ff });
-function shootIce(pos, a, dmg, slow, size) {
-  const m = new THREE.Mesh(SHOT_GEO, SHOT_MAT); m.scale.set(size, size, size * 1.9); m.rotation.y = a;
+const FIRE_MAT = new THREE.MeshBasicMaterial({ color: 0xffa53a });
+function shootIce(pos, a, dmg, slow, size, fire) {
+  const m = new THREE.Mesh(SHOT_GEO, fire ? FIRE_MAT : SHOT_MAT); m.scale.set(size, size, size * 1.9); m.rotation.y = a;
   m.position.set(pos.x + Math.sin(a) * 0.9 * size, pos.y + 1.1, pos.z + Math.cos(a) * 0.9 * size); scene.add(m);
-  shots.push({ m, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dmg, slow, r: 0.55 + size * 0.2 }); sound('ice');
+  shots.push({ m, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dmg, slow, r: 0.55 + size * 0.2 }); sound(fire ? 'spin' : 'ice');
 }
 function updateShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
@@ -2173,22 +2357,22 @@ function updateShots(dt) {
     if (hit || s.t > 1.9 || statics.some(o => o.r > 0.4 && (o.ref?.alive ?? true) && Math.hypot(o.x - p.x, o.z - p.z) < o.r * 0.8)) { scene.remove(s.m); shots.splice(i, 1); }
   }
 }
-const bossTimer = { golem: 0, giant: 0 };
-const BOSS_AT = { golem: { x: PEAK.x - 6, z: PEAK.z + 6 }, giant: FBOSS };
+const bossTimer = { golem: 0, giant: 0, worm: 0 };
+const BOSS_AT = { golem: { x: PEAK.x - 6, z: PEAK.z + 6 }, giant: FBOSS, worm: SBOSS };
 function spawnBosses(dt) {
   for (const type in bossTimer) {
-    if (inFrost(BOSS_AT[type].z) !== inFrost(player.pos.z) || enemies.some(e => e.type === type && !e.dead)) continue;
+    if (!inRegion(BOSS_AT[type].z, player.pos.z) || enemies.some(e => e.type === type && !e.dead)) continue;
     if ((bossTimer[type] -= dt) <= 0) enemies.push(new Enemy(type, BOSS_AT[type].x, BOSS_AT[type].z));
   }
 }
 function spawnLoop(dt) {
   spawnBosses(dt);
-  if (inFrost(player.pos.z)) {
-    const night = isNight();
+  if (regionOf(player.pos.z) !== MAIN) {
+    const night = isNight(), sand = inSand(player.pos.z), C = sand ? SCAMP : FCAMP, B = sand ? SBOSS : FBOSS;
     if (enemies.filter(e => !e.def.boss).length < (night ? 20 : 13) && Math.random() < dt * (night ? 1.6 : 0.9)) {
       const a = rand(0, Math.PI * 2), d = rand(22, 45), x = player.pos.x + Math.cos(a) * d, z = player.pos.z + Math.sin(a) * d;
-      if (heightAt(x, z) > 0.8 && Math.hypot(x - FCAMP.x, z - FCAMP.z) > FCAMP.r + 8 && Math.hypot(x - FBOSS.x, z - FBOSS.z) > 14) {
-        const r = Math.random(), type = r < 0.4 ? 'frostslime' : r < (night ? 0.68 : 0.78) ? 'wolf' : 'shaman';
+      if (inRegion(z, player.pos.z) && heightAt(x, z) > 0.8 && Math.hypot(x - C.x, z - C.z) > C.r + 8 && Math.hypot(x - B.x, z - B.z) > 14) {
+        const r = Math.random(), type = sand ? (r < 0.35 ? 'cactling' : r < 0.62 ? 'scorpion' : r < (night ? 0.88 : 0.8) ? 'mummy' : 'sunmage') : r < 0.4 ? 'frostslime' : r < (night ? 0.68 : 0.78) ? 'wolf' : 'shaman';
         enemies.push(new Enemy(type, x, z, Math.random() < (night ? 0.08 : 0.04)));
       }
     }
@@ -2381,7 +2565,7 @@ function killPlayer() {
     player.mesh.userData.anim.unlock();
     state.hp = maxHp();
     player.ward = 0;
-    const at = inFrost(player.pos.z) && !inFrost(state.spawn.z) ? { x: FCAMP.x, z: FCAMP.z + 5 } : state.spawn; // 서리 섬에서 쓰러지면 야영지에서 깨어난다
+    const at = inRegion(player.pos.z, state.spawn.z) || regionOf(player.pos.z) === MAIN ? state.spawn : inSand(player.pos.z) ? { x: SCAMP.x, z: SCAMP.z - 5 } : { x: FCAMP.x, z: FCAMP.z + 5 }; // 다른 섬에서 쓰러지면 야영지에서 깨어난다
     player.slow = 0; player.pos.set(at.x, heightAt(at.x, at.z), at.z); enterRegion();
     $('death').classList.add('hidden');
     if (lost) toast(`골드 ${lost}개를 잃어버렸다…`, '#ff9a9a');
@@ -2400,7 +2584,7 @@ function gainXp(n) {
 }
 function usePotion() {
   if (state.res.potion > 0 && state.hp < maxHp()) {
-    state.res.potion--; healPlayer(60 + state.level * 8);
+    state.res.potion--; player.poison = null; healPlayer(60 + state.level * 8);
     if (player.onGround && player.swing <= 0) player.mesh.userData.anim.once('Use_Item', 2, 0.1, 0.45); sfx(500, 0.2, 'sine', 0.06, 300);
   } else if (state.res.potion <= 0 && state.res.berry > 0 && state.hp < maxHp()) {
     eatBerry();
@@ -2419,7 +2603,7 @@ function eatBerry() {
 // ============================================================
 // 채집 & 루트
 // ============================================================
-const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩', frost: '❄️',
+const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩', frost: '❄️', sun: '🔶',
   fish: '🐟', goldfish: '🐠', seedc: '🌱', seedp: '🌰', carrot: '🥕', pumpkin: '🎃', grill: '🍢', soup: '🍲', pie: '🥧', feast: '🍱' };
 function addRes(k, n, pos) {
   state.res[k] += n;
@@ -2429,14 +2613,16 @@ function hitResource(r) {
   r.shake = 0.3;
   const g = weapon()?.gather || 1;
   r.hp -= 1;
-  if (r.type === 'tree') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('chop'); }
+  if (r.type === 'cactus') { addRes('fiber', 1, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('chop'); }
+  else if (r.type === 'tree' || r.type === 'palm') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('chop'); }
   else if (r.type === 'crystal') sound('gem');
   else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('mine'); }
   if (r.hp <= 0) {
     r.alive = false; r.mesh.visible = false; natSync(r.mesh.userData.nat); r.regrow = rand(50, 90);
     const at = new THREE.Vector3(r.x, r.mesh.position.y + 0.6, r.z);
-    if (r.type === 'tree') { addRes('wood', 2 * g); if (Math.random() < 0.35) addRes('fiber', 1, at); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
-    else if (r.type === 'crystal') { addRes('frost', randi(2, 3), at); r.regrow = rand(120, 180); }
+    if (r.type === 'cactus') { addRes('fiber', 1); if (Math.random() < 0.5) addRes('berry', randi(1, 2), at); }
+    else if (r.type === 'tree' || r.type === 'palm') { addRes('wood', 2 * g); if (Math.random() < 0.35) addRes('fiber', 1, at); if (Math.random() < 0.25) addRes('berry', 2, new THREE.Vector3(r.x, r.mesh.position.y + 1, r.z)); }
+    else if (r.type === 'crystal') { addRes(r.gem || 'frost', randi(2, 3), at); r.regrow = rand(120, 180); }
     else { addRes('stone', 2 * g); const rich = r.maxHp > 4 || r.mesh.position.y > 10; if (Math.random() < (rich ? 0.8 : 0.25)) addRes('ore', rich ? randi(2, 3) : 1, at); // 큰 바위와 산 바위에 철이 많다
       if (Math.random() < 0.08) dropGold(r.mesh.position, randi(5, 15)); }
   }
@@ -2586,6 +2772,9 @@ const RECIPES = [
   { id: 'fweapon', name: '❄️ 서리 수정 무기', desc: '전설 무기. 때린 적을 느리게 한다', cost: { frost: 14, ore: 16, hide: 6 }, done: () => !state.frostSeen, make: () => { const w = makeWeapon(state.level, 3); w.frost = Math.max(w.frost, 3); w.name = `서리 수정 ${w.base}`; return w; } },
   { id: 'farmor', name: '❄️ 서리 수정 갑옷', desc: '전설 갑옷. 종류는 무작위', cost: { frost: 14, hide: 14, fiber: 10 }, done: () => !state.frostSeen, make: () => { const w = makeWearable('armor', state.level, 3); w.name = `서리 수정 ${w.base}`; return w; } },
   { id: 'fring', name: '❄️ 서리 수정 반지', desc: '전설 반지. 종류는 무작위', cost: { frost: 12, ore: 10, bone: 8 }, done: () => !state.frostSeen, make: () => { const w = makeWearable('ring', state.level, 3); w.name = `서리 수정 ${w.base}`; return w; } },
+  { id: 'sweapon', name: '🔶 태양석 무기', desc: '전설 무기. 때린 적을 불태운다', cost: { sun: 16, ore: 20, hide: 8 }, done: () => !state.sandSeen, make: () => { const w = makeWeapon(state.level + 2, 3); w.fire = Math.max(w.fire, 12); w.name = `태양석 ${w.base}`; return w; } },
+  { id: 'sarmor', name: '🔶 태양석 갑옷', desc: '전설 갑옷. 종류는 무작위', cost: { sun: 16, hide: 18, fiber: 14 }, done: () => !state.sandSeen, make: () => { const w = makeWearable('armor', state.level + 2, 3); w.name = `태양석 ${w.base}`; return w; } },
+  { id: 'sring', name: '🔶 태양석 반지', desc: '전설 반지. 종류는 무작위', cost: { sun: 14, ore: 14, bone: 10 }, done: () => !state.sandSeen, make: () => { const w = makeWearable('ring', state.level + 2, 3); w.name = `태양석 ${w.base}`; return w; } },
 ];
 const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).join(' ');
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
@@ -2723,6 +2912,7 @@ function placeTown() {
 const charm = () => Math.min(50, structures.filter(s => ['flower', 'fence', 'lantern'].includes(s.type) && Math.hypot(s.x, s.z) < 26).length * 2 + Object.keys(state.town).length * 5);
 const JOBS = [
   { kind: 'kill', key: 'slime', n: 8, lv: 1 }, { kind: 'kill', key: 'skeleton', n: 6, lv: 2 }, { kind: 'kill', key: 'wolf', n: 6, lv: 8, frost: true }, { kind: 'kill', key: 'frostslime', n: 7, lv: 8, frost: true },
+  { kind: 'kill', key: 'cactling', n: 8, lv: 14, sand: true }, { kind: 'kill', key: 'mummy', n: 6, lv: 14, sand: true },
   { kind: 'give', key: 'wood', n: 20, lv: 1 }, { kind: 'give', key: 'stone', n: 14, lv: 1 }, { kind: 'give', key: 'fish', n: 3, lv: 1 }, { kind: 'give', key: 'carrot', n: 4, lv: 2 }, { kind: 'give', key: 'ore', n: 8, lv: 4 },
 ];
 const jobHave = j => j.kind === 'kill' ? state.kills[j.key] - j.base : state.res[j.key];
@@ -2738,7 +2928,7 @@ function openBoard() {
     btns.push(['의뢰 그만두기', () => { state.job = null; save(); openBoard(); }]);
   } else {
     text += '어떤 의뢰를 맡을까? 다섯 번째마다 희귀 장비를 받는다.';
-    const day = Math.floor(state.jobs * 7 + state.level), can = JOBS.filter(q => q.lv <= state.level && (!q.frost || state.frostSeen));
+    const day = Math.floor(state.jobs * 7 + state.level), can = JOBS.filter(q => q.lv <= state.level && (!q.frost || state.frostSeen) && (!q.sand || state.sandSeen));
     for (let i = 0; i < Math.min(3, can.length); i++) { const q = can[(day + i * (can.length > 3 ? 2 : 1)) % can.length]; btns.push([jobText(q), () => { state.job = { kind: q.kind, key: q.key, n: q.n, base: q.kind === 'kill' ? state.kills[q.key] : 0 }; toast(`📋 의뢰: ${jobText(q)}`, '#ffd84a'); closeAll(); save(); }]); }
   }
   for (const [id, t] of Object.entries(TOWN)) if (!state.town[id]) btns.push([`${t.icon} ${t.name} 짓기`, () => openTown(id)]);
@@ -2778,6 +2968,8 @@ const npcs = [
     lines: ['삐릿! 서쪽 유적에는 오래된 수정이 잠들어 있대.', '북동쪽 산꼭대기엔 파란 보물상자가 있어. 근데 골렘이 지키고 있지…', '빛나는 기둥이 보이면 좋은 장비라는 뜻이야!', '높은 곳에서 날개를 펴면 멀리 날 수 있을 텐데~'] },
   { id: 'sena', name: '세나', mesh: buildSena(), home: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1), pos: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1),
     lines: ['눈늑대는 몸을 웅크린 다음에 달려들어. 그때 옆으로 굴러!', '주술사는 멀리서 얼음을 쏴. 나무나 바위 뒤로 숨으면 막을 수 있어.', '푸른 수정을 캐면 전설 장비를 만들 수 있어.', '이 모닥불은 절대 꺼지지 않아. 추우면 언제든 쉬어 가.'] },
+  { id: 'raon', name: '라온', mesh: makeChar('Rogue_Hood', { scale: 0.78 }), home: new THREE.Vector3(SCAMP.x + 2, 0, SCAMP.z + 1), pos: new THREE.Vector3(SCAMP.x + 2, 0, SCAMP.z + 1),
+    lines: ['전갈에게 찔리면 독이 퍼져. 물약을 마시면 바로 나아.', '선인장 슬라임은 가까이서 때리면 따가워. 번개나 서리 폭발이 편하지.', '서쪽 오아시스에서는 낚시도 할 수 있어.', '모래가 울리면 발밑을 봐. 붉은 원에서 얼른 나와!'] },
 ];
 function setupNpc(n) {
   scene.add(n.mesh);
@@ -2823,6 +3015,22 @@ const QUESTS = [
     intro: '이 섬이 얼어붙은 건 북쪽의 서리 거인 때문이야.\n바닥이 붉게 변하면 내려찍는다는 뜻이야. 뛰어오르거나 구르면서 빠져나와!',
     progress: () => '', done: () => state.kills.giant - state.questBase >= 1,
     finish: () => { const w = makeWeapon(state.level + 2, 3); w.frost = 3; w.name = `서리 거인의 ${w.base}`; giveGear(w); state.gold += 600; return '정말 거인을 쓰러뜨렸어?! 두 섬의 영웅이네.\n거인의 힘이 담긴 무기야. 🪙 600'; } },
+  { giver: 'pio', to: 'raon', title: '남쪽의 모래바람', goal: '남쪽 나루에서 배를 타고 볕모래 섬의 라온 만나기', at: () => inSand(player.pos.z) ? SCAMP : inFrost(player.pos.z) ? BOATS[1].dock : BOATS[2].dock,
+    intro: '삐릿! 이번엔 남쪽에서 모래바람이 불어와.\n남쪽 나루의 돛을 새로 달아 뒀어. 몬스터가 레벨 14는 넘으니까\n장비를 강화하고 요리도 챙겨 가!',
+    progress: () => '', done: () => state.sandSeen,
+    finish: () => { addRes('potion', 5); return '이 더위에 여기까지 오다니! 나는 라온, 사막 길잡이야.\n우선 목부터 축여. 🧪 물약 5개'; } },
+  { giver: 'raon', title: '독침 주의', goal: '붉은 전갈 6마리 처치', base: () => state.kills.scorpion,
+    intro: '붉은 전갈이 길목마다 숨어 있어.\n6마리만 처리해 줄래? 독에 걸리면 물약을 마셔!',
+    progress: () => `${Math.min(state.kills.scorpion - state.questBase, 6)}/6`, done: () => state.kills.scorpion - state.questBase >= 6,
+    finish: () => { giveGear(makeWearable('ring', state.level + 1, 2)); state.gold += 350; return '이제 길이 좀 안전해졌어. 고마워! 🪙 350'; } },
+  { giver: 'raon', title: '태양을 품은 돌', goal: '태양석 12개 모아오기',
+    intro: '주황색으로 빛나는 돌을 봤어? 태양석이야.\n12개만 모아 줘. 갑옷에 녹여 줄게!',
+    progress: () => `${Math.min(state.res.sun, 12)}/12`, done: () => state.res.sun >= 12,
+    finish: () => { state.res.sun -= 12; const w = makeWearable('armor', state.level + 2, 3); w.name = `태양석 ${w.base}`; giveGear(w); return '봐, 한낮의 해처럼 빛나지?\n남은 태양석으로는 🔨에서 더 만들 수 있어.'; } },
+  { giver: 'raon', title: '모래 폭군', goal: '섬 남쪽 붉은 터의 모래 폭군 처치 (Lv 20)', base: () => state.kills.worm, at: () => SBOSS,
+    intro: '이 섬이 사막이 된 건 땅속의 모래 폭군 때문이야.\n녀석이 땅속으로 숨으면 발밑에 붉은 원이 생겨. 얼른 빠져나와!',
+    progress: () => '', done: () => state.kills.worm - state.questBase >= 1,
+    finish: () => { const w = makeWeapon(state.level + 3, 3); w.fire = Math.max(w.fire, 18); w.name = `폭군을 벤 ${w.base}`; giveGear(w); state.gold += 1500; return '해냈구나! 세 섬에 평화가 왔어.\n이 무기는 이제 네 거야. 🪙 1500'; } },
 ];
 function giveGear(w) { // 가방이 가득 차면 보관함으로
   if (!bagFull()) { pickupItem(w); return; }
@@ -2848,10 +3056,10 @@ function talk(n) {
       gainXp(60 * state.quest);
       sfx(660, 0.15, 'triangle', 0.06); setTimeout(() => sfx(990, 0.25, 'triangle', 0.06), 150);
     } else text = `${q.goal}… 부탁할게! ${q.progress(q)}`;
-  } else if (!q) text = { moko: '섬이 평화로워졌어. 언제든 놀러 와!', pio: '삐릿~ 너는 우리의 영웅이야!', sena: '눈이 그치면 이 섬에도 꽃이 필 거야.' }[n.id] || text;
+  } else if (!q) text = { moko: '섬이 평화로워졌어. 언제든 놀러 와!', pio: '삐릿~ 너는 우리의 영웅이야!', sena: '눈이 그치면 이 섬에도 꽃이 필 거야.', raon: '모래바람이 잦아들었어. 곧 비가 올지도 몰라.' }[n.id] || text;
   townTalk(n, btns);
   if (n.id === 'moko') btns.push(['🌱 당근 씨앗 (5🪙)', () => { const ok = state.gold >= 5; if (ok) { state.gold -= 5; addRes('seedc', 1); sfx(900, 0.08, 'square', 0.04); } $('dText').textContent = ok ? '텃밭에 심으면 금방 자라!' : '음… 골드가 조금 모자라네.'; }]);
-  if (['moko', 'sena'].includes(n.id)) btns.push(['🧪 물약 구매 (25🪙)', () => {
+  if (['moko', 'sena', 'raon'].includes(n.id)) btns.push(['🧪 물약 구매 (25🪙)', () => {
     if (state.gold >= 25) { state.gold -= 25; addRes('potion', 1); sfx(900, 0.08, 'square', 0.04); $('dText').textContent = '매번 고마워~ 또 와!'; }
     else $('dText').textContent = '음… 골드가 조금 모자라네.';
   }]);
@@ -2904,11 +3112,11 @@ function updateNpcs(dt) {
 // ============================================================
 // 상호작용
 // ============================================================
-const boatReady = () => state.frostSeen || state.quest > 5 || (state.quest === 5 && state.questActive);
+const boatReady = b => b?.sand ? state.sandSeen || state.quest > 9 || (state.quest === 9 && state.questActive) : state.frostSeen || state.quest > 5 || (state.quest === 5 && state.questActive);
 let sailing = false;
 function sail(b) {
   if (sailing) return;
-  if (!boatReady()) { toast('⛵ 배가 부서져 있다. 섬의 부탁을 모두 들어주면 누군가 고쳐 줄지도…', '#ffd84a'); return; }
+  if (!boatReady(b)) { toast(b.sand ? '⛵ 돛이 찢어져 있다. 서리 거인을 물리치면 피오가 고쳐 줄지도…' : '⛵ 배가 부서져 있다. 섬의 부탁을 모두 들어주면 누군가 고쳐 줄지도…', '#ffd84a'); return; }
   sailing = true; closeAll(); cancelBuild(); $('fade').classList.add('on'); sfx(300, 0.5, 'sine', 0.05, 200);
   setTimeout(() => {
     sailing = false; $('fade').classList.remove('on');
@@ -2917,19 +3125,21 @@ function sail(b) {
     player.pos.set(to.dock.x, heightAt(to.dock.x, to.dock.z + away * 1.5), to.dock.z + away * 1.5); player.vy = 0; player.face = away > 0 ? 0 : Math.PI;
     camTarget.copy(player.pos); enterRegion();
     if (inFrost(player.pos.z) && !state.frostSeen) { state.frostSeen = true; toast('❄️ <b>서리 섬</b>에 도착했다', '#9fe8ff'); }
+    if (inSand(player.pos.z) && !state.sandSeen) { state.sandSeen = true; toast('☀️ <b>볕모래 섬</b>에 도착했다', '#ffd27a'); }
     save();
   }, 700);
 }
 // 섬을 옮겼을 때: 두고 온 적과 탄환을 치우고, 보이지 않는 풀밭은 그리지 않는다
 function enterRegion() {
-  const frost = inFrost(player.pos.z);
-  for (let i = enemies.length - 1; i >= 0; i--) if (inFrost(enemies[i].pos.z) !== frost) { const e = enemies[i]; e.clear(); if (e.def.boss && !e.dead) bossTimer[e.type] = 0; enemies.splice(i, 1); }
+  const R = regionOf(player.pos.z), sand = R === SAND;
+  for (let i = enemies.length - 1; i >= 0; i--) if (!inRegion(enemies[i].pos.z, player.pos.z)) { const e = enemies[i]; e.clear(); if (e.def.boss && !e.dead) bossTimer[e.type] = 0; enemies.splice(i, 1); }
   for (const s of shots) scene.remove(s.m);
   shots.length = 0;
-  for (const m of meadow) m.visible = !frost;
-  snowfall.visible = frost; fireflies.visible = !frost;
-  water.position.z = frost ? FROST.z : 0;
-  for (const c of clouds) c.position.z = c.userData.z + (frost ? FROST.z : 0);
+  for (const m of meadow) m.visible = R === MAIN;
+  snowfall.visible = R !== MAIN; fireflies.visible = R === MAIN;
+  snowU.uCol.value.set(...(sand ? [1, 0.84, 0.55, 0.5] : [1, 1, 1, 0.85])); snowU.uWind.value.set(...(sand ? [7, 0.25, 2] : [1.2, 2, 0.5]));
+  water.position.z = R.z;
+  for (const c of clouds) c.position.z = c.userData.z + R.z;
 }
 function nearestInteract() {
   let best = null, bd = 2.4;
@@ -2938,7 +3148,7 @@ function nearestInteract() {
     const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'storage', icon: '📦', label: '보관함 열기' }; }
   }
   for (const b of BOATS) {
-    const d = Math.hypot(b.dock.x - player.pos.x, b.dock.z - player.pos.z) - 1; if (d < bd) { bd = d; best = { kind: 'boat', b, icon: '⛵', label: !boatReady() ? '배 살펴보기' : b.to ? '서리 섬으로' : '바람결 마을로' }; }
+    const d = Math.hypot(b.dock.x - player.pos.x, b.dock.z - player.pos.z) - 1; if (d < bd) { bd = d; best = { kind: 'boat', b, icon: '⛵', label: !boatReady(b) ? '배 살펴보기' : b.go }; }
   }
   for (const c of chests) {
     if (c.opened || !c.mesh.visible) continue;
@@ -3109,7 +3319,7 @@ function equipHtml() {
     <div class="card2"><h3>캐릭터</h3><div class="stats"><span>레벨</span><b>${state.level}</b><span>경험치</span><b>${state.xp} / ${xpNeed()}</b><span>체력</span><b>${Math.ceil(state.hp)} / ${maxHp()}</b>
       <span>공격력</span><b>${baseDmg()}</b><span>치명타 확률</span><b>${Math.round(critChance() * 100)}%</b><span>방어력</span><b>${bonus('def')} (받는 피해 -${Math.round(guard() * 100)}%)</b>
       <span>이동 속도</span><b>${100 + mv}%</b><span>활공 날개</span><b>${state.glider ? '🪂 보유' : '없음'}</b></div></div>
-    <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b>${state.frostSeen ? ['frostslime', 'wolf', 'shaman', 'giant'].map(t => `<span>${ETYPES[t].name}</span><b>${k[t]}</b>`).join('') : ''}</div></div>`;
+    <div class="card2"><h3>처치 기록</h3><div class="stats"><span>슬라임</span><b>${k.slime}</b><span>해골 병사</span><b>${k.skeleton || 0}</b><span>바위 골렘</span><b>${k.golem}</b>${state.frostSeen ? ['frostslime', 'wolf', 'shaman', 'giant', ...(state.sandSeen ? ['cactling', 'scorpion', 'mummy', 'sunmage', 'worm'] : [])].map(t => `<span>${ETYPES[t].name}</span><b>${k[t]}</b>`).join('') : ''}</div></div>`;
 }
 
 // ---------- 가방 ----------
@@ -3131,6 +3341,7 @@ const RES_INFO = {
   bone: { cat: 'mat', name: '뼈', price: 3, desc: () => '해골 병사에게서 얻는다. 반지와 판금갑옷 재료' },
   ore: { cat: 'mat', name: '철광석', price: 4, desc: () => '바위에서 나온다. 큰 바위와 산의 바위에 많다. 장비 재료' },
   frost: { cat: 'mat', name: '서리 수정', price: 9, desc: () => '서리 섬의 푸른 수정과 몬스터에게서 얻는다. 전설 장비 재료' },
+  sun: { cat: 'mat', name: '태양석', price: 14, desc: () => '볕모래 섬의 주황 수정과 몬스터에게서 얻는다. 가장 강한 장비 재료' },
 };
 const CATS = [['all', '전체'], ['gear', '⚔️ 장비'], ['food', '🍓 음식'], ['mat', '🪵 재료']];
 const gearPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2 + (w.plus || 0) * 15;
@@ -3419,7 +3630,12 @@ function moveInput() {
 function updatePlayer(dt) {
   const ud = player.mesh.userData;
   if (attackHeld && !uiOpen && !buildMode) attack();
-  player.atkCd -= dt; player.cds[0] -= dt; player.cds[1] -= dt; player.ward -= dt; player.rollCd -= dt; player.inv -= dt;
+  player.atkCd -= dt; player.cds[0] -= dt; player.cds[1] -= dt; player.ward -= dt;
+  if (player.poison) {
+    const q = player.poison; q.t -= dt; q.tick -= dt;
+    if (q.tick <= 0 && !player.dead) { q.tick = 0.8; state.hp = Math.max(1, state.hp - q.d); floatText('-' + q.d, player.pos, '#a0e05a', 14); } // 독만으로는 쓰러지지 않는다
+    if (q.t <= 0 || player.dead) player.poison = null;
+  } player.rollCd -= dt; player.inv -= dt;
   if (player.dead) { ud.anim.update(dt); return; }
   const mv = moveInput();
   let speed = 6.2 * moveMult();
@@ -3491,7 +3707,7 @@ const DAY_LEN = 300; // 초
 const C3 = h => new THREE.Color(h);
 const SKY = { dayTop: C3(0x2f86e0), dayHor: C3(0xbfe8ff), setTop: C3(0x4a62b0), setHor: C3(0xffa66b), nightTop: C3(0x040a1e), nightHor: C3(0x1d2d58) };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color(), _sunDir = new THREE.Vector3();
-const WHITE = C3(0xffffff), DUSK = C3(0xff9a55), SKYLIGHT = C3(0xcfe8ff), WARM = C3(0xfff1d6), GROUND = C3(0x7a8a4a), C_PINK = C3(0xffc0b0), C_CLOUDEM = C3(0x8899aa), C_FROSTSKY = C3(0xd5e4f2);
+const WHITE = C3(0xffffff), DUSK = C3(0xff9a55), SKYLIGHT = C3(0xcfe8ff), WARM = C3(0xfff1d6), GROUND = C3(0x7a8a4a), C_PINK = C3(0xffc0b0), C_CLOUDEM = C3(0x8899aa), C_FROSTSKY = C3(0xd5e4f2), C_SANDSKY = C3(0xf6dcae);
 const _fwd = new THREE.Vector3();
 const isNight = () => state.time > 0.76 || state.time < 0.22;
 function updateTime(dt) {
@@ -3505,6 +3721,7 @@ function updateTime(dt) {
   tmpC.copy(SKY.nightTop).lerp(SKY.dayTop, day).lerp(SKY.setTop, dusk * 0.5);
   tmpC2.copy(SKY.nightHor).lerp(SKY.dayHor, day).lerp(SKY.setHor, dusk * 0.85);
   skyU.uTop.value.copy(tmpC); skyU.uHorizon.value.copy(tmpC2);
+  if (inSand(player.pos.z)) { tmpC.lerp(C_SANDSKY, day * 0.35); tmpC2.lerp(C_SANDSKY, day * 0.65); skyU.uTop.value.copy(tmpC); skyU.uHorizon.value.copy(tmpC2); }
   if (inFrost(player.pos.z)) { tmpC.lerp(C_FROSTSKY, day * 0.45); tmpC2.lerp(C_FROSTSKY, day * 0.6); skyU.uTop.value.copy(tmpC); skyU.uHorizon.value.copy(tmpC2); }
   scene.fog.color.copy(tmpC2);
   skyU.uNight.value = 1 - day;
@@ -3546,16 +3763,16 @@ function updateTime(dt) {
 const mm = $('minimap'), mctx = mm.getContext('2d');
 function mapImage(R) {
   const n = R.size, cv = document.createElement('canvas'); cv.width = cv.height = n;
-  const c = cv.getContext('2d'), img = c.createImageData(n, n), ice = R === FROST;
+  const c = cv.getContext('2d'), img = c.createImageData(n, n), ice = R === FROST, sand = R === SAND;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const h = heightAt(R.x + x - n / 2, R.z + y - n / 2);
-    const col = h < 0 ? [58, 166, 216] : ice ? (h < 0.9 ? [150, 172, 190] : [238 - h * 6, 246 - h * 4, 255]) : h < 0.7 ? [234, 217, 162] : h < 10 ? [100 - h * 3, 180 - h * 4, 80] : h < 16 ? [139, 143, 125] : [244, 246, 250];
+    const col = h < 0 ? [58, 166, 216] : ice ? (h < 0.9 ? [150, 172, 190] : [238 - h * 6, 246 - h * 4, 255]) : sand ? (Math.hypot(R.x + x - n / 2 - OASIS.x, R.z + y - n / 2 - OASIS.z) < 13 ? [138, 184, 92] : [240 - h * 6, 208 - h * 7, 146 - h * 5]) : h < 0.7 ? [234, 217, 162] : h < 10 ? [100 - h * 3, 180 - h * 4, 80] : h < 16 ? [139, 143, 125] : [244, 246, 250];
     img.data.set([...col, 255], (y * n + x) * 4);
   }
   c.putImageData(img, 0, 0);
   return cv;
 }
-const mmIsle = mapImage(regionOf(0)), mmFrost = mapImage(FROST);
+const mmIsle = mapImage(regionOf(0)), mmFrost = mapImage(FROST), mmSand = mapImage(SAND);
 function drawMinimap() {
   const S = mm.width, scale = S / 90; // 90유닛 범위 표시
   mctx.save();
@@ -3563,7 +3780,7 @@ function drawMinimap() {
   mctx.beginPath(); mctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); mctx.clip();
   const R = regionOf(player.pos.z), px = player.pos.x - R.x + R.size / 2, pz = player.pos.z - R.z + R.size / 2, view = 90;
   mctx.fillStyle = '#3aa6d8'; mctx.fillRect(0, 0, S, S);
-  mctx.drawImage(R === FROST ? mmFrost : mmIsle, px - view / 2, pz - view / 2, view, view, 0, 0, S, S);
+  mctx.drawImage(R === FROST ? mmFrost : R === SAND ? mmSand : mmIsle, px - view / 2, pz - view / 2, view, view, 0, 0, S, S);
   const dot = (x, z, color, r = 3) => {
     const sx = S / 2 + (x - player.pos.x) * scale, sy = S / 2 + (z - player.pos.z) * scale;
     mctx.fillStyle = color; mctx.beginPath(); mctx.arc(sx, sy, r, 0, Math.PI * 2); mctx.fill();
@@ -3665,10 +3882,10 @@ function cleanSave(s) {
     return o;
   });
   const items = cleanGear(s.items), store = cleanGear(s.store);
-  const id = v => items.some(w => w.id === v) ? v : null, half = WORLD / 2, at = (p, d) => ({ x: num(p?.x, d.x, -half, half), z: num(p?.z, d.z, FROST.z - FROST.size / 2, half) });
+  const id = v => items.some(w => w.id === v) ? v : null, half = WORLD / 2, at = (p, d) => ({ x: num(p?.x, d.x, -half, half), z: num(p?.z, d.z, FROST.z - FROST.size / 2, SAND.z + SAND.size / 2) });
   return {
     level: int(s.level, 1, 1, 999), xp: int(s.xp, 0, 0), gold: int(s.gold, 0, 0), hp: num(s.hp, 100, 1), res: nums(s.res, state.res), kills: nums(s.kills, state.kills),
-    items, store, frostSeen: !!s.frostSeen, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
+    items, store, frostSeen: !!s.frostSeen, sandSeen: !!s.sandSeen, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
     ...cleanGrowth(s, int(s.level, 1, 1, 999)),
     look: { head: int(s.look?.head, 0, 0, FACES.length - 1), helm: s.look?.helm !== false },
     quest: int(s.quest, 0, 0, QUESTS.length), questActive: !!s.questActive, questBase: int(s.questBase, 0, 0),
@@ -3925,4 +4142,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { tick, structures, TOWN, BOARD, CROPS, statics, nearestInteract, interact, charm, get npcs() { return npcs; }, music, updateMusic, useSkill, enhance, areaLevel, learn, get actx() { return actx; }, renderer, get levelTag() { return levelTag; }, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { tick, SCAMP, SBOSS, OASIS, structures, TOWN, BOARD, CROPS, statics, nearestInteract, interact, charm, get npcs() { return npcs; }, music, updateMusic, useSkill, enhance, areaLevel, learn, get actx() { return actx; }, renderer, get levelTag() { return levelTag; }, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
