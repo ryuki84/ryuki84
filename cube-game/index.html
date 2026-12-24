@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>큐브 놀이터</title>
+<meta name="claude:search" content="큐브 맞추기 퍼즐 게임. 2x2, 3x3, 4x4, 5x5, 미러, 피라밍크스, 스큐브, 타워, 플로피 아홉 가지 3D 큐브를 손가락이나 마우스로 돌려 맞춘다. 단계별 레벨과 별, 다음 수를 알려 주는 힌트, 애니메이션 공식 안내가 있다. A Rubik's cube style twisty puzzle simulator with levels, solver hints and algorithm guide in Korean.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>큐브 놀이터</h1>
+  <nav id="picker" aria-label="큐브 고르기"></nav>
+</header>
+<main>
+  <section id="stage" aria-label="큐브">
+    <canvas id="cv" aria-label="3D 큐브. 조각을 끌면 층이 돌고 빈 곳을 끌면 시점이 돕니다."></canvas>
+    <div id="hud"><div><strong id="ttl"></strong><span id="goal"></span></div><div id="nums"><b id="mv"></b><b id="tm"></b></div></div>
+    <p id="tipline"></p>
+    <p id="load">큐브를 조립하는 중이에요</p>
+    <div id="tools">
+      <button id="undo">되돌리기</button><button id="redo">다시</button><button id="reset">처음부터</button><button id="cam">시점 맞추기</button><button id="hintgo" class="hot">힌트</button>
+    </div>
+    <div id="win" hidden role="dialog" aria-label="결과"></div>
+  </section>
+  <section id="panel">
+    <div id="tabs" role="tablist"></div>
+    <div id="body"></div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/data.js"></script>
+<script src="js/view.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
