@@ -83,7 +83,7 @@ function heightAt(x, z) {
 const COARSE = matchMedia('(pointer: coarse)').matches;
 // 기기별 설정 (세이브와 따로 저장)
 const SETTINGS_KEY = 'wanderers-isle-settings';
-const settings = { sound: true, quality: 'high', autoEquip: true, vibrate: true };
+const settings = { sound: true, music: true, quality: 'high', autoEquip: true, vibrate: true };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch { /* 저장 불가 환경 */ }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 저장 불가 환경 */ } }
 const CAN_VIBRATE = 'vibrate' in navigator; // 아이폰은 지원하지 않는다
@@ -1156,7 +1156,29 @@ function buildChest(golden) {
   return g;
 }
 
+function buildField() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(2.1, 0.22, 2.1), mat(0x7a4f2c), 0, 0.02, 0));
+  for (const z of [-0.6, 0, 0.6]) g.add(mesh(new THREE.BoxGeometry(1.8, 0.16, 0.34), mat(0x5b3a20), 0, 0.14, z));
+  return g;
+}
+const CROPS = {
+  carrot: { name: '당근', seed: 'seedc', time: 180e3, n: [2, 3], leaf: 0x4fae3a, fruit: 0xff8a2a, r: 0.13 },
+  pumpkin: { name: '호박', seed: 'seedp', time: 480e3, n: [2, 3], leaf: 0x3d8f3a, fruit: 0xf07a1c, r: 0.26 },
+};
+function buildCrop(id) {
+  const g = new THREE.Group(), c = CROPS[id];
+  for (const x of [-0.6, 0, 0.6]) for (const z of [-0.6, 0, 0.6]) {
+    if (id === 'pumpkin' && (x + z) % 1.2) continue;
+    const p = new THREE.Group(); p.position.set(x, 0.2, z); p.rotation.y = x * 7 + z * 3;
+    for (let i = 0; i < 4; i++) { const l = mesh(new THREE.ConeGeometry(0.07, 0.5, 4), mat(c.leaf), Math.cos(i * 1.57) * 0.08, 0.24, Math.sin(i * 1.57) * 0.08); l.rotation.set(Math.sin(i * 1.57) * 0.5, 0, -Math.cos(i * 1.57) * 0.5); p.add(l); }
+    const f = mesh(new THREE.SphereGeometry(c.r, 10, 7), mat(c.fruit), 0, c.r * 0.6, id === 'pumpkin' ? 0.24 : 0); f.scale.y = 0.8; f.name = 'fruit'; p.add(f);
+    g.add(p);
+  }
+  return g;
+}
 const BUILD_DEFS = {
+  field: { name: '텃밭', build: buildField, r: 1.3, walk: true },
   campfire: { name: '모닥불', build: buildCampfire, r: 0.9 },
   fence: { name: '나무 울타리', build: buildFence, r: 0.5 },
   flower: { name: '꽃 화분', build: buildFlower, r: 0.4 },
@@ -1257,8 +1279,11 @@ function weaponDesc(w) {
 // ============================================================
 const state = {
   level: 1, xp: 0, gold: 0, hp: 100,
-  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0, frost: 0 },
+  res: { wood: 0, stone: 0, berry: 0, potion: 1, fiber: 0, hide: 0, bone: 0, ore: 0, frost: 0,
+    fish: 0, goldfish: 0, seedc: 0, seedp: 0, carrot: 0, pumpkin: 0, grill: 0, soup: 0, pie: 0, feast: 0 },
+  meal: null, town: {}, job: null, jobs: 0, // 먹은 요리, 지은 마을 건물, 하고 있는 의뢰, 끝낸 의뢰 수
   items: [], store: [], equipped: null, armor: null, ring: null, bagLv: 0,
+  ranks: { spin: 1 }, skills: ['spin', null], // 배운 단계, 버튼에 올린 기술
   look: { head: 0, helm: true }, // 얼굴 번호, 투구 보이기
   quest: 0, questActive: false, questBase: 0,
   kills: { slime: 0, skeleton: 0, golem: 0, frostslime: 0, wolf: 0, shaman: 0, giant: 0 }, frostSeen: false,
@@ -1266,31 +1291,152 @@ const state = {
   openedChests: [], time: 0.28, spawn: { x: 0, z: 4 },
 };
 const xpNeed = () => Math.round(60 * Math.pow(state.level, 1.45));
+// 레벨마다 1점. 기술을 배우거나 능력을 키운다
+const SKILLS = {
+  spin: { icon: '🌀', name: '회오리 베기', lv: 1, cd: 6, desc: r => `둘레의 적에게 공격력 ${Math.round((1.4 + r * 0.2) * 100)}% 피해` },
+  bolt: { icon: '⚡', name: '번개 사슬', lv: 3, cd: 8, desc: r => `가까운 적 ${2 + r}마리에게 번지며 ${Math.round((1.2 + r * 0.2) * 100)}% 피해` },
+  leap: { icon: '💥', name: '도약 강타', lv: 5, cd: 9, desc: r => `적에게 뛰어들어 ${Math.round((1.8 + r * 0.25) * 100)}% 피해를 주고 기절시킨다` },
+  ward: { icon: '🛡️', name: '수호막', lv: 7, cd: 18, desc: r => `체력 ${10 + r * 4}%를 회복하고 5초 동안 피해를 절반으로 줄인다` },
+  nova: { icon: '❄️', name: '서리 폭발', lv: 9, cd: 12, desc: r => `넓게 ${Math.round((1 + r * 0.15) * 100)}% 피해를 주고 4초 동안 느리게 한다` },
+};
+const PASSIVES = {
+  power: { icon: '💪', name: '힘', desc: r => `공격력 +${r * 3}%` },
+  vital: { icon: '❤️', name: '맷집', desc: r => `최대 체력 +${r * 4}%` },
+  swift: { icon: '👟', name: '날쌤', desc: r => `치명타와 이동 속도 +${r}%` },
+  focus: { icon: '🧠', name: '집중', desc: r => `기술 재사용 시간 -${r * 3}%` },
+};
+const SKILL_MAX = 5, PASSIVE_MAX = 10;
+const rank = id => state.ranks[id] || 0;
+const pointsLeft = () => state.level - 1 - (Object.values(state.ranks).reduce((a, b) => a + b, 0) - 1); // 회오리 1단계는 공짜
+const respecCost = () => 30 * state.level;
+// 요리: 먹으면 체력을 채우고 한동안 힘이 난다
+const MEALS = {
+  grill: { name: '구운 생선', price: 12, heal: 0.25, time: 180, pow: 0.08, desc: '체력 25% 회복, 3분 동안 공격력 +8%' },
+  soup: { name: '당근 수프', price: 16, heal: 0.3, time: 180, regen: 0.004, desc: '체력 30% 회복, 3분 동안 체력이 천천히 차오른다' },
+  pie: { name: '호박 파이', price: 28, heal: 0.3, time: 240, tough: 0.12, desc: '체력 30% 회복, 4분 동안 받는 피해 -12%' },
+  feast: { name: '황금 잉어 정식', price: 55, heal: 0.5, time: 300, pow: 0.15, ms: 8, desc: '체력 50% 회복, 5분 동안 공격력 +15%, 이동 속도 +8%' },
+};
+const meal = k => (state.meal && MEALS[state.meal.id][k]) || 0;
 const SLOT_KEY = { weapon: 'equipped', armor: 'armor', ring: 'ring' };
 const worn = slot => state.items.find(i => i.id === state[SLOT_KEY[slot]]);
 const weapon = () => worn('weapon') || state.items.find(i => slotOf(i) === 'weapon');
 const isWorn = w => w === weapon() || w === worn('armor') || w === worn('ring');
 const bonus = k => (weapon()?.[k] || 0) + (worn('armor')?.[k] || 0) + (worn('ring')?.[k] || 0); // 장착한 장비의 합
-const maxHp = () => 100 + (state.level - 1) * 12 + bonus('hp');
-const baseDmg = () => 5 * !weapon() + bonus('dmg') + (state.level - 1) * 2;
-const critChance = () => Math.min(0.75, 0.12 + bonus('crit') / 100);
+const maxHp = () => Math.round((100 + (state.level - 1) * 12 + bonus('hp')) * (1 + rank('vital') * 0.04));
+const baseDmg = () => Math.round((5 * !weapon() + bonus('dmg') + (state.level - 1) * 2) * (1 + rank('power') * 0.03 + meal('pow')));
+const critChance = () => Math.min(0.75, 0.12 + (bonus('crit') + rank('swift')) / 100);
 const guard = () => bonus('def') / (bonus('def') + 50); // 받는 피해 감소 비율
-const moveMult = () => 1 + bonus('ms') / 100;
+const moveMult = () => 1 + (bonus('ms') + rank('swift') + meal('ms')) / 100;
 
 // ============================================================
 // 사운드 (WebAudio로 간단한 효과음)
 // ============================================================
-let actx;
+// ---------- 소리 ----------
+function audio() {
+  if (!actx) {
+    actx = new AudioContext();
+    const comp = actx.createDynamicsCompressor(); comp.connect(actx.destination);
+    const bus = v => { const g = actx.createGain(); g.gain.value = v; g.connect(comp); return g; };
+    master = { sfx: bus(1), music: bus(settings.music ? 0.5 : 0) };
+    const n = actx.sampleRate, buf = actx.createBuffer(1, n, n), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    master.noise = buf;
+  }
+  if (actx.state === 'suspended' && !document.hidden) actx.resume();
+}
+function puff(freq, dur, vol, type = 'lowpass', to = freq, at = 0) { // 바람 · 타격 같은 잡음 소리
+  const t = actx.currentTime + at, s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = master.noise; s.loop = true; f.type = type; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(master.sfx); s.start(t, Math.random() * 0.5); s.stop(t + dur);
+}
+const later = (ms, ...a) => setTimeout(() => sfx(...a), ms);
+const SOUNDS = {
+  swing: () => puff(900, 0.14, 0.1, 'bandpass', 2600),
+  hit: () => { puff(1400, 0.1, 0.28, 'lowpass', 200); sfx(150, 0.1, 'sine', 0.16, -90); },
+  crit: () => { puff(2600, 0.16, 0.34, 'lowpass', 200); sfx(130, 0.16, 'sine', 0.2, -80); sfx(1500, 0.12, 'triangle', 0.05, 500); },
+  hurt: () => { puff(700, 0.16, 0.3, 'lowpass', 120); sfx(120, 0.18, 'triangle', 0.14, -50); },
+  chop: () => { puff(1100, 0.07, 0.24, 'bandpass', 500); sfx(210, 0.07, 'triangle', 0.14, -90); },
+  mine: () => { puff(4200, 0.05, 0.14, 'bandpass', 2500); sfx(1150, 0.09, 'triangle', 0.07, -250); },
+  gem: () => { sfx(1560, 0.25, 'sine', 0.07); later(50, 2080, 0.3, 'sine', 0.05); },
+  spin: () => { puff(500, 0.42, 0.22, 'bandpass', 2400); },
+  bolt: () => { puff(6000, 0.28, 0.3, 'highpass', 900); sfx(900, 0.2, 'sawtooth', 0.05, -700); },
+  ice: () => { puff(5000, 0.5, 0.16, 'highpass', 2500); [1320, 1760, 2350].forEach((f, i) => later(i * 45, f, 0.3, 'sine', 0.06)); },
+  ward: () => [392, 523, 784].forEach((f, i) => later(i * 70, f, 0.5, 'sine', 0.08)),
+  slam: () => { puff(500, 0.45, 0.5, 'lowpass', 60); sfx(80, 0.4, 'sine', 0.25, -40); },
+  level: () => [523, 659, 784, 1047].forEach((f, i) => later(i * 80, f, 0.3, 'triangle', 0.08)),
+  forge: () => [0, 170, 340].forEach((ms, i) => setTimeout(() => { sfx(1400 + i * 160, 0.25, 'triangle', 0.08); puff(3800, 0.06, 0.2, 'bandpass'); }, ms)),
+  fail: () => { sfx(300, 0.25, 'triangle', 0.08, -140); },
+  step: () => puff(inFrost(player.pos.z) ? 2600 : 700, 0.06, 0.035, 'bandpass'),
+};
+function sound(name) { if (!settings.sound) return; try { audio(); SOUNDS[name](); } catch { /* 오디오 불가 환경 */ } }
+
+// 배경음악: 음표를 그때그때 연주한다 (파일이 없어 내려받을 것도 없다)
+const N = s => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0);
+const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+const TRACKS = { // 빠르기, 화음(근음, 단조인지), 가락에 쓰는 음계, 악기
+  village: { bpm: 92, chords: [['C'], ['A', 1], ['F'], ['G']], scale: [0, 2, 4, 7, 9], root: 'C', lead: 'triangle', dens: 0.55, pluck: 1 },
+  field: { bpm: 100, chords: [['G'], ['D'], ['E', 1], ['C']], scale: [0, 2, 4, 7, 9], root: 'G', lead: 'triangle', dens: 0.42, pluck: 1, drum: 0.4 },
+  night: { bpm: 66, chords: [['A', 1], ['F'], ['D', 1], ['E', 1]], scale: [0, 3, 5, 7, 10], root: 'A', lead: 'sine', dens: 0.26 },
+  frost: { bpm: 72, chords: [['E', 1], ['C'], ['G'], ['D']], scale: [0, 3, 5, 7, 10], root: 'E', lead: 'sine', dens: 0.4, bell: 1 },
+  boss: { bpm: 138, chords: [['D', 1], ['D', 1], ['Bb'], ['A', 1]], scale: [0, 3, 5, 7, 10], root: 'D', lead: 'sawtooth', dens: 0.6, drum: 1, bass: 1 },
+};
+const music = { track: null, step: 0, next: 0, out: null, phrase: [], last: 4 };
+function note(midi, t, dur, type, vol, attack = 0.01) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = hz(midi);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(music.out); o.start(t); o.stop(t + dur + 0.02);
+}
+function pickTrack() {
+  if (enemies.some(e => e.def.boss && e.aggroed && !e.dead && e.pos.distanceTo(player.pos) < 32)) return 'boss';
+  if (inFrost(player.pos.z)) return 'frost';
+  if (safeZone(player.pos.x, player.pos.z)) return 'village';
+  return isNight() ? 'night' : 'field';
+}
+function updateMusic() {
+  if (!settings.music || !actx || actx.state !== 'running') return;
+  const want = pickTrack(), now = actx.currentTime;
+  if (want !== music.track) { // 앞 음악은 서서히 줄이고 새 음악을 시작
+    if (music.out) { const old = music.out; old.gain.setTargetAtTime(0.0001, now, 0.5); setTimeout(() => old.disconnect(), 3000); }
+    music.out = actx.createGain(); music.out.gain.setValueAtTime(0.0001, now); music.out.gain.linearRampToValueAtTime(1, now + 1.5); music.out.connect(master.music);
+    Object.assign(music, { track: want, step: 0, next: now + 0.15, phrase: [], last: 4 });
+  }
+  if (music.next < now) music.next = now + 0.05; // 멈췄다 돌아온 경우 밀린 음을 몰아 치지 않는다
+  const T = TRACKS[music.track], beat = 30 / T.bpm; // 8분음표
+  while (music.next < now + 0.35) {
+    const st = music.step++, t = music.next, inBar = st % 8, bar = Math.floor(st / 8), [r, minor] = T.chords[bar % 4], root = 48 + N(r);
+    music.next += beat;
+    const chord = [0, minor ? 3 : 4, 7];
+    if (inBar === 0) { for (const c of chord) note(root + 12 + c, t, beat * 8.5, 'sine', 0.05, beat * 1.5); if (!T.bass) note(root - 12, t, beat * 7, 'triangle', 0.13, 0.03); }
+    if (T.bass && inBar % 2 === 0) note(root - 12, t, beat * 1.6, 'triangle', 0.2);
+    if (T.pluck && inBar % 2 === 1) note(root + 12 + chord[(inBar >> 1) % 3], t, 0.35, 'triangle', 0.045);
+    if (T.drum && settings.music) { if (inBar % 4 === 0) note(28, t, 0.14, 'sine', 0.3 * T.drum); if (inBar % 4 === 2) note(88, t, 0.03, 'square', 0.02 * T.drum); }
+    // 가락: 두 마디를 만들어 한 번 되풀이하면 노래처럼 들린다
+    const i = st % 16;
+    if (st % 32 === 0) music.phrase = Array.from({ length: 16 }, (_, k) => Math.random() < (k % 4 === 0 ? T.dens + 0.3 : k % 2 ? T.dens * 0.45 : T.dens) ? (music.last = clamp(music.last + randi(-2, 2), 0, 9)) : null);
+    const p = music.phrase[i];
+    if (p !== null && p !== undefined && bar % 8 !== 7) {
+      const m = 60 + N(T.root) - (N(T.root) > 6 ? 12 : 0) + 12 * Math.floor(p / 5) + T.scale[p % 5];
+      note(m + (T.bell ? 12 : 0), t, T.bell ? 1.6 : 0.55, T.lead, T.lead === 'sawtooth' ? 0.035 : 0.085);
+      if (T.bell) note(m + 24, t, 0.7, 'sine', 0.025);
+    }
+  }
+}
+document.addEventListener('visibilitychange', () => { if (actx) { if (document.hidden) actx.suspend(); else actx.resume(); } });
+addEventListener('pointerdown', () => { if (actx && actx.state === 'suspended') actx.resume(); }, true);
+let actx, master = null; // master: { sfx, music }
 function sfx(freq = 440, dur = 0.08, type = 'square', vol = 0.06, slide = 0) {
   if (!settings.sound) return;
   try {
-    actx = actx || new AudioContext();
+    audio();
     const o = actx.createOscillator(), gn = actx.createGain();
     o.type = type; o.frequency.value = freq;
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), actx.currentTime + dur);
     gn.gain.setValueAtTime(vol, actx.currentTime);
     gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-    o.connect(gn).connect(actx.destination);
+    o.connect(gn).connect(master.sfx);
     o.start(); o.stop(actx.currentTime + dur);
   } catch { /* 오디오 불가 환경 */ }
 }
@@ -1527,7 +1673,7 @@ shrineChest = addChest('shrine', SHRINE.x, SHRINE.z, true, true);
 // ============================================================
 const player = {
   mesh: buildPlayer(), pos: new THREE.Vector3(0, 2, 5), vy: 0, face: Math.PI, onGround: true,
-  atkCd: 0, swing: 0, spin: 0, qCd: 0, roll: 0, rollCd: 0, rollDir: new THREE.Vector2(), inv: 0, dead: false, walk: 0, gliding: false,
+  atkCd: 0, swing: 0, spin: 0, roll: 0, cds: [0, 0], ward: 0, leap: null, rollCd: 0, rollDir: new THREE.Vector2(), inv: 0, dead: false, walk: 0, gliding: false,
 };
 scene.add(player.mesh);
 const playerGlow = new THREE.PointLight(0xffd49a, 0, 9, 1.5); // 밤에 주변을 비추는 등불
@@ -1599,7 +1745,7 @@ addEventListener('keydown', e => {
   if (k === 'o') togglePanel('set');
   if (uiOpen) return;
   if (k === 'e') interact();
-  if (k === 'q') whirlwind();
+  if (k === 'q') useSkill(0);
   if (k === 'r') { if (buildMode) { buildMode.rot += Math.PI / 4; } else usePotion(); }
   if (k === 'shift') dodge();
 });
@@ -1713,7 +1859,8 @@ function touchAct(act, down) {
   if (act === 'attack') { if (buildMode) placeBuild(); else { attackHeld = true; attack(); } }
   if (act === 'jump') keys[' '] = true;
   if (act === 'roll') dodge();
-  if (act === 'skill') whirlwind();
+  if (act === 'skill') useSkill(0);
+  if (act === 'skill2') useSkill(1);
   if (act === 'use') interact();
   if (act === 'potion') usePotion();
 }
@@ -1797,11 +1944,26 @@ const MONSTER_MESH = {
   slime: elite => buildSlime(elite ? 0xb05aff : pick([0x62d26f, 0x5ac8e8, 0xf2c94e])), skeleton: buildSkeleton, golem: () => buildGolem(),
   frostslime: buildFrostSlime, wolf: buildWolf, shaman: buildShaman, giant: buildGiant,
 };
+// 지역마다 정해진 몬스터 레벨. 내 레벨이 훨씬 높아져도 다섯 단계 아래까지는 따라온다
+const BOSS_LEVEL = { golem: 7, giant: 13 };
+function areaLevel(x, z) {
+  if (inFrost(z)) return Math.min(12, 8 + Math.floor(Math.max(0, Math.hypot(x - FCAMP.x, z - FCAMP.z) - 16) / 18));
+  return clamp(1 + Math.floor((Math.hypot(x, z) - 28) / 13), 1, 6);
+}
+const levelColor = d => d >= 3 ? '#ff5a4a' : d >= 1 ? '#ffb35a' : d >= -2 ? '#ffffff' : '#9fd89a'; // 나보다 강하면 빨강, 약하면 초록
+const LEVEL_TEX = new Map();
+function levelSprite(level, color) { // 같은 숫자는 그림을 함께 쓴다
+  const k = level + color;
+  if (!LEVEL_TEX.has(k)) LEVEL_TEX.set(k, makeLabel(`Lv ${level}`, color, 36));
+  const s = LEVEL_TEX.get(k).clone(); s.scale.multiplyScalar(0.88);
+  return s;
+}
 const hpBarGeo = new THREE.PlaneGeometry(1, 0.12);
 class Enemy {
   constructor(type, x, z, elite = false) {
     this.type = type; this.def = ETYPES[type]; this.elite = elite;
-    const lvlScale = 1 + (state.level - 1) * 0.12;
+    this.level = Math.max(BOSS_LEVEL[type] || areaLevel(x, z) + (elite ? 1 : 0), state.level - 5);
+    const lvlScale = 1 + (this.level - 1) * 0.12;
     this.maxHp = Math.round(this.def.hp * lvlScale * (elite ? 2.5 : 1));
     this.hp = this.maxHp;
     this.mesh = MONSTER_MESH[type](elite);
@@ -1824,7 +1986,8 @@ class Enemy {
       scene.add(this.label);
     }
   }
-  damage() { return Math.round(this.def.dmg * (1 + (state.level - 1) * 0.1) * (this.elite ? 1.6 : 1)); }
+  clear() { for (const o of [this.mesh, this.bar, this.label, this.tag]) if (o) scene.remove(o); }
+  damage() { return Math.round(this.def.dmg * (1 + (this.level - 1) * 0.1) * (this.elite ? 1.6 : 1)); }
   strike(mult = 1) { if (!player.dead) damagePlayer(Math.round(this.damage() * mult), this.pos, false, this.def.slow); }
   shoot(spread) { shootIce(this.pos, Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z) + spread, this.damage(), this.def.slow, this.def.boss ? 1.5 : 1); }
   hit(dmg, from, crit) {
@@ -1842,18 +2005,19 @@ class Enemy {
   die() {
     this.dead = 0.001;
     this.bar.visible = false;
+    if (this.tag) this.tag.visible = false;
     if (this.label) this.label.visible = false;
     state.kills[this.type] = (state.kills[this.type] || 0) + 1;
     if (this.rig) { this.rig.unlock(); this.rig.once('Death_C_Skeletons', 1.2, 0.08, 99); }
-    gainXp(Math.round(this.def.xp * (this.elite ? 3 : 1) * (1 + (state.level - 1) * 0.1)));
+    gainXp(Math.round(this.def.xp * (this.elite ? 3 : 1) * (1 + (this.level - 1) * 0.12)));
     const n = randi(...this.def.gold) * (this.elite ? 3 : 1);
     dropGold(this.pos, n);
     const chance = this.def.boss ? 1 : this.elite ? 0.9 : this.def.drop ?? (this.type === 'skeleton' ? 0.4 : 0.25);
     if (Math.random() < chance) {
       const r = this.def.boss ? Math.max(2, rollRarity(2)) : rollRarity(this.elite ? 1.5 : 0);
-      dropItem(this.pos, makeGear(state.level, r));
+      dropItem(this.pos, makeGear(this.level, r));
     }
-    if (this.def.boss) dropItem(this.pos, makeWearable(pick(['armor', 'ring']), state.level + 1, Math.max(2, rollRarity(2))));
+    if (this.def.boss) dropItem(this.pos, makeWearable(pick(['armor', 'ring']), this.level + 1, Math.max(2, rollRarity(2))));
     for (const [k, p, lo, hi] of ENEMY_MATS[this.type]) if (this.elite || Math.random() < p) addRes(k, randi(lo, hi) * (this.elite ? 2 : 1), this.pos);
     sfx(180, 0.25, 'sawtooth', 0.05, -120);
     if (this.def.boss) { toast(`🏔️ ${this.def.name}을 쓰러뜨렸다!`, '#ffb35a'); bossTimer[this.type] = 180; }
@@ -1864,14 +2028,14 @@ class Enemy {
     if (this.dead && this.rig) {
       this.dead += dt; this.rig.update(dt);
       if (this.dead > 1.3) this.mesh.position.y -= dt * 1.2; // 땅속으로 가라앉기
-      if (this.dead > 2.2) { scene.remove(this.mesh, this.bar); if (this.label) scene.remove(this.label); return false; }
+      if (this.dead > 2.2) { this.clear(); return false; }
       return true;
     }
     if (this.dead) {
       this.dead += dt;
       this.mesh.scale.setScalar(Math.max(0.01, (this.elite ? 1.4 : 1) * (1 - this.dead * 2)));
       this.mesh.rotation.z = this.dead * 4;
-      if (this.dead > 0.5) { scene.remove(this.mesh, this.bar); if (this.label) scene.remove(this.label); return false; }
+      if (this.dead > 0.5) { this.clear(); return false; }
       return true;
     }
     if (this.burn > 0) {
@@ -1902,7 +2066,7 @@ class Enemy {
         // 공격 판정
         this.atkCd = this.def.boss ? 2.2 : this.def.ranged ? 2.4 : 1.3;
         if (this.act === 'slam') { // 거인의 내려찍기: 뛰어오르거나 구르면 피할 수 있다
-          ring(this.pos, SLAM_R, 0x9fe8ff); sfx(55, 0.5, 'sawtooth', 0.1); shake = 0.7;
+          ring(this.pos, SLAM_R, 0x9fe8ff); sound('slam'); shake = 0.7;
           if (dist < SLAM_R && player.onGround) this.strike(1.2);
         } else if (this.act === 'volley') for (let i = -2; i <= 2; i++) this.shoot(i * 0.22);
         else if (this.def.ranged) this.shoot(0);
@@ -1967,12 +2131,19 @@ class Enemy {
       if (ud.tail) ud.tail.rotation.y = Math.sin(this.t * 4) * 0.3;
       if (ud.arms) { const up = this.windup > 0 ? -2.4 : sw * 0.6; ud.arms[0].rotation.x = up; ud.arms[1].rotation.x = this.windup > 0 ? -2.4 : -sw * 0.6; }
           }
+    if (this.tagFor !== state.level) { // 내 레벨이 바뀌면 색도 바뀐다
+      this.tagFor = state.level;
+      if (this.tag) scene.remove(this.tag);
+      this.tag = levelSprite(this.level, levelColor(this.level - state.level)); scene.add(this.tag);
+    }
     const top = (this.def.top || (this.def.boss ? 4.6 : this.rig ? 2.6 : ud.paws ? 1.9 : 1.4)) * (this.elite ? 1.4 : 1);
     this.bar.position.set(this.pos.x, this.pos.y + top, this.pos.z);
     this.bar.quaternion.copy(camera.quaternion);
     this.fg.scale.x = Math.max(0, this.hp / this.maxHp);
     this.fg.position.x = -(1 - this.fg.scale.x) / 2;
-    if (this.label) this.label.position.set(this.pos.x, this.pos.y + top + 0.5, this.pos.z);
+    this.tag.visible = dist < (this.def.boss ? 40 : 20);
+    this.tag.position.set(this.pos.x, this.pos.y + top + 0.38, this.pos.z);
+    if (this.label) this.label.position.set(this.pos.x, this.pos.y + top + 0.85, this.pos.z);
     return true;
   }
 }
@@ -1990,7 +2161,7 @@ const shots = [], SHOT_GEO = new THREE.OctahedronGeometry(0.28), SHOT_MAT = new 
 function shootIce(pos, a, dmg, slow, size) {
   const m = new THREE.Mesh(SHOT_GEO, SHOT_MAT); m.scale.set(size, size, size * 1.9); m.rotation.y = a;
   m.position.set(pos.x + Math.sin(a) * 0.9 * size, pos.y + 1.1, pos.z + Math.cos(a) * 0.9 * size); scene.add(m);
-  shots.push({ m, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dmg, slow, r: 0.55 + size * 0.2 }); sfx(900, 0.12, 'triangle', 0.03, -300);
+  shots.push({ m, vx: Math.sin(a) * 10, vz: Math.cos(a) * 10, t: 0, dmg, slow, r: 0.55 + size * 0.2 }); sound('ice');
 }
 function updateShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
@@ -2054,7 +2225,7 @@ function rollDamage() {
 function onHitEnemy(e, mult = 1) {
   let [d, crit] = rollDamage();
   d = Math.max(1, Math.round(d * mult));
-  e.hit(d, player.pos, crit);
+  e.hit(d, player.pos, crit); sound(crit ? 'crit' : 'hit');
   const w = weapon();
   if (w?.frost && !e.def.boss) e.slow = w.frost;
   if (w?.fire) { e.burn = 2; e.burnDmg = w.fire; }
@@ -2073,7 +2244,7 @@ function attack() {
     const mg = mouseGround();
     if (mg) player.face = Math.atan2(mg.x - player.pos.x, mg.z - player.pos.z);
   }
-  sfx(520, 0.06, 'triangle', 0.04, -300);
+  sound('swing');
   {
     const seq = isTwoHanded(w) ? ['2H_Melee_Attack_Chop'] : w?.base === '단검' ? ['1H_Melee_Attack_Stab', '1H_Melee_Attack_Slice_Diagonal']
       : ['1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop'];
@@ -2098,17 +2269,68 @@ function attack() {
   }
   if (hitSomething) sfx(160, 0.07, 'square', 0.05);
 }
-function whirlwind() {
-  if (player.dead || player.qCd > 0) return;
-  player.qCd = 6; player.spin = 0.55;
-  { const an = player.mesh.userData.anim; an.once('2H_Melee_Attack_Spinning', an.dur('2H_Melee_Attack_Spinning') / 0.6, 0.05, 0.55); }
-  sfx(300, 0.4, 'sawtooth', 0.05, 400);
-  for (const e of enemies) {
-    if (!e.dead && e.pos.distanceTo(player.pos) < 4.2 + e.def.r) onHitEnemy(e, 1.6);
-  }
-  for (const c of crystals) if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 4.5) lightCrystal(c);
-  ring(player.pos, 4.2, 0xbfe9ff);
+const cooldown = id => SKILLS[id].cd * (1 - rank('focus') * 0.03);
+function useSkill(slot) {
+  const id = state.skills[slot];
+  if (!id) { if (slot) toast('✨ 성장 메뉴에서 기술을 배워 올리자'); return; }
+  if (player.dead || uiOpen || player.cds[slot] > 0 || player.roll > 0) return;
+  if (CAST[id](rank(id)) === false) return;
+  player.cds[slot] = cooldown(id);
 }
+const foesNear = (x, z, r) => enemies.filter(e => !e.dead && Math.hypot(e.pos.x - x, e.pos.z - z) < r + e.def.r);
+const lightNear = r => { for (const c of crystals) if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < r) lightCrystal(c); };
+function lineFx(a, b, color) { // 두 점을 잇는 번개
+  const pts = Array.from({ length: 9 }, (_, i) => new THREE.Vector3().lerpVectors(a, b, i / 8).add(i % 8 ? new THREE.Vector3(rand(-0.3, 0.3), rand(-0.3, 0.3), rand(-0.3, 0.3)) : new THREE.Vector3()));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.1), 16, 0.07, 4), new THREE.MeshBasicMaterial({ color, transparent: true }));
+  scene.add(m); effects.push({ m, t: 0, dur: 0.3, update(t) { m.material.opacity = 1 - t / this.dur; } });
+}
+const CAST = {
+  spin(r) {
+    player.spin = 0.55;
+    { const an = player.mesh.userData.anim; an.once('2H_Melee_Attack_Spinning', an.dur('2H_Melee_Attack_Spinning') / 0.6, 0.05, 0.55); }
+    sound('spin');
+    for (const e of foesNear(player.pos.x, player.pos.z, 4.2)) onHitEnemy(e, 1.4 + r * 0.2);
+    lightNear(4.5); ring(player.pos, 4.2, 0xbfe9ff);
+  },
+  bolt(r) {
+    let from = player.pos, first = true;
+    const left = new Set(foesNear(player.pos.x, player.pos.z, 11));
+    if (!left.size) { toast('⚡ 가까이에 적이 없다'); return false; }
+    player.mesh.userData.anim.once('Spellcast_Shoot', 2, 0.05, 0.35); sound('bolt');
+    for (let i = 0; i < 2 + r && left.size; i++) {
+      const e = [...left].sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from))[0];
+      if (!first && e.pos.distanceTo(from) > 7) break;
+      if (first) player.face = Math.atan2(e.pos.x - player.pos.x, e.pos.z - player.pos.z);
+      lineFx(from.clone().add(UP1), e.pos.clone().add(UP1), 0xbfe4ff);
+      left.delete(e); from = e.pos.clone(); first = false; onHitEnemy(e, 1.2 + r * 0.2);
+    }
+  },
+  leap(r) {
+    const t = foesNear(player.pos.x, player.pos.z, 9).sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
+    if (t) player.face = Math.atan2(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
+    const d = t ? Math.max(0, t.pos.distanceTo(player.pos) - t.def.r - 0.8) : 5;
+    player.leap = { t: 0.38, vx: Math.sin(player.face) * d / 0.38, vz: Math.cos(player.face) * d / 0.38, r };
+    player.inv = Math.max(player.inv, 0.5);
+    { const an = player.mesh.userData.anim; an.once('2H_Melee_Attack_Chop', an.dur('2H_Melee_Attack_Chop') / 0.62, 0.05, 0.6); } sound('spin');
+  },
+  ward(r) {
+    player.ward = 5; healPlayer(maxHp() * (0.1 + r * 0.04)); sound('ward');
+    ring(player.pos, 2.5, 0xffe08a); player.mesh.userData.anim.once('Cheer', 1.8, 0.08, 0.5);
+  },
+  nova(r) {
+    player.mesh.userData.anim.once('Spellcast_Shoot', 2, 0.05, 0.35); sound('ice');
+    for (const e of foesNear(player.pos.x, player.pos.z, 6)) { onHitEnemy(e, 1 + r * 0.15); if (!e.def.boss) e.slow = 4; }
+    lightNear(6); ring(player.pos, 6, 0x9fe8ff); ring(player.pos, 4, 0xffffff);
+  },
+};
+const UP1 = new THREE.Vector3(0, 1, 0);
+function landLeap(r) {
+  ring(player.pos, 3.8, 0xffb35a); shake = 0.5; buzz(40); sound('slam');
+  for (const e of foesNear(player.pos.x, player.pos.z, 3.8)) { onHitEnemy(e, 1.8 + r * 0.25); if (!e.def.boss) e.stun = 1.2; }
+  lightNear(4);
+}
+const wardBall = new THREE.Mesh(new THREE.SphereGeometry(1.25, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.2, depthWrite: false }));
+wardBall.visible = false; scene.add(wardBall);
 function dodge() {
   if (player.dead || player.rollCd > 0 || !player.onGround) return;
   let dx = 0, dz = 0;
@@ -2130,13 +2352,13 @@ function ring(pos, radius, color) {
 }
 function damagePlayer(dmg, from, raw = false, slow = 0) { // raw: 방어력을 무시 (낙하)
   if (player.inv > 0 || player.dead) return;
-  if (!raw) dmg = Math.max(1, Math.round(dmg * (1 - guard())));
+  if (!raw) dmg = Math.max(1, Math.round(dmg * (1 - guard()) * (player.ward > 0 ? 0.5 : 1) * (1 - meal('tough'))));
   state.hp -= dmg;
   player.inv = 0.5;
   if (slow) { if (!(player.slow > 0)) floatText('❄️ 느려짐', player.pos, '#9fe8ff', 15); player.slow = slow; }
   if (player.roll <= 0 && player.swing <= 0) player.mesh.userData.anim.once('Hit_A', 2.4, 0.04, 0.2);
   floatText('-' + dmg, player.pos, '#ff5a5a', 20);
-  sfx(110, 0.15, 'square', 0.06, -50);
+  sound('hurt');
   shake = Math.max(shake, 0.2); buzz(40);
   const k = new THREE.Vector2(player.pos.x - from.x, player.pos.z - from.z).normalize();
   player.pos.x += k.x * 0.6; player.pos.z += k.y * 0.6;
@@ -2158,6 +2380,7 @@ function killPlayer() {
     player.dead = false;
     player.mesh.userData.anim.unlock();
     state.hp = maxHp();
+    player.ward = 0;
     const at = inFrost(player.pos.z) && !inFrost(state.spawn.z) ? { x: FCAMP.x, z: FCAMP.z + 5 } : state.spawn; // 서리 섬에서 쓰러지면 야영지에서 깨어난다
     player.slow = 0; player.pos.set(at.x, heightAt(at.x, at.z), at.z); enterRegion();
     $('death').classList.add('hidden');
@@ -2170,9 +2393,9 @@ function gainXp(n) {
   while (state.xp >= xpNeed()) {
     state.xp -= xpNeed(); state.level++;
     state.hp = maxHp();
-    toast(`✨ 레벨 업! Lv ${state.level}`, '#8be36b');
+    toast(`✨ 레벨 업! Lv ${state.level} · 성장 점수 +1`, '#8be36b');
     ring(player.pos, 3, 0xfff38a); buzz([30, 50, 30]);
-    sfx(660, 0.12, 'triangle', 0.06); setTimeout(() => sfx(880, 0.18, 'triangle', 0.06), 120);
+    sound('level');
   }
 }
 function usePotion() {
@@ -2183,6 +2406,11 @@ function usePotion() {
     eatBerry();
   }
 }
+function eatMeal(id) {
+  if (player.dead || state.res[id] <= 0) return;
+  state.res[id]--; state.meal = { id, t: MEALS[id].time };
+  healPlayer(maxHp() * MEALS[id].heal); toast(`${RES_ICON[id]} ${MEALS[id].name} 냠냠. ${MEALS[id].desc.split(', ').slice(1).join(', ')}`, '#8be36b'); sound('ward'); save();
+}
 function eatBerry() {
   if (state.res.berry <= 0 || state.hp >= maxHp()) return;
   state.res.berry--; healPlayer(15); toast('🍓 열매를 먹었다');
@@ -2191,7 +2419,8 @@ function eatBerry() {
 // ============================================================
 // 채집 & 루트
 // ============================================================
-const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩', frost: '❄️' };
+const RES_ICON = { wood: '🪵', stone: '🪨', berry: '🍓', potion: '🧪', fiber: '🌿', hide: '🐾', bone: '🦴', ore: '🔩', frost: '❄️',
+  fish: '🐟', goldfish: '🐠', seedc: '🌱', seedp: '🌰', carrot: '🥕', pumpkin: '🎃', grill: '🍢', soup: '🍲', pie: '🥧', feast: '🍱' };
 function addRes(k, n, pos) {
   state.res[k] += n;
   if (pos) floatRes(k, n, pos);
@@ -2200,9 +2429,9 @@ function hitResource(r) {
   r.shake = 0.3;
   const g = weapon()?.gather || 1;
   r.hp -= 1;
-  if (r.type === 'tree') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(200, 0.08, 'square', 0.05); }
-  else if (r.type === 'crystal') sfx(1300, 0.06, 'sine', 0.05);
-  else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sfx(700, 0.05, 'square', 0.04); }
+  if (r.type === 'tree') { addRes('wood', g, new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('chop'); }
+  else if (r.type === 'crystal') sound('gem');
+  else { addRes('stone', Math.max(1, Math.ceil(g / 2)), new THREE.Vector3(r.x, r.mesh.position.y, r.z)); sound('mine'); }
   if (r.hp <= 0) {
     r.alive = false; r.mesh.visible = false; natSync(r.mesh.userData.nat); r.regrow = rand(50, 90);
     const at = new THREE.Vector3(r.x, r.mesh.position.y + 0.6, r.z);
@@ -2334,11 +2563,16 @@ function openChest(c) {
 const BAG_UP = [{ hide: 6, fiber: 6 }, { hide: 12, fiber: 10, ore: 6 }, { hide: 20, fiber: 16, ore: 14, bone: 8 }];
 const bagCap = () => 30 + state.bagLv * 10; // 장비 칸. 재료와 음식은 칸을 차지하지 않는다
 const RECIPES = [
+  { id: 'grill', name: '🍢 구운 생선', desc: MEALS.grill.desc, cost: { fish: 1 }, cook: true },
+  { id: 'soup', name: '🍲 당근 수프', desc: MEALS.soup.desc, cost: { carrot: 2, berry: 1 }, cook: true },
+  { id: 'pie', name: '🥧 호박 파이', desc: MEALS.pie.desc, cost: { pumpkin: 1, berry: 2 }, cook: true },
+  { id: 'feast', name: '🍱 황금 잉어 정식', desc: MEALS.feast.desc, cost: { goldfish: 1, carrot: 1 }, cook: true },
   { id: 'campfire', name: '🔥 모닥불', desc: '주변 체력 회복, 몬스터가 다가오지 못함', cost: { wood: 5, stone: 3 }, build: true },
   { id: 'fence', name: '🪵 나무 울타리', desc: '마을 꾸미기 / 길막기', cost: { wood: 2 }, build: true },
   { id: 'flower', name: '🌷 꽃 화분', desc: '마을을 화사하게', cost: { berry: 1, stone: 1 }, build: true },
   { id: 'lantern', name: '🏮 가로등', desc: '밤길을 밝혀준다', cost: { wood: 2, stone: 2 }, build: true },
   { id: 'storage', name: '📦 보관함', desc: '어느 보관함을 열어도 내용물은 같다', cost: { wood: 15, ore: 3 }, build: true },
+  { id: 'field', name: '🌱 텃밭', desc: '씨앗을 심어 기른다. 게임을 꺼도 자란다', cost: { wood: 6, stone: 2 }, build: true },
   { id: 'hut', name: '🏠 작은 오두막', desc: '새로운 부활 지점이 된다', cost: { wood: 25, stone: 15 }, build: true },
   { id: 'potion', name: '🧪 회복 물약', desc: '체력을 크게 회복', cost: { berry: 3 } },
   { id: 'bag', get name() { return `🎒 가방 확장 ${state.bagLv + 1}단계`; }, get desc() { return `장비 칸 ${bagCap()} → ${bagCap() + 10}`; }, get cost() { return BAG_UP[state.bagLv]; }, done: () => state.bagLv >= BAG_UP.length },
@@ -2356,12 +2590,13 @@ const RECIPES = [
 const costText = c => Object.entries(c).map(([k, v]) => `${RES_ICON[k]}${v}`).join(' ');
 const canAfford = c => Object.entries(c).every(([k, v]) => state.res[k] >= v);
 const pay = c => Object.entries(c).forEach(([k, v]) => (state.res[k] -= v));
+const canCook = () => fireNear(player.pos.x, player.pos.z, 5) || (state.town.inn && Math.hypot(player.pos.x - TOWN.inn.x, player.pos.z - TOWN.inn.z) < 7);
 function craft(r) {
-  if (r.done?.() || !canAfford(r.cost)) return;
+  if (r.done?.() || !canAfford(r.cost) || (r.cook && !canCook())) return;
   if (r.build) { closeAll(); startBuild(r); return; }
   if (r.make && bagFull()) { toast('🎒 가방이 가득 찼다. 장비를 먼저 정리하자', '#ff9a9a'); return; }
   pay(r.cost);
-  if (r.id === 'potion') addRes('potion', 1);
+  if (r.id === 'potion' || r.cook) addRes(r.id, 1);
   if (r.make) pickupItem(r.make());
   if (r.id === 'bag') { state.bagLv++; toast(`🎒 가방이 넓어졌다. 장비 칸 ${bagCap()}`); save(); }
   else if (!r.make) toast(`${r.name} 제작 완료`);
@@ -2392,7 +2627,8 @@ function updateBuild() {
   p.x = Math.round(p.x * 2) / 2; p.z = Math.round(p.z * 2) / 2;
   const r = BUILD_DEFS[buildMode.recipe.id].r;
   const h = heightAt(p.x, p.z);
-  const blocked = h < 0.6 || statics.some(s => (s.ref?.alive ?? true) && Math.hypot(s.x - p.x, s.z - p.z) < s.r + r) ||
+  const blocked = h < 0.6 || statics.some(s => (s.ref?.alive ?? true) && Math.hypot(s.x - p.x, s.z - p.z) < (s.space ?? s.r) + r) ||
+    Object.entries(TOWN).some(([id, t]) => !state.town[id] && Math.hypot(t.x - p.x, t.z - p.z) < t.r + r) ||
     Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < r + 0.5;
   buildMode.ok = !blocked;
   buildMode.ghost.position.set(p.x, h, p.z);
@@ -2417,8 +2653,8 @@ function addStructure(s, isNew) {
   m.position.set(s.x, heightAt(s.x, s.z), s.z);
   m.rotation.y = s.rot;
   scene.add(m);
-  addStatic(s.x, s.z, def.r);
-  const obj = { ...s, mesh: m };
+  const st = addStatic(s.x, s.z, def.walk ? 0 : def.r); st.space = def.r; // space: 다른 건축물이 겹치지 않게 비워 둘 넓이
+  const obj = { ...s, mesh: m, src: s };
   structures.push(obj);
   if (s.type === 'campfire' && fireLights.length < 6) {
     const L = new THREE.PointLight(0xff9a3a, 0, 14, 1.6); L.position.set(s.x, m.position.y + 1.2, s.z); scene.add(L); fireLights.push(L); obj.light = L;
@@ -2437,6 +2673,104 @@ function fireNear(x, z, r) {
 // 주민 & 퀘스트
 // ============================================================
 function buildSena() { const g = buildHero(); dressHero(g, null, { head: 4, helm: true }); return g; }
+// 마을 건물: 게시판에서 재료를 모아 지으면 새 주민이 이사 온다
+const TOWN = {
+  farm: { name: '씨앗 가게', icon: '🌱', who: '두리', x: 9.5, z: 11, r: 2.6, rot: -2.5, gold: 100, cost: { wood: 30, stone: 15 }, model: ['home_A', 4.4], desc: '두리가 이사 와 씨앗을 팔고 농작물을 비싸게 사 준다' },
+  inn: { name: '여관', icon: '🍲', who: '하나', x: -6, z: 15.5, r: 3, rot: 2.8, gold: 250, cost: { wood: 50, stone: 30, fiber: 15 }, model: ['tavern', 4.2], desc: '하나가 요리를 팔고, 아침까지 쉴 수 있다' },
+  guild: { name: '대장장이 조합', icon: '🔨', who: '무쇠', x: 16.6, z: 6, r: 2.6, rot: -1.9, gold: 500, cost: { wood: 60, ore: 25, hide: 15 }, model: ['blacksmith', 3.6], desc: '무쇠가 희귀 장비를 팔고, 강화 성공률이 10% 오른다' },
+};
+const TOWN_FOLK = {
+  farm: () => ({ id: 'duri', name: '두리', mesh: makeChar('Rogue', { scale: 0.76 }), lines: ['흙냄새가 참 좋지?', '물을 한 번 주면 훨씬 빨리 자라!', '밭은 네가 자는 동안에도 자란단다.'] }),
+  inn: () => ({ id: 'hana', name: '하나', mesh: makeChar('Barbarian', { scale: 0.74 }), lines: ['어서 와! 배고프지?', '든든히 먹고 가면 싸움이 한결 쉬워.', '밤바다에서는 황금 잉어가 더 잘 낚인대.'] }),
+  guild: () => ({ id: 'musoe', name: '무쇠', mesh: makeChar('Barbarian', { scale: 0.82, tint: 0xd8b48a }), lines: ['좋은 쇠는 거짓말을 안 해.', '+6부터는 서리 수정이 필요하지.', '아끼는 장비는 꼭 강화해 둬.'] }),
+};
+const BOARD = { x: 4.5, z: 7 };
+const townProps = {};
+function raiseTown(id) {
+  const t = TOWN[id];
+  if (townProps[id]) { scene.remove(townProps[id]); townProps[id] = null; }
+  for (let i = structures.length - 1; i >= 0; i--) { // 예전에 지어 둔 것이 자리를 막고 있으면 치우고 재료를 돌려준다
+    const o = structures[i];
+    if (Math.hypot(o.x - t.x, o.z - t.z) > t.r + BUILD_DEFS[o.type].r) continue;
+    scene.remove(o.mesh); structures.splice(i, 1); state.structures.splice(state.structures.indexOf(o.src), 1);
+    const k = statics.findIndex(q => q.x === o.x && q.z === o.z); if (k >= 0) statics.splice(k, 1);
+    for (const [r, v] of Object.entries(RECIPES.find(r => r.id === o.type).cost)) state.res[r] += v;
+  }
+  const m = propModel(t.model[0], { scale: t.model[1], ol: COARSE ? 0 : 0.008 });
+  m.position.set(t.x, heightAt(t.x, t.z) - 0.05, t.z); m.rotation.y = t.rot; scene.add(m); addStatic(t.x, t.z, t.r);
+  const lb = makeLabel(`${t.icon} ${t.name}`, '#fff3d6', 36); lb.position.set(t.x, m.position.y + 6.2, t.z); scene.add(lb);
+  const a = Math.atan2(-t.x, -t.z), home = new THREE.Vector3(t.x + Math.sin(a) * (t.r + 2.2), 0, t.z + Math.cos(a) * (t.r + 2.2));
+  const n = { ...TOWN_FOLK[id](), home, pos: home.clone(), roam: 1.6 };
+  npcs.push(n); setupNpc(n);
+}
+function placeTown() {
+  const y = heightAt(BOARD.x, BOARD.z), g = new THREE.Group();
+  for (const x of [-0.8, 0.8]) g.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.9, 6), mat(0x6b4423), x, 0.95, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.9, 1.1, 0.1), mat(0xa9784a), 0, 1.35, 0));
+  for (const [x, yy, c] of [[-0.5, 1.45, 0xfff3d6], [0.05, 1.3, 0xffe08a], [0.55, 1.5, 0xd6f0ff]]) g.add(mesh(new THREE.BoxGeometry(0.4, 0.5, 0.03), mat(c), x, yy, 0.07));
+  g.add(mesh(new THREE.BoxGeometry(2.2, 0.12, 0.5), mat(0xc0563c), 0, 2, 0));
+  g.position.set(BOARD.x, y, BOARD.z); g.rotation.y = Math.PI + 0.3; scene.add(outline(g)); addStatic(BOARD.x, BOARD.z, 0.7);
+  for (const [id, t] of Object.entries(TOWN)) { // 빈 터
+    if (state.town[id]) { raiseTown(id); continue; }
+    const p = new THREE.Group();
+    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.7, 5), mat(0x8a5a30), x * t.r * 0.8, 0.3, z * t.r * 0.8));
+    p.add(mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), mat(0xb98a58), 0, 0.95, 0), mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 5), mat(0x6b4423), 0, 0.4, 0));
+    const lb = makeLabel(`${t.icon} 빈 터`, '#fff3d6', 32); lb.scale.multiplyScalar(0.8); lb.position.y = 1.8; p.add(lb);
+    p.position.set(t.x, heightAt(t.x, t.z), t.z); scene.add(p); townProps[id] = p;
+  }
+}
+// 꾸미기 점수: 마을에 놓은 꽃 · 울타리 · 가로등이 많을수록 의뢰 보상이 오른다
+const charm = () => Math.min(50, structures.filter(s => ['flower', 'fence', 'lantern'].includes(s.type) && Math.hypot(s.x, s.z) < 26).length * 2 + Object.keys(state.town).length * 5);
+const JOBS = [
+  { kind: 'kill', key: 'slime', n: 8, lv: 1 }, { kind: 'kill', key: 'skeleton', n: 6, lv: 2 }, { kind: 'kill', key: 'wolf', n: 6, lv: 8, frost: true }, { kind: 'kill', key: 'frostslime', n: 7, lv: 8, frost: true },
+  { kind: 'give', key: 'wood', n: 20, lv: 1 }, { kind: 'give', key: 'stone', n: 14, lv: 1 }, { kind: 'give', key: 'fish', n: 3, lv: 1 }, { kind: 'give', key: 'carrot', n: 4, lv: 2 }, { kind: 'give', key: 'ore', n: 8, lv: 4 },
+];
+const jobHave = j => j.kind === 'kill' ? state.kills[j.key] - j.base : state.res[j.key];
+const jobText = j => j.kind === 'kill' ? `${ETYPES[j.key].name || j.key} ${j.n}마리 처치` : `${RES_ICON[j.key]} ${RES_INFO[j.key].name} ${j.n}개 가져오기`;
+const jobGold = () => Math.round((50 + state.level * 14) * (1 + charm() / 100));
+function openBoard() {
+  const j = state.job, btns = [];
+  let text = `꾸미기 점수 ${charm()} (의뢰 보상 +${charm()}%) · 끝낸 의뢰 ${state.jobs}개\n`;
+  if (j) {
+    const ok = jobHave(j) >= j.n;
+    text += `하고 있는 의뢰: ${jobText(j)} (${Math.min(jobHave(j), j.n)}/${j.n})`;
+    if (ok) btns.push([`✅ 보상 받기 🪙 ${jobGold()}`, finishJob]);
+    btns.push(['의뢰 그만두기', () => { state.job = null; save(); openBoard(); }]);
+  } else {
+    text += '어떤 의뢰를 맡을까? 다섯 번째마다 희귀 장비를 받는다.';
+    const day = Math.floor(state.jobs * 7 + state.level), can = JOBS.filter(q => q.lv <= state.level && (!q.frost || state.frostSeen));
+    for (let i = 0; i < Math.min(3, can.length); i++) { const q = can[(day + i * (can.length > 3 ? 2 : 1)) % can.length]; btns.push([jobText(q), () => { state.job = { kind: q.kind, key: q.key, n: q.n, base: q.kind === 'kill' ? state.kills[q.key] : 0 }; toast(`📋 의뢰: ${jobText(q)}`, '#ffd84a'); closeAll(); save(); }]); }
+  }
+  for (const [id, t] of Object.entries(TOWN)) if (!state.town[id]) btns.push([`${t.icon} ${t.name} 짓기`, () => openTown(id)]);
+  btns.push(['닫기', closeAll]);
+  openDialog('마을 게시판', text, btns);
+}
+function finishJob() {
+  const j = state.job; if (!j || jobHave(j) < j.n) return;
+  const g = jobGold();
+  if (j.kind === 'give') state.res[j.key] -= j.n;
+  state.gold += g; state.job = null; state.jobs++;
+  gainXp(30 + state.level * 12); toast(`📋 의뢰 완료! +${g}🪙`, '#8be36b'); sound('level');
+  if (state.jobs % 5 === 0) giveGear(makeGear(state.level + 1, 2));
+  save(); openBoard();
+}
+function openTown(id) {
+  const t = TOWN[id], cost = { ...t.cost }, ok = canAfford(cost) && state.gold >= t.gold;
+  openDialog(`${t.icon} ${t.name}`, `${t.desc}.\n필요한 것: 🪙 ${state.gold}/${t.gold}  ${Object.entries(cost).map(([k, v]) => `${RES_ICON[k]} ${state.res[k]}/${v}`).join('  ')}`,
+    [...(ok ? [['짓기', () => { pay(cost); state.gold -= t.gold; state.town[id] = true; raiseTown(id); closeAll(); ring(new THREE.Vector3(t.x, heightAt(t.x, t.z), t.z), 5, 0xffe08a); toast(`🎉 ${t.name}이 생기고 <b>${t.who}</b>가 이사 왔다!`, '#8be36b'); sound('forge'); save(); }]] : []), ['돌아가기', openBoard]]);
+}
+function townTalk(n, btns) { // 새 주민이 해 주는 일
+  const say = t => { $('dText').textContent = t; }, buy = (label, gold, fn) => btns.push([`${label} (${gold}🪙)`, () => { if (state.gold < gold) { say('골드가 조금 모자라네.'); return; } if (fn() === false) return; state.gold -= gold; sfx(900, 0.08, 'square', 0.04); save(); }]);
+  if (n.id === 'duri') {
+    buy('🌱 당근 씨앗 3개', 12, () => { addRes('seedc', 3); say('잘 키워 봐!'); }); buy('🌰 호박 씨앗 2개', 24, () => { addRes('seedp', 2); say('호박은 느긋하게 기다려야 해.'); });
+    btns.push(['🥕 농작물 · 물고기 팔기', () => { let g = 0; for (const k of ['carrot', 'pumpkin', 'fish', 'goldfish']) { g += Math.round(state.res[k] * RES_INFO[k].price * 1.5); state.res[k] = 0; } state.gold += g; say(g ? `싱싱한데! 모두 ${g}🪙에 살게.` : '팔 만한 게 없네.'); if (g) save(); }]);
+  }
+  if (n.id === 'hana') {
+    buy('🍢 구운 생선', 30, () => { addRes('grill', 1); say('방금 구웠어!'); }); buy('🥧 호박 파이', 70, () => { addRes('pie', 1); say('든든할 거야.'); });
+    buy('🛏️ 아침까지 쉬기', 10, () => { state.time = 0.28; state.hp = maxHp(); closeAll(); $('fade').classList.add('on'); setTimeout(() => $('fade').classList.remove('on'), 700); toast('🌅 푹 쉬었다'); });
+  }
+  if (n.id === 'musoe') { const g = 200 + state.level * 40; buy('⚔️ 희귀 장비 하나', g, () => { if (bagFull()) { say('가방부터 비우고 와.'); return false; } giveGear(makeGear(state.level, 2)); say('내가 만든 거야. 아껴 써.'); }); }
+}
 const npcs = [
   { id: 'moko', name: '모코', mesh: buildMoko(), home: new THREE.Vector3(-6, 0, -3), pos: new THREE.Vector3(-6, 0, -3),
     lines: ['오늘도 바람이 기분 좋네~ 뭉실뭉실.', '밤에는 숲이 위험해. 모닥불 곁에 있으면 몬스터가 못 다가와!', '나무는 도끼로 베면 더 많이 나온대.', '마을에 꽃을 심으면 다들 좋아할 거야!'] },
@@ -2445,12 +2779,13 @@ const npcs = [
   { id: 'sena', name: '세나', mesh: buildSena(), home: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1), pos: new THREE.Vector3(FCAMP.x + 2, 0, FCAMP.z - 1),
     lines: ['눈늑대는 몸을 웅크린 다음에 달려들어. 그때 옆으로 굴러!', '주술사는 멀리서 얼음을 쏴. 나무나 바위 뒤로 숨으면 막을 수 있어.', '푸른 수정을 캐면 전설 장비를 만들 수 있어.', '이 모닥불은 절대 꺼지지 않아. 추우면 언제든 쉬어 가.'] },
 ];
-for (const n of npcs) {
+function setupNpc(n) {
   scene.add(n.mesh);
   n.label = makeLabel(n.name, '#fff8e7', 36); scene.add(n.label);
   n.mark = makeLabel('!', '#ffd84a', 64); n.mark.scale.multiplyScalar(1.3); scene.add(n.mark);
   n.target = n.home.clone(); n.wait = 0; n.t = rand(0, 5);
 }
+npcs.forEach(setupNpc);
 const QUESTS = [
   { giver: 'moko', title: '집 지을 나무', goal: '나무 10개 모아오기',
     intro: '안녕! 너 처음 보는 얼굴이네? 나는 모코야.\n집을 고치려는데 나무가 모자라… 나무 10개만 구해줄래?\n(나무를 공격하면 목재를 얻을 수 있어)',
@@ -2468,12 +2803,12 @@ const QUESTS = [
     intro: '서쪽에 오래된 유적이 있어.\n세 개의 수정을 동시에 빛나게 하면 문이 열린대!\n수정은 금방 꺼지니까 빠르게 쳐야 해. (🌀 회오리도 써봐!)',
     progress: () => (state.shrineDone ? '상자를 열자' : ''), done: () => state.shrineChestOpened,
     finish: () => { state.gold += 120; return '그게 전설의 날개구나!\n산꼭대기에서 뛰어내려 활공해봐! 🪙 120'; } },
-  { giver: 'moko', title: '산의 수호자', goal: '북동쪽 산의 바위 골렘 처치', at: () => PEAK, base: () => state.kills.golem,
+  { giver: 'moko', title: '산의 수호자', goal: '북동쪽 산의 바위 골렘 처치 (Lv 7)', at: () => PEAK, base: () => state.kills.golem,
     intro: '이제 너라면 할 수 있을 거야.\n북동쪽 산의 바위 골렘을 쓰러뜨려 줘. 정말 강하니까 레벨을 올리고 가!',
     progress: () => '', done: () => state.kills.golem - state.questBase >= 1,
     finish: () => { giveGear(makeWeapon(state.level + 1, 3)); state.gold += 300; return '너는 이 섬의 영웅이야!\n이 전설의 무기를 받아줘. 🪙 300'; } },
   { giver: 'pio', to: 'sena', title: '바다 건너의 불빛', goal: '북쪽 나루에서 배를 타고 서리 섬의 세나 만나기', at: () => inFrost(player.pos.z) ? FCAMP : BOATS[0].dock,
-    intro: '삐릿! 북쪽 바다 건너에 불빛이 보여!\n거기엔 눈 덮인 섬이 있대. 북쪽 나루의 배를 고쳐 뒀으니 타고 가 봐.\n몬스터가 훨씬 강하니까 갑옷이랑 물약을 꼭 챙겨!',
+    intro: '삐릿! 북쪽 바다 건너에 불빛이 보여!\n거기엔 눈 덮인 섬이 있대. 북쪽 나루의 배를 고쳐 뒀으니 타고 가 봐.\n몬스터가 레벨 8은 넘으니까 갑옷이랑 물약을 꼭 챙겨!',
     progress: () => '', done: () => state.frostSeen,
     finish: () => { addRes('potion', 3); return '바다를 건너온 사람은 정말 오랜만이야! 나는 세나.\n여긴 눈늑대가 많으니 이걸 가져가. 🧪 물약 3개'; } },
   { giver: 'sena', title: '눈늑대 무리', goal: '눈늑대 5마리 처치', base: () => state.kills.wolf,
@@ -2484,7 +2819,7 @@ const QUESTS = [
     intro: '섬 곳곳에 푸른 수정이 자라고 있어.\n10개만 모아 줘. 반지로 만들어 줄게!',
     progress: () => `${Math.min(state.res.frost, 10)}/10`, done: () => state.res.frost >= 10,
     finish: () => { state.res.frost -= 10; const w = makeWearable('ring', state.level + 1, 3); w.name = `서리 수정 ${w.base}`; giveGear(w); return '자, 완성! 손가락이 조금 시원할 거야.\n남은 수정으로는 🔨에서 전설 장비를 만들 수 있어.'; } },
-  { giver: 'sena', title: '서리 거인', goal: '섬 북쪽 얼음 터의 서리 거인 처치', base: () => state.kills.giant, at: () => FBOSS,
+  { giver: 'sena', title: '서리 거인', goal: '섬 북쪽 얼음 터의 서리 거인 처치 (Lv 13)', base: () => state.kills.giant, at: () => FBOSS,
     intro: '이 섬이 얼어붙은 건 북쪽의 서리 거인 때문이야.\n바닥이 붉게 변하면 내려찍는다는 뜻이야. 뛰어오르거나 구르면서 빠져나와!',
     progress: () => '', done: () => state.kills.giant - state.questBase >= 1,
     finish: () => { const w = makeWeapon(state.level + 2, 3); w.frost = 3; w.name = `서리 거인의 ${w.base}`; giveGear(w); state.gold += 600; return '정말 거인을 쓰러뜨렸어?! 두 섬의 영웅이네.\n거인의 힘이 담긴 무기야. 🪙 600'; } },
@@ -2513,12 +2848,14 @@ function talk(n) {
       gainXp(60 * state.quest);
       sfx(660, 0.15, 'triangle', 0.06); setTimeout(() => sfx(990, 0.25, 'triangle', 0.06), 150);
     } else text = `${q.goal}… 부탁할게! ${q.progress(q)}`;
-  } else if (!q) text = { moko: '섬이 평화로워졌어. 언제든 놀러 와!', pio: '삐릿~ 너는 우리의 영웅이야!', sena: '눈이 그치면 이 섬에도 꽃이 필 거야.' }[n.id];
-  if (n.id !== 'pio') btns.push(['🧪 물약 구매 (25🪙)', () => {
+  } else if (!q) text = { moko: '섬이 평화로워졌어. 언제든 놀러 와!', pio: '삐릿~ 너는 우리의 영웅이야!', sena: '눈이 그치면 이 섬에도 꽃이 필 거야.' }[n.id] || text;
+  townTalk(n, btns);
+  if (n.id === 'moko') btns.push(['🌱 당근 씨앗 (5🪙)', () => { const ok = state.gold >= 5; if (ok) { state.gold -= 5; addRes('seedc', 1); sfx(900, 0.08, 'square', 0.04); } $('dText').textContent = ok ? '텃밭에 심으면 금방 자라!' : '음… 골드가 조금 모자라네.'; }]);
+  if (['moko', 'sena'].includes(n.id)) btns.push(['🧪 물약 구매 (25🪙)', () => {
     if (state.gold >= 25) { state.gold -= 25; addRes('potion', 1); sfx(900, 0.08, 'square', 0.04); $('dText').textContent = '매번 고마워~ 또 와!'; }
     else $('dText').textContent = '음… 골드가 조금 모자라네.';
   }]);
-  if (n.id !== 'moko') btns.push(['💰 낡은 장비 팔기', () => {
+  if (!['moko', 'duri', 'hana'].includes(n.id)) btns.push(['💰 낡은 장비 팔기', () => {
     const sell = state.items.filter(isJunk);
     if (!sell.length) { $('dText').textContent = '팔 만한 장비가 없네? (희귀 이상과 잠근 장비는 안 팔아)'; return; }
     const g = sell.reduce((s, w) => s + gearPrice(w), 0);
@@ -2547,7 +2884,7 @@ function updateNpcs(dt) {
       n.wait -= dt;
       const dx = n.target.x - n.pos.x, dz = n.target.z - n.pos.z, d = Math.hypot(dx, dz);
       if (d > 0.3) { n.pos.x += dx / d * 1.4 * dt; n.pos.z += dz / d * 1.4 * dt; n.face = Math.atan2(dx, dz); moving = true; }
-      else if (n.wait <= 0) { n.wait = rand(2, 6); n.target.set(n.home.x + rand(-4, 4), 0, n.home.z + rand(-4, 4)); }
+      else if (n.wait <= 0) { n.wait = rand(2, 6); { const r = n.roam || 4; n.target.set(n.home.x + rand(-r, r), 0, n.home.z + rand(-r, r)); }; }
     }
     n.pos.y = heightAt(n.pos.x, n.pos.z);
     n.mesh.position.copy(n.pos);
@@ -2586,7 +2923,7 @@ function sail(b) {
 // 섬을 옮겼을 때: 두고 온 적과 탄환을 치우고, 보이지 않는 풀밭은 그리지 않는다
 function enterRegion() {
   const frost = inFrost(player.pos.z);
-  for (let i = enemies.length - 1; i >= 0; i--) if (inFrost(enemies[i].pos.z) !== frost) { const e = enemies[i]; scene.remove(e.mesh, e.bar); if (e.label) scene.remove(e.label); if (e.def.boss && !e.dead) bossTimer[e.type] = 0; enemies.splice(i, 1); }
+  for (let i = enemies.length - 1; i >= 0; i--) if (inFrost(enemies[i].pos.z) !== frost) { const e = enemies[i]; e.clear(); if (e.def.boss && !e.dead) bossTimer[e.type] = 0; enemies.splice(i, 1); }
   for (const s of shots) scene.remove(s.m);
   shots.length = 0;
   for (const m of meadow) m.visible = !frost;
@@ -2611,25 +2948,98 @@ function nearestInteract() {
     if (r.type !== 'bush' || !r.alive || !r.ripe) continue;
     const d = Math.hypot(r.x - player.pos.x, r.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'bush', r, icon: '🍓', label: '열매 따기' }; }
   }
+  for (const f of structures) if (f.type === 'field') {
+    const d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z) - 0.6; if (d >= bd) continue;
+    bd = d;
+    const g = growth(f.src), left = f.src.crop && Math.ceil((1 - g) * CROPS[f.src.crop].time / 60e3);
+    best = { kind: 'field', f, icon: !f.src.crop ? '🌱' : g >= 1 ? RES_ICON[f.src.crop] : f.src.wet ? '⏳' : '💧', label: !f.src.crop ? '씨앗 심기' : g >= 1 ? `${CROPS[f.src.crop].name} 거두기` : f.src.wet ? `${left}분 남음` : '물 주기' };
+  }
+  { const d = Math.hypot(BOARD.x - player.pos.x, BOARD.z - player.pos.z); if (d < bd) { bd = d; best = { kind: 'board', icon: '📋', label: '마을 게시판' }; } }
+  if (player.fish) return { kind: 'reel', icon: player.fish.bite > 0 ? '❗' : '🎣', label: player.fish.bite > 0 ? '당겨!' : '기다리는 중' };
+  if (!best) { const spot = fishSpot(); if (spot) best = { kind: 'fish', spot, icon: '🎣', label: '낚시하기' }; }
   return best;
+}
+// ---------- 텃밭 ----------
+const growth = s => s.crop ? clamp((Date.now() - s.at) / CROPS[s.crop].time, 0, 1) : 0;
+function useField(f) {
+  const s = f.src;
+  if (!s.crop) {
+    const have = Object.entries(CROPS).filter(([, c]) => state.res[c.seed] > 0);
+    if (!have.length) { toast('🌱 씨앗이 없다. 열매 덤불에서 가끔 나오고 모코도 판다', '#ffd84a'); return; }
+    openDialog('텃밭', '무엇을 심을까?', [...have.map(([id, c]) => [`${RES_ICON[id]} ${c.name} (${state.res[c.seed]}개, ${c.time / 60e3}분)`, () => { state.res[c.seed]--; Object.assign(s, { crop: id, at: Date.now(), wet: false }); closeAll(); sound('step'); sound('chop'); save(); }]), ['그만두기', closeAll]]);
+  } else if (growth(s) >= 1) {
+    const n = randi(...CROPS[s.crop].n), at = new THREE.Vector3(f.x, f.mesh.position.y, f.z);
+    addRes(s.crop, n, at); if (Math.random() < 0.5) addRes(CROPS[s.crop].seed, 1, at.clone().setY(at.y + 0.7));
+    gainXp(8); delete s.crop; delete s.at; delete s.wet; sound('level'); player.mesh.userData.anim.once('PickUp', 1.4, 0.1, 0.5); save();
+  } else if (!s.wet) {
+    s.wet = true; s.at -= CROPS[s.crop].time * 0.4; toast('💧 물을 주었다. 훨씬 빨리 자란다'); sound('ward'); save();
+  }
+}
+function updateFields() {
+  for (const f of structures) if (f.type === 'field') {
+    const s = f.src, g = growth(s);
+    if (f.shown !== (s.crop || null)) { if (f.plants) f.mesh.remove(f.plants); f.plants = s.crop ? buildCrop(s.crop) : null; if (f.plants) f.mesh.add(f.plants); f.shown = s.crop || null; f.g = -1; }
+    if (f.plants && Math.abs(g - f.g) > 0.01 || g === 1 && f.g !== 1) { f.g = g; f.plants?.children.forEach(p => { p.scale.setScalar(0.25 + g * 0.85); p.getObjectByName('fruit').visible = g >= 1; }); }
+  }
+}
+// ---------- 낚시 ----------
+function fishSpot() { // 바라보는 쪽부터 물을 찾는다
+  if (!player.onGround || player.pos.y < 0.15) return null;
+  for (const a of [0, 0.6, -0.6, 1.3, -1.3, 2.2, -2.2, 3.1]) {
+    const f = player.face + a, x = player.pos.x + Math.sin(f) * 4.2, z = player.pos.z + Math.cos(f) * 4.2;
+    if (heightAt(x, z) < -0.5) return { x, z };
+  }
+  return null;
+}
+const bobber = new THREE.Group();
+bobber.add(mesh(new THREE.SphereGeometry(0.14, 10, 8), mat(0xff5a4a), 0, 0.08, 0), mesh(new THREE.SphereGeometry(0.12, 10, 8), mat(0xffffff), 0, -0.02, 0));
+const fishLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+fishLine.frustumCulled = false; bobber.visible = fishLine.visible = false; scene.add(bobber, fishLine);
+function castLine(spot) {
+  player.face = Math.atan2(spot.x - player.pos.x, spot.z - player.pos.z);
+  player.fish = { ...spot, wait: rand(2, 5.5), bite: 0, x0: player.pos.x, z0: player.pos.z };
+  player.mesh.userData.anim.once('1H_Melee_Attack_Chop', 1.6, 0.08, 0.5); sound('swing'); setTimeout(() => sound('step'), 350);
+}
+function endFishing() { player.fish = null; bobber.visible = fishLine.visible = false; }
+function reel() {
+  const f = player.fish;
+  if (f.bite <= 0) { toast('🎣 너무 일찍 당겼다. ❗ 가 뜨면 당기자', '#ffd84a'); endFishing(); return; }
+  const rare = Math.random() < (isNight() ? 0.2 : 0.1), at = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);
+  addRes(rare ? 'goldfish' : 'fish', 1, at); toast(rare ? '🐠 <b>황금 잉어</b>를 낚았다!' : '🐟 물고기를 낚았다', rare ? '#ffd84a' : undefined);
+  gainXp(rare ? 25 : 8); sound(rare ? 'level' : 'gem'); player.mesh.userData.anim.once('Cheer', 1.6, 0.08, 0.5); endFishing(); save();
+}
+function updateFishing(dt) {
+  const f = player.fish;
+  if (!f) return;
+  if (player.dead || uiOpen || player.roll > 0 || player.swing > 0 || Math.hypot(player.pos.x - f.x0, player.pos.z - f.z0) > 0.25) { endFishing(); return; }
+  if (f.bite > 0) { if ((f.bite -= dt) <= 0) { toast('💨 물고기가 달아났다'); endFishing(); return; } }
+  else if ((f.wait -= dt) <= 0) { f.bite = 1.2; sfx(880, 0.12, 'sine', 0.1, 300); buzz([60, 40, 60]); ring(new THREE.Vector3(f.x, -0.05, f.z), 1, 0xffffff); }
+  const t = performance.now() / 1000;
+  bobber.visible = fishLine.visible = true; bobber.position.set(f.x, f.bite > 0 ? -0.12 + Math.sin(t * 30) * 0.08 : 0.08 + Math.sin(t * 2.5) * 0.04, f.z);
+  const p = fishLine.geometry.attributes.position;
+  p.setXYZ(0, player.pos.x + Math.sin(player.face) * 0.8, player.pos.y + 1.7, player.pos.z + Math.cos(player.face) * 0.8); p.setXYZ(1, bobber.position.x, bobber.position.y + 0.1, bobber.position.z); p.needsUpdate = true;
 }
 function interact() {
   const t = nearestInteract();
   if (!t) return;
   if (t.kind === 'npc') talk(t.n);
+  if (t.kind === 'field') useField(t.f);
+  if (t.kind === 'board') openBoard();
+  if (t.kind === 'fish') castLine(t.spot);
+  if (t.kind === 'reel') reel();
   if (t.kind === 'chest') openChest(t.c);
   if (t.kind === 'boat') sail(t.b);
   if (t.kind === 'storage') { togglePanel('inv'); storeOpen = true; renderMenu(); }
   if (t.kind === 'bush') {
     t.r.ripe = false; t.r.regrow = rand(40, 70); t.r.mesh.userData.berries.visible = false;
-    addRes('berry', randi(2, 4), new THREE.Vector3(t.r.x, t.r.mesh.position.y, t.r.z)); addRes('fiber', randi(1, 2), new THREE.Vector3(t.r.x, t.r.mesh.position.y + 0.7, t.r.z)); sfx(900, 0.06, 'sine', 0.05);
+    addRes('berry', randi(2, 4), new THREE.Vector3(t.r.x, t.r.mesh.position.y, t.r.z)); addRes('fiber', randi(1, 2), new THREE.Vector3(t.r.x, t.r.mesh.position.y + 0.7, t.r.z)); if (Math.random() < 0.3) addRes('seedc', 1, new THREE.Vector3(t.r.x, t.r.mesh.position.y + 1.4, t.r.z)); sfx(900, 0.06, 'sine', 0.05);
   }
 }
 
 // ============================================================
 // 통합 메뉴 (장비 · 가방 · 제작 · 설정)
 // ============================================================
-const TABS = [['equip', '🛡️ 장비'], ['inv', '🎒 가방'], ['craft', '🔨 제작'], ['set', '⚙️ 설정']];
+const TABS = [['equip', '🛡️ 장비'], ['inv', '🎒 가방'], ['grow', '✨ 성장'], ['craft', '🔨 제작'], ['set', '⚙️ 설정']];
 let menuTab = 'inv';
 const bag = { cat: 'all', slot: null, sel: null, qty: 1 }; // slot: 장비 탭의 '바꾸기'로 열면 그 칸만 보여 준다
 let storeOpen = false, storeView = false; // 보관함 곁에서 열었는지, 보관함 쪽을 보고 있는지
@@ -2658,7 +3068,7 @@ function renderMenu() {
   $('menuTabs').innerHTML = TABS.map(([id, name]) => `<button data-tab="${id}" class="${id === menuTab ? 'on' : ''}">${name}</button>`).join('');
   const top = $('menuBody').querySelector('.grid')?.scrollTop || 0; // 다시 그려도 목록 위치 유지
   $('menuBody').classList.toggle('bagmode', menuTab === 'inv');
-  $('menuBody').innerHTML = { equip: equipHtml, inv: bagHtml, craft: craftHtml, set: setHtml }[menuTab]();
+  $('menuBody').innerHTML = { equip: equipHtml, inv: bagHtml, grow: growHtml, craft: craftHtml, set: setHtml }[menuTab]();
   if ($('saveCode')) $('saveCode').value = saveCode;
   const grid = $('menuBody').querySelector('.grid'); if (grid) grid.scrollTop = top;
 }
@@ -2707,6 +3117,13 @@ const bagFull = () => state.items.length >= bagCap();
 const RES_INFO = {
   potion: { cat: 'food', name: '회복 물약', price: 12, use: '마시기', desc: () => `체력을 ${60 + state.level * 8} 회복한다` },
   berry: { cat: 'food', name: '열매', price: 3, use: '먹기', desc: () => '체력을 15 회복한다. 물약 재료' },
+  ...Object.fromEntries(Object.entries(MEALS).map(([k, m]) => [k, { cat: 'food', name: m.name, price: m.price, use: '먹기', desc: () => `${m.desc}. 한 번에 한 가지 효과만 이어진다` }])),
+  fish: { cat: 'mat', name: '물고기', price: 6, desc: () => '물가에서 낚는다. 요리 재료' },
+  goldfish: { cat: 'mat', name: '황금 잉어', price: 30, desc: () => '가끔 낚이는 귀한 물고기. 요리하거나 비싸게 팔 수 있다' },
+  carrot: { cat: 'mat', name: '당근', price: 5, desc: () => '밭에서 기른다. 요리 재료' },
+  pumpkin: { cat: 'mat', name: '호박', price: 14, desc: () => '밭에서 기른다. 오래 걸리지만 값이 좋다' },
+  seedc: { cat: 'mat', name: '당근 씨앗', price: 1, desc: () => '밭에 심는다. 열매 덤불에서 가끔 나온다' },
+  seedp: { cat: 'mat', name: '호박 씨앗', price: 3, desc: () => '밭에 심는다. 씨앗 가게에서 판다' },
   wood: { cat: 'mat', name: '나무', price: 2, desc: () => '건축과 제작의 기본 재료' },
   stone: { cat: 'mat', name: '돌', price: 2, desc: () => '건축과 제작의 기본 재료' },
   fiber: { cat: 'mat', name: '섬유', price: 2, desc: () => '열매 덤불과 나무에서 얻는다. 갑옷 재료' },
@@ -2716,7 +3133,27 @@ const RES_INFO = {
   frost: { cat: 'mat', name: '서리 수정', price: 9, desc: () => '서리 섬의 푸른 수정과 몬스터에게서 얻는다. 전설 장비 재료' },
 };
 const CATS = [['all', '전체'], ['gear', '⚔️ 장비'], ['food', '🍓 음식'], ['mat', '🪵 재료']];
-const gearPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2;
+const gearPrice = w => [5, 20, 35, 80][w.rarity] + (w.lvl || 1) * 2 + (w.plus || 0) * 15;
+// 강화: +10까지. +5까지는 반드시 성공하고, 그 뒤로는 실패하면 재료만 사라진다
+const PLUS_MAX = 10, PLUS_STATS = ['dmg', 'def', 'hp', 'crit'];
+const plusCost = w => {
+  const n = (w.plus || 0) + 1, main = { weapon: 'ore', armor: 'hide', ring: 'bone' }[slotOf(w)];
+  return { gold: Math.round(20 * n * (1 + w.rarity * 0.5)), [main]: 1 + n, ...(main === 'ore' ? { stone: n * 2 } : { ore: Math.ceil(n / 2) }), ...(n > 5 ? { frost: n - 4 } : {}) };
+};
+const plusChance = w => (w.plus || 0) < 5 ? 1 : Math.min(1, 0.95 - ((w.plus || 0) - 4) * 0.1 + (state.town.guild ? 0.1 : 0));
+const has = (k, v) => (k === 'gold' ? state.gold : state.res[k]) >= v;
+const plusStat = (raw, n) => raw > 0 ? raw + Math.ceil(raw * 0.08 * n) : raw;
+function enhance(w) {
+  const cost = plusCost(w);
+  if ((w.plus || 0) >= PLUS_MAX || !Object.entries(cost).every(([k, v]) => has(k, v))) return;
+  for (const [k, v] of Object.entries(cost)) if (k === 'gold') state.gold -= v; else state.res[k] -= v;
+  if (Math.random() >= plusChance(w)) { toast('💨 강화에 실패했다. 장비는 그대로다', '#ff9a9a'); sound('fail'); return; }
+  w.raw = w.raw || { name: w.name, ...Object.fromEntries(PLUS_STATS.map(k => [k, w[k] || 0])) };
+  w.plus = (w.plus || 0) + 1;
+  withHpRatio(() => { for (const k of PLUS_STATS) w[k] = plusStat(w.raw[k], w.plus); });
+  w.name = `${w.raw.name} +${w.plus}`;
+  toast(`🔨 ${w.name} 강화 성공!`, '#ffd84a'); sound('forge'); buzz([20, 40, 40]); refreshHero();
+}
 const gearScrap = w => {
   const r = w.rarity, o = { weapon: { wood: 1 + r, stone: 1 + r * 2, ore: r }, armor: { hide: 1 + r, fiber: 1, ore: r }, ring: { ore: 1 + r, bone: r } }[slotOf(w)];
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v));
@@ -2724,7 +3161,7 @@ const gearScrap = w => {
 const addScrap = (sum, w) => { for (const [k, v] of Object.entries(gearScrap(w))) sum[k] = (sum[k] || 0) + v; return sum; };
 // 피오나 세나 곁에서는 제값, 멀리서는 70%
 const sellRate = () => npcs.some(n => n.id !== 'moko' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 6) ? 1 : 0.7;
-const isJunk = w => w.rarity < 2 && !w.lock && !isWorn(w);
+const isJunk = w => w.rarity < 2 && !w.lock && !w.plus && !isWorn(w);
 const slotRank = w => SLOTS.findIndex(([k]) => k === slotOf(w));
 function bagEntries() {
   const gear = [...(storeView ? state.store : state.items)].filter(w => !bag.slot || slotOf(w) === bag.slot)
@@ -2760,12 +3197,12 @@ function bulkHtml() {
 }
 function detailHtml(e) {
   const w = e.w, r = RES_INFO[e.res], on = e.worn, cur = w && wornIn(w), q = bag.qty = clamp(bag.qty, 1, e.n), price = sellPrice(e, q);
-  const keep = on || w?.lock || storeView;
+  const keep = on || w?.lock || storeView, up = on && (w.plus || 0) < PLUS_MAX ? plusCost(w) : null;
   return `<div class="dscroll">${w ? headHtml(w) + statsHtml(w, cur) + (on ? '' : `<p class="tip">▲▼ ${cur ? '지금 장착한 장비' : '빈 칸'}와 비교</p>`)
       : `<div class="dhead"><i>${e.icon}</i><div><b>${e.name}</b><small>${e.n}개 보유</small></div></div><p class="tip">${r.desc()}</p>`}
-    ${storeView ? '' : keep ? `<p class="tip">${on ? '장착한' : '잠근'} 장비는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오나 세나 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
+    ${up ? `<p class="tip">강화 +${(w.plus || 0) + 1}: 능력치 약 8% 증가 · 성공 ${Math.round(plusChance(w) * 100)}%</p><div class="need">${Object.entries(up).map(([k, v]) => `<span class="${has(k, v) ? 'have' : 'lack'}">${k === 'gold' ? '🪙' : RES_ICON[k]} ${k === 'gold' ? state.gold : state.res[k]}/${v}</span>`).join('')}</div>` : ''}${storeView ? '' : keep ? `<p class="tip">${on ? '장착한' : '잠근'} 장비는 팔거나 분해할 수 없다.</p>` : sellRate() < 1 ? '<p class="tip">피오나 세나 곁에서 팔면 제값을 받는다. (지금은 70%)</p>' : ''}</div>
     ${e.n > 1 ? `<div class="qty"><button data-bag="-">−</button><b>${q}개</b><button data-bag="+">+</button><button data-bag="half">절반</button><button data-bag="max">전부</button></div>` : ''}
-    <div class="acts">${storeView ? `<button data-bag="take"${bagFull() ? ' disabled' : ''}>🎒 ${bagFull() ? '가방이 가득 찼다' : '꺼내기'}</button>` : ''}${storeOpen && !storeView && w && !on ? '<button data-bag="store">📦 보관</button>' : ''}${storeView ? '' : w ? (on ? (w.slot ? '<button data-bag="unequip">벗기</button>' : '<button disabled>장착 중</button>') : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
+    <div class="acts">${up ? `<button data-bag="plus"${Object.entries(up).every(([k, v]) => has(k, v)) ? '' : ' disabled'}>🔨 강화</button>` : ''}${storeView ? `<button data-bag="take"${bagFull() ? ' disabled' : ''}>🎒 ${bagFull() ? '가방이 가득 찼다' : '꺼내기'}</button>` : ''}${storeOpen && !storeView && w && !on ? '<button data-bag="store">📦 보관</button>' : ''}${storeView ? '' : w ? (on ? (w.slot ? '<button data-bag="unequip">벗기</button>' : '<button disabled>장착 중</button>') : '<button data-bag="equip">장착</button>') + `<button data-bag="lock" class="ghost">${w.lock ? '🔓 잠금 해제' : '🔒 잠금'}</button>` : r.use ? `<button data-bag="use"${state.hp >= maxHp() ? ' disabled' : ''}>${r.use}</button>` : ''}
     ${keep ? '' : `${w ? armBtn('scrap', `🔨 분해 <small>${costText(gearScrap(w))}</small>`, '정말 분해?') : ''}
       ${w?.rarity >= 2 ? armBtn('sell', `💰 팔기 <small>+${price}🪙</small>`, '정말 팔기?') : `<button data-bag="sell" class="ghost"${price ? '' : ' disabled'}>💰 팔기 <small>+${price}🪙</small></button>`}
       ${armBtn('drop', '🗑️ 버리기', '정말 버리기?')}`}</div>`;
@@ -2805,11 +3242,12 @@ function bagAct(act) {
   if (act === 'half') bag.qty = Math.floor(e.n / 2);
   if (act === 'max') bag.qty = e.n;
   if (act === 'equip') { equip(w.id); sfx(700, 0.08, 'triangle', 0.05); }
+  if (act === 'plus' && isWorn(w)) enhance(w);
   if (act === 'store' && storeOpen && !isWorn(w)) stash([w]);
   if (act === 'take' && storeView && !bagFull()) { state.store = state.store.filter(i => i !== w); state.items.push(w); sfx(700, 0.08, 'triangle', 0.05); }
   if (act === 'unequip') unequip(slotOf(w));
   if (act === 'lock') w.lock = !w.lock;
-  if (act === 'use') { if (e.res === 'potion') usePotion(); else eatBerry(); }
+  if (act === 'use') { if (e.res === 'potion') usePotion(); else if (MEALS[e.res]) eatMeal(e.res); else eatBerry(); }
   if (safe && ['sell', 'scrap', 'drop'].includes(act)) {
     if (act === 'sell') { const g = sellPrice(e, q); state.gold += g; toast(`💰 ${e.name}${w ? '' : ` ${q}개`} 판매 +${g}🪙`); sfx(1200, 0.08, 'square', 0.04); }
     if (act === 'scrap') { for (const [k, v] of Object.entries(gearScrap(w))) addRes(k, v); toast(`🔨 ${e.name} 분해 ${costText(gearScrap(w))}`); sfx(260, 0.12, 'square', 0.05); }
@@ -2820,16 +3258,43 @@ function bagAct(act) {
   save();
 }
 
+// ---------- 성장 ----------
+function growHtml() {
+  const left = pointsLeft(), spent = state.level - 1 - left;
+  const row = (id, d, max, extra = '') => {
+    const r = rank(id), locked = d.lv > state.level;
+    return `<div class="item grow${locked ? ' locked' : ''}"><i>${d.icon}</i><div class="info"><b>${d.name}</b> <small>${locked ? `Lv ${d.lv}에 열림` : `${r}/${max}`}</small><br>${d.desc(Math.max(1, r))}${r && r < max ? `<br><span class="next">다음: ${d.desc(r + 1)}</span>` : ''}${extra}</div>
+      <button data-learn="${id}"${left > 0 && r < max && !locked ? '' : ' disabled'}>${r ? '＋1' : '배우기'}</button></div>`;
+  };
+  const slots = id => !rank(id) ? '' : `<div class="seg put">${[0, 1].map(i => `<button data-put="${i}:${id}" class="${state.skills[i] === id ? 'on' : ''}">${i + 1}번 버튼</button>`).join('')}</div>`;
+  return `<div class="card2 pts"><b>남은 점수 ${left}</b><span class="tip">레벨이 오를 때마다 1점을 얻는다.</span>${spent ? confirmBtn('respec', `되돌리기 <small>${respecCost()}🪙</small>`, '정말 되돌리기?') : ''}</div>
+    <h3>기술</h3>${Object.entries(SKILLS).map(([id, d]) => row(id, d, SKILL_MAX, slots(id))).join('')}
+    <h3>능력</h3>${Object.entries(PASSIVES).map(([id, d]) => row(id, d, PASSIVE_MAX)).join('')}`;
+}
+function learn(id) {
+  const d = SKILLS[id] || PASSIVES[id], max = SKILLS[id] ? SKILL_MAX : PASSIVE_MAX;
+  if (pointsLeft() <= 0 || rank(id) >= max || d.lv > state.level) return;
+  withHpRatio(() => { state.ranks[id] = rank(id) + 1; });
+  if (SKILLS[id] && !state.skills.includes(id) && !state.skills[1]) state.skills[1] = id; // 처음 배운 기술은 빈 버튼에 바로
+  sound('level'); save();
+}
+function putSkill(slot, id) {
+  const other = 1 - slot;
+  if (state.skills[other] === id) { state.skills[other] = state.skills[slot]; player.cds.reverse(); }
+  else player.cds[slot] = Math.max(player.cds[slot], 3); // 바꿔 끼워 연달아 쓰는 것을 막는다
+  state.skills[slot] = id; save();
+}
+
 // ---------- 제작 ----------
 const costNeed = c => Object.entries(c).map(([k, v]) => `<span class="${state.res[k] >= v ? 'have' : 'lack'}">${RES_ICON[k]} ${state.res[k]}/${v}</span>`).join('');
-const CRAFT_GROUPS = [['🏕️ 건축', r => r.build], ['🧪 물약 · 가방', r => !r.build && !r.make], ['⚔️ 장비', r => r.make]];
+const CRAFT_GROUPS = [['🏕️ 건축', r => r.build], ['🍳 요리', r => r.cook], ['🧪 물약 · 가방', r => !r.build && !r.make && !r.cook], ['⚔️ 장비', r => r.make]];
 function craftHtml() {
-  const row = r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<div class="need">${costNeed(r.cost)}</div></div><button data-craft="${r.id}"${canAfford(r.cost) ? '' : ' disabled'}>${r.build ? '설치' : '제작'}</button></div>`;
-  return '<div id="craftList">' + CRAFT_GROUPS.map(([n, f]) => `<h3>${n}</h3>` + RECIPES.filter(r => f(r) && !r.done?.()).map(row).join('')).join('') + '</div>';
+  const row = r => `<div class="item"><div class="info"><b>${r.name}</b><br>${r.desc}<div class="need">${costNeed(r.cost)}</div></div><button data-craft="${r.id}"${canAfford(r.cost) && (!r.cook || canCook()) ? '' : ' disabled'}>${r.build ? '설치' : r.cook ? '요리' : '제작'}</button></div>`;
+  return '<div id="craftList">' + CRAFT_GROUPS.map(([n, f]) => `<h3>${n}${n === '🍳 요리' && !canCook() ? ' <small>모닥불이나 여관 곁에서</small>' : ''}</h3>` + RECIPES.filter(r => f(r) && !r.done?.()).map(row).join('')).join('') + '</div>';
 }
 
 // ---------- 설정 ----------
-const TOUCH_HELP = [['왼쪽 화면', '이동'], ['오른쪽 드래그', '시점 회전'], ['두 손가락', '확대 · 축소'], ['⚔️', '공격 · 채집 (자동 조준)'], ['🌀', '회오리 베기'], ['💨', '구르기'], ['⬆️', '점프, 공중에서 길게 누르면 활공'], ['✋', '대화 · 상자 · 열매 (가까이 가면 그림이 바뀐다)'], ['🧪', '물약']];
+const TOUCH_HELP = [['왼쪽 화면', '이동'], ['오른쪽 드래그', '시점 회전'], ['두 손가락', '확대 · 축소'], ['⚔️', '공격 · 채집 (자동 조준)'], ['🌀 ⚡', '배운 기술 (성장 메뉴에서 고른다)'], ['💨', '구르기'], ['⬆️', '점프, 공중에서 길게 누르면 활공'], ['✋', '대화 · 상자 · 열매 (가까이 가면 그림이 바뀐다)'], ['🧪', '물약']];
 const ago = t => { const m = Math.floor((Date.now() - t) / 60e3); return m < 1 ? '방금 전' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
 const confirmBtn = (act, label, ask) => `<button data-set="${act}" class="${armed === act ? 'danger' : 'ghost'}">${armed === act ? ask : label}</button>`;
 let saveCode = ''; // 메뉴를 다시 그려도 입력한 코드가 남게
@@ -2843,6 +3308,7 @@ function setHtml() {
   const row = (name, desc, opts) => `<div class="item"><div class="info"><b>${name}</b><br>${desc}</div><div class="seg">${opts}</div></div>`;
   const opt = (k, v, label) => `<button data-set="${k}:${v}" class="${String(settings[k]) === String(v) ? 'on' : ''}">${label}</button>`;
   return row('소리', '효과음', opt('sound', true, '켜기') + opt('sound', false, '끄기'))
+    + row('배경음악', '곳과 때에 따라 바뀐다', opt('music', true, '켜기') + opt('music', false, '끄기'))
     + row('화질', '느리면 낮추기', opt('quality', 'low', '낮음') + opt('quality', 'mid', '보통') + opt('quality', 'high', '높음'))
     + row('자동 장착', '빈 칸이 있거나, 같은 종류의 더 강한 장비를 주우면 바로 장착', opt('autoEquip', true, '켜기') + opt('autoEquip', false, '끄기'))
     + row('진동', CAN_VIBRATE ? '맞을 때, 장비를 얻을 때' : '이 기기의 브라우저는 진동을 지원하지 않는다', CAN_VIBRATE ? opt('vibrate', true, '켜기') + opt('vibrate', false, '끄기') : '')
@@ -2870,6 +3336,11 @@ function setAct(v) {
     if (b) replaceSave(parseSave(b.raw));
     return;
   }
+  if (v === 'respec') {
+    if (state.gold < respecCost()) { armed = null; toast('🪙 골드가 모자란다', '#ff9a9a'); return; }
+    if (armed !== v) { armed = v; return; }
+    armed = null; state.gold -= respecCost(); withHpRatio(() => { state.ranks = { spin: 1 }; }); state.skills = ['spin', null]; save(); return;
+  }
   if (v === 'reset') {
     if (armed !== 'reset') { armed = 'reset'; return; }
     save(); backup(true);
@@ -2883,6 +3354,7 @@ function setAct(v) {
   saveSettings();
   if (k === 'quality') applyQuality();
   if (k === 'vibrate') buzz(40);
+  if (k === 'music') { try { audio(); master.music.gain.setTargetAtTime(settings.music ? 0.5 : 0, actx.currentTime, 0.2); } catch { /* 오디오 불가 환경 */ } }
 }
 let menuPress = false; // 메뉴를 연 터치의 클릭이 새로 뜬 메뉴 버튼까지 누르지 않게
 $('menu').addEventListener('input', ev => { if (ev.target.id === 'saveCode') saveCode = ev.target.value; });
@@ -2902,6 +3374,8 @@ $('menu').addEventListener('click', ev => {
     bag.sel = bag.sel === d.item ? null : d.item; bag.qty = 1;
     const w = state.items.find(i => i.id === d.item); if (w) delete w.fresh;
   }
+  if (d.learn) learn(d.learn);
+  if (d.put) { const [i, id] = d.put.split(':'); if (state.skills[+i] !== id) putSkill(+i, id); }
   if (d.store) { storeView = d.store === '1'; bag.cat = 'all'; bag.slot = null; bag.sel = null; }
   if (d.look) { const [k, v] = d.look.split(':'); state.look[k] = k === 'helm' ? v === '1' : +v; refreshHero(); save(); }
   if (d.bag) bagAct(d.bag);
@@ -2945,7 +3419,7 @@ function moveInput() {
 function updatePlayer(dt) {
   const ud = player.mesh.userData;
   if (attackHeld && !uiOpen && !buildMode) attack();
-  player.atkCd -= dt; player.qCd -= dt; player.rollCd -= dt; player.inv -= dt;
+  player.atkCd -= dt; player.cds[0] -= dt; player.cds[1] -= dt; player.ward -= dt; player.rollCd -= dt; player.inv -= dt;
   if (player.dead) { ud.anim.update(dt); return; }
   const mv = moveInput();
   let speed = 6.2 * moveMult();
@@ -2953,7 +3427,10 @@ function updatePlayer(dt) {
   const ground = heightAt(player.pos.x, player.pos.z);
   if (ground < -0.2) speed *= 0.55; // 얕은 물
   let vx = 0, vz = 0;
-  if (player.roll > 0) {
+  if (player.leap) {
+    const l = player.leap; l.t -= dt; vx = l.vx; vz = l.vz;
+    if (l.t <= 0) { player.leap = null; landLeap(l.r); }
+  } else if (player.roll > 0) {
     player.roll -= dt;
     vx = player.rollDir.x * 12; vz = player.rollDir.y * 12;
   } else if (mv.lengthSq() > 0) {
@@ -2982,10 +3459,13 @@ function updatePlayer(dt) {
   } else if (player.pos.y > floor + 0.05) player.onGround = false;
   ud.glider.visible = player.gliding;
   // 모닥불 회복
+  if (state.meal) { healPlayer(maxHp() * meal('regen') * dt, false); if ((state.meal.t -= dt) <= 0) { toast(`${RES_ICON[state.meal.id]} 요리의 힘이 다했다`); state.meal = null; } }
   if (fireNear(player.pos.x, player.pos.z, 4.5)) healPlayer(6 * dt, false);
   else if (safeZone(player.pos.x, player.pos.z)) healPlayer(2 * dt, false);
   // 애니메이션
   player.mesh.position.copy(player.pos);
+  if (player.leap) player.mesh.position.y += Math.sin((1 - player.leap.t / 0.38) * Math.PI) * 1.6;
+  wardBall.visible = player.ward > 0; wardBall.position.set(player.pos.x, player.pos.y + 1, player.pos.z);
   player.mesh.rotation.y = lerpAngle(player.mesh.rotation.y, player.face, dt * 16);
   const moving = (vx || vz) && player.onGround;
   if (player.spin > 0) player.spin -= dt;
@@ -2996,6 +3476,7 @@ function updatePlayer(dt) {
   else {
     if (player.airT > 0.45 && player.roll <= 0) an.once('Jump_Land', 1.8, 0.05, 0.15);
     player.airT = 0;
+    if (moving && (player.stepT = (player.stepT || 0) - dt) <= 0) { player.stepT = 0.31; sound('step'); }
     if (moving) an.set('Running_A', 0.15, Math.hypot(vx, vz) / 6.2 * 1.05);
     else an.set('Idle', 0.25);
   }
@@ -3113,7 +3594,8 @@ function drawMinimap() {
 let useLabel = '';
 function updateHud() {
   const mh = maxHp();
-  $('lvl').textContent = `Lv ${state.level}`;
+  const mt = state.meal && Math.ceil(state.meal.t);
+  $('lvl').textContent = `Lv ${state.level}${mt ? ` ${RES_ICON[state.meal.id]}${Math.floor(mt / 60)}:${String(mt % 60).padStart(2, '0')}` : ''}`;
   $('gold').textContent = `🪙 ${state.gold}`;
   $('hpFill').style.width = (state.hp / mh * 100) + '%';
   $('hpText').textContent = `${Math.ceil(state.hp)}/${mh}`;
@@ -3122,10 +3604,15 @@ function updateHud() {
   $('weapon').innerHTML = w ? `<span style="color:${RARITY[w.rarity].css}">⚔️ ${w.name}</span> · ${weaponDesc(w)}${bonus('def') ? ` · 방어 ${bonus('def')}` : ''}` : '';
   $('rWood').textContent = state.res.wood; $('rStone').textContent = state.res.stone;
   $('rBerry').textContent = state.res.berry; $('rPotion').textContent = state.res.potion;
-  $('cdQ').style.height = clamp(player.qCd / 6, 0, 1) * 100 + '%';
   $('cdRoll').style.height = clamp(player.rollCd / 1, 0, 1) * 100 + '%';
   if (touchMode) {
-    $('tcdQ').style.height = $('cdQ').style.height;
+    for (const i of [0, 1]) {
+      const b = $('btnSkill' + i), id = state.skills[i];
+      if (b.dataset.id !== String(id)) { b.dataset.id = String(id); b.innerHTML = `${id ? SKILLS[id].icon : '＋'}<div class="cd"></div>`; b.classList.toggle('empty', !id); }
+      b.lastChild.style.height = id ? clamp(player.cds[i] / cooldown(id), 0, 1) * 100 + '%' : '0';
+    }
+    $('btnSkill1').classList.toggle('hidden', state.level < 3 && !state.skills[1]);
+    $('tInvDot').classList.toggle('hidden', pointsLeft() <= 0);
     $('tcdRoll').style.height = $('cdRoll').style.height;
     $('touch').classList.toggle('hidden', uiOpen === 'dialog' || player.dead);
     $('tBtns').style.visibility = $('joy').style.visibility = uiOpen ? 'hidden' : '';
@@ -3134,6 +3621,7 @@ function updateHud() {
   $('quest').innerHTML = q ? (state.questActive
     ? `<b>📜 ${q.title}</b>${q.goal} ${q.progress(q)}${q.done() ? `<br>✅ ${npcName(turnIn(q))}에게 가자` : ''}`
     : `<b>📜 새 부탁</b>${npcName(q.giver)}가 무언가 할 말이 있는 것 같다`) : '<b>🏆 모든 부탁 완료!</b>자유롭게 섬을 탐험하자';
+  if (state.job) $('quest').innerHTML += `<br>📋 ${jobText(state.job)} ${Math.min(jobHave(state.job), state.job.n)}/${state.job.n}${jobHave(state.job) >= state.job.n ? ' ✅' : ''}`;
   const it = !uiOpen && !buildMode ? nearestInteract() : null;
   const label = it?.label || '';
   if (label !== useLabel) { // 상황 버튼: 할 수 있는 일에 따라 그림과 이름이 바뀐다
@@ -3166,6 +3654,12 @@ function cleanSave(s) {
     if (w.slot) o.slot = w.slot;
     for (const k of ['dmg', 'hp', 'ls', 'fire', 'frost', 'lvl', 'def', 'crit', 'ms']) o[k] = num(w[k], k === 'lvl' ? 1 : 0);
     if (!w.slot) { o.spd = num(w.spd, 1, 0.1, 10); o.gather = num(w.gather, 1, 1); }
+    const plus = int(w.plus, 0, 0, PLUS_MAX);
+    if (plus && w.raw) { // 강화 수치는 원래 값에서 다시 계산한다
+      o.plus = plus; o.raw = { name: String(w.raw.name || w.base).replace(/[<>&"'`]/g, '').slice(0, 40) };
+      for (const k of PLUS_STATS) { o.raw[k] = num(w.raw[k], 0); o[k] = plusStat(o.raw[k], plus); }
+      o.name = `${o.raw.name} +${plus}`;
+    }
     if (w.lock) o.lock = true;
     if (w.fresh) o.fresh = true;
     return o;
@@ -3175,13 +3669,28 @@ function cleanSave(s) {
   return {
     level: int(s.level, 1, 1, 999), xp: int(s.xp, 0, 0), gold: int(s.gold, 0, 0), hp: num(s.hp, 100, 1), res: nums(s.res, state.res), kills: nums(s.kills, state.kills),
     items, store, frostSeen: !!s.frostSeen, equipped: id(s.equipped), armor: id(s.armor), ring: id(s.ring), bagLv: int(s.bagLv, 0, 0, BAG_UP.length),
+    ...cleanGrowth(s, int(s.level, 1, 1, 999)),
     look: { head: int(s.look?.head, 0, 0, FACES.length - 1), helm: s.look?.helm !== false },
     quest: int(s.quest, 0, 0, QUESTS.length), questActive: !!s.questActive, questBase: int(s.questBase, 0, 0),
-    structures: (Array.isArray(s.structures) ? s.structures : []).filter(o => o && Object.hasOwn(BUILD_DEFS, o.type)).map(o => ({ type: o.type, ...at(o, { x: 0, z: 0 }), rot: num(o.rot, 0) })),
+    structures: (Array.isArray(s.structures) ? s.structures : []).filter(o => o && Object.hasOwn(BUILD_DEFS, o.type)).map(o => ({ type: o.type, ...at(o, { x: 0, z: 0 }), rot: num(o.rot, 0), ...(o.type === 'field' && Object.hasOwn(CROPS, o.crop) ? { crop: o.crop, at: num(o.at, Date.now(), 0, Date.now()), wet: !!o.wet } : {}) })),
+    meal: Object.hasOwn(MEALS, s.meal?.id) ? { id: s.meal.id, t: num(s.meal.t, 1, 0, MEALS[s.meal.id].time) } : null,
+    town: Object.fromEntries(Object.keys(TOWN).filter(k => s.town?.[k]).map(k => [k, true])), jobs: int(s.jobs, 0, 0),
+    job: s.job && JOBS.some(j => j.kind === s.job.kind && j.key === s.job.key) ? { kind: s.job.kind, key: s.job.key, n: int(s.job.n, 5, 1, 99), base: int(s.job.base, 0, 0) } : null,
     glider: !!s.glider, shrineDone: !!s.shrineDone, shrineChestOpened: !!s.shrineChestOpened,
     openedChests: (Array.isArray(s.openedChests) ? s.openedChests : []).filter(c => ['string', 'number'].includes(typeof c)),
     time: num(s.time, 0.28, 0, 1), spawn: at(s.spawn, { x: 0, z: 4 }), ...(s.pos ? { pos: at(s.pos, { x: 0, z: 5 }) } : {}),
   };
+}
+function cleanGrowth(s, level) {
+  const ranks = { spin: 1 };
+  let left = level - 1;
+  for (const id of [...Object.keys(SKILLS), ...Object.keys(PASSIVES)]) {
+    const min = id === 'spin' ? 1 : 0, v = clamp(Math.floor(Number(s.ranks?.[id]) || 0), min, SKILLS[id] ? SKILL_MAX : PASSIVE_MAX), n = Math.min(v - min, left);
+    if (n + min) ranks[id] = n + min;
+    left -= n;
+  }
+  const ok = id => typeof id === 'string' && Object.hasOwn(SKILLS, id) && ranks[id] ? id : null, a = ok(s.skills?.[0]) || 'spin', b = ok(s.skills?.[1]);
+  return { ranks, skills: [a, b === a ? null : b] };
 }
 const parseSave = raw => { try { return cleanSave(JSON.parse(raw)); } catch { return null; } };
 const readKey = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -3341,7 +3850,7 @@ function tick(dt) { // 게임 한 걸음 (그리기 제외)
   // 너무 먼 적 정리
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
-    if (!e.def.boss && e.pos.distanceTo(player.pos) > 90) { scene.remove(e.mesh, e.bar); if (e.label) scene.remove(e.label); enemies.splice(i, 1); }
+    if (!e.def.boss && e.pos.distanceTo(player.pos) > 90) { e.clear(); enemies.splice(i, 1); }
   }
   spawnLoop(dt);
   updateShots(dt);
@@ -3353,6 +3862,8 @@ function tick(dt) { // 게임 한 걸음 (그리기 제외)
   updateTreeFade(dt);
   updateBuild();
   updateLevelTag(dt);
+  updateFishing(dt);
+  updateFields();
   updateHud();
   drawMinimap();
   saveTimer += dt;
@@ -3363,7 +3874,7 @@ if (COARSE) renderer.shadowMap.autoUpdate = false;
 function loop() {
   requestAnimationFrame(loop);
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
-  if (started) autoResolution(raw);
+  if (started) { autoResolution(raw); updateMusic(); }
   if (COARSE) renderer.shadowMap.needsUpdate = (frameNo++ & 1) === 0; // 휴대폰에서는 그림자를 한 장 걸러 갱신
   if (started) tick(dt);
   else {
@@ -3385,6 +3896,7 @@ let backupTimer = 0;
 const existing = loadSave();
 if (existing) $('btnContinue').classList.remove('hidden');
 function startGame(cont) {
+  placeTown();
   backup(!cont); // 새로 시작하면 이전 저장이 지워지므로 꼭 남긴다
   if (cont && existing) applySave(existing);
   else {
@@ -3413,4 +3925,4 @@ camTarget.set(0, 3, 0);
 loop();
 
 // 디버그/테스트용 핸들
-window.__game = { tick, renderer, get levelTag() { return levelTag; }, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };
+window.__game = { tick, structures, TOWN, BOARD, CROPS, statics, nearestInteract, interact, charm, get npcs() { return npcs; }, music, updateMusic, useSkill, enhance, areaLevel, learn, get actx() { return actx; }, renderer, get levelTag() { return levelTag; }, BOATS, FCAMP, FBOSS, shots, bossTimer, sail, QUESTS, heightAt, enterRegion, refreshHero, state, player, settings, loot, pickupItem, makeWeapon, makeWearable, makeGear, hurt: damagePlayer, maxHp, equip, addRes, toast, dropItem, npcs, enemies, resources, attack, hitResource, startGame, setYaw: y => { camYaw = y; }, setDist: d => { camDist = d; }, spawn: (t, x, z, el) => enemies.push(new Enemy(t, x, z, el)) };

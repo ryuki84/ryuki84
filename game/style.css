@@ -91,6 +91,8 @@ button:disabled { opacity: .45; cursor: default; }
 #tBtns .b4 { opacity: .6; transition: width .12s, height .12s; }
 #tBtns .b4.ready { opacity: 1; width: 64px; height: 64px; font-size: 28px; overflow: visible; background: rgba(242, 166, 90, .92); border-color: #fff; }
 #tBtns .b4 span { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 9px; background: rgba(10, 20, 35, .85); }
+#tBtns .b6 { right: 168px; bottom: 8px; width: 52px; height: 52px; font-size: 21px; } #tBtns .b6.empty { opacity: .55; }
+#tInvDot { position: absolute; right: 5px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #ff5a4a; border: 1px solid #fff; }
 #tBtns .b5 { right: 162px; bottom: 74px; width: 50px; height: 50px; font-size: 20px; }
 #tTop { position: absolute; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); width: 220px; height: 46px; }
 #tTop button { position: absolute; top: 0; width: 46px; height: 46px; font-size: 20px; border-radius: 14px; }
@@ -237,3 +239,13 @@ body.touch.menu-open #tTop, body.touch.menu-open #hotbar { visibility: hidden; }
 .bagmode .dscroll .acts { margin-bottom: 10px; }
 .swap { display: flex; gap: 6px; flex: none; } #menu .swap button { flex: 1; margin: 0; white-space: nowrap; min-height: 40px; background: rgba(255,255,255,.1); color: #fff; }
 #menu .swap button.on { background: #f2a65a; color: #1c2430; }
+
+/* 성장 */
+.pts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .pts > b { font-size: 16px; color: #ffd84a; } .pts .tip { flex: 1; margin: 0; }
+.item.grow > i { font-style: normal; font-size: 26px; width: 34px; text-align: center; flex: none; } .item.grow.locked { opacity: .5; }
+.item.grow .next { color: #8be36b; } .item.grow .put { margin-top: 6px; } #menu .item.grow .put button { font-size: 11px; padding: 5px 9px; min-height: 34px; }
+@media (max-height: 430px) {
+  #dialog { bottom: 10px; padding: 16px 16px 10px; }
+  #dText { font-size: 14px; line-height: 1.45; min-height: 40px; }
+  #dBtns { gap: 6px; margin-top: 6px; } #dBtns button { padding: 7px 11px; font-size: 13px; }
+}

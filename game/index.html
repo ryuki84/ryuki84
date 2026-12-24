@@ -35,7 +35,6 @@
     <div class="slot"><b>🪨</b><span id="rStone">0</span></div>
     <div class="slot"><b>🍓</b><span id="rBerry">0</span></div>
     <div class="slot"><b>🧪</b><span id="rPotion">0</span><i>R</i></div>
-    <div class="slot skill"><b>🌀</b><div class="cd" id="cdQ"></div><i>Q</i></div>
     <div class="slot skill"><b>💨</b><div class="cd" id="cdRoll"></div><i>Shift</i></div>
   </div>
   <div id="toasts"></div>
@@ -48,13 +47,14 @@
   <div id="joy"><div id="joyKnob"></div></div>
   <div id="tTop">
     <button data-act="craft">🔨</button>
-    <button data-act="inv">🎒</button>
+    <button data-act="inv">🎒<b id="tInvDot" class="hidden"></b></button>
     <button data-act="set">⚙️</button>
     <button data-act="full">⛶</button>
   </div>
   <div id="tBtns">
     <button data-act="attack" class="big">⚔️</button>
-    <button data-act="skill" class="b1">🌀<div class="cd" id="tcdQ"></div></button>
+    <button data-act="skill" id="btnSkill0" class="b1"></button>
+    <button data-act="skill2" id="btnSkill1" class="b6 hidden"></button>
     <button data-act="roll" class="b2">💨<div class="cd" id="tcdRoll"></div></button>
     <button data-act="jump" class="b3">⬆️</button>
     <button data-act="use" id="btnUse" class="b4">✋</button>
