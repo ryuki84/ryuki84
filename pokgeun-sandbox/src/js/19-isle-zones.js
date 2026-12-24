@@ -1,5 +1,6 @@
 /* ===== 달호수 · 바람산 · 남쪽 해변: 무엇을 어디에 놓을지 (2026-12-24 "순차 진행") =====
    좌표는 19-isle-place.js와 같이 광장 분수 기준 칸. 모양은 15-v-zones.js, 하는 일은 35-zones.js */
+const NEST_AT = [68, 22];   // 대왕 용의 둥지 마당(36-dragon.js)
 const GUSTS = [[46.5, -31], [73.4, -39.5], [58.6, -44.6], [16.5, 63.4]];   // 상승기류: 산기슭 · 중턱 · 꼭대기 · 해변
 const SHELLS = [[-31, 60], [-26.5, 64], [-15, 68.4], [-10, 67], [-7, 69.6], [-2.4, 68.4], [6, 69.4], [11, 68.8], [14.6, 65], [25.6, 64], [29.4, 62], [34, 59.4]];
 const zLow = (n, x, y, r, s) => { isCell(CELL.LOW, Math.floor(x), Math.floor(y)); isItem(n, x, y, r, s); };
@@ -35,6 +36,9 @@ function isleBeach(r, pd, wd, sd) {
   zLow("castle", -1.8, 66.8, .4, 1); isItem("bucket", -.7, 67.2, 0); isItem("ball", 8.2, 68.2, 0); zLow("drift", -9.6, 63.2, .3, 1); zLow("drift", 27.4, 65, 2.4, 1); zLow("drift", -24, 68, 1.2, .9); zLow("barrel", -14.4, 67.4, .5); zLow("crate", -15, 64.4, .7); zLow("crate", -26.4, 66.4, 2); zLow("barrel", 12.4, 60.8, 0); zLow("boulder", 25.4, 67, 1, 1.2); zLow("boulder", 19.4, 70, 2, 1); zLow("boulder", 26, 69.6, 3, .8);
 }
 function isleZonePois(poi, deco) {
+  // 용의 둥지
+  deco("dnest", NEST_AT[0] - 1, NEST_AT[1] - 7, 4, 4); for (const [x, y, c] of [[59, 17, 1], [59, 23, 1]]) deco("flag", x, y, 1, 1, { col: c }, CELL.PILLAR); poi("signd", "sign", "용의 둥지 →", 24, -2, 1, 1, { dir: 1 }, CELL.PILLAR);
+  deco("cairn", 57, 18, 1, 1, { msg: "돌에 글씨가 새겨져 있어요. \"바닥이 붉게 물들면 뛰어라. 불은 옆으로 달려라.\"" }, CELL.PILLAR);
   // 달호수
   deco("moonpier", -52, 14, 0, 0); deco("moongate", -65, 13, 2, 2, { front: 1 }); deco("fishhut", -40, 17, 4, 3, { front: 3, msg: "누리의 낚시 오두막이에요. 말린 물고기 냄새가 솔솔 나요." }); deco("boat", -45, 17, 0, 0, { front: 1 });
   deco("bench", -77, 25, 2, 1, { front: 2 }, CELL.LOW); deco("bench", -50, 31, 2, 1, { front: 2 }, CELL.LOW);

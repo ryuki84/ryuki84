@@ -7,7 +7,7 @@
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
 const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-5, 2], [6, -3], [1, 6]];
-Object.assign(ZR, { wruin: [9, 8], summit: [6.5, 6] });
+Object.assign(ZR, { wruin: [9, 8], summit: [6.5, 6], nest: [9, 7] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
   spec.push({ k: "disc", x: rx, y: ry, r: 8, b: null }, { k: "disc", x: px, y: py, r: 6, b: 7 });
@@ -15,6 +15,7 @@ function isleSites(W, add, struct, spec) {
   CRY_AT.forEach(([ox, oy], i) => { const p = one("wcry" + i, "crystal", "빛바랜 수정", rx + ox, ry + oy, { i }); struct(p.x, p.y, 1, 1, p, CELL.PILLAR); });
   { const p = one("waltar", "altar", "바람의 제단", rx, ry); struct(p.x, p.y, 1, 1, p, CELL.CHEST); }
   const g = one("wsummit", "summit", "바람산 꼭대기", px, py, { guard: true, tier: 1 }), c = one("wsummitc", "chest", "골렘의 보물", px, py - 3, { tier: 1, par: g }); struct(c.x, c.y, 1, 1, c, CELL.CHEST);
+  { const x = sx + NEST_AT[0], y = sy + NEST_AT[1]; spec.push({ k: "disc", x, y, r: 10, b: null }); const n = one("wnest", "nest", "용의 둥지", x, y, { guard: true, tier: 1 }), q = one("wnestc", "chest", "용의 보물", x + 5, y - 5, { tier: 2, par: n }); struct(q.x, q.y, 1, 1, q, CELL.CHEST); }
 }
 
 /* ----- 모양 ----- */
@@ -119,6 +120,7 @@ const TALE = [
   { by: "누리", n: "달빛 송어", k: "moonfish", need: 1, unit: "달빛 송어", ask: "밤이면 이 호수에 달빛 송어가 올라온다네. 한 마리만 낚아다 주겠나? 달섬의 달문을 만지면 더 잘 잡힐 걸세.", hint: "해가 진 뒤(저녁 7시부터) 호수를 보고 행동 버튼을 누르게. 찌가 흔들릴 때 한 번 더!", done: "오오, 이 은빛! 할아버지가 말하던 그대로야. 남쪽 해변의 소라에게도 들러 보게.", r: { bells: 500, xp: 120, potions: 2 } },
   { by: "소라", n: "반짝이는 조개", k: "shell", need: 6, unit: "조개", ask: "어서 와! 파도가 예쁜 조개를 잔뜩 밀어 올렸어. 가게에 걸 조개 6개만 주워 줄래?", hint: "모래밭을 걷다가 조개 가까이에서 행동 버튼을 눌러. 아침마다 새로 올라와!", done: "너무 예쁘다! 이걸로 새 발을 엮을 거야. 주운 조개는 네가 가져도 돼.", r: { bells: 400, xp: 100 } },
   { by: "소라", n: "꺼진 등대", k: "beacon", need: 1, unit: "등대", ask: "저 등대, 오래전부터 불이 꺼져 있어. 나무 5개면 다시 피울 수 있을 텐데… 부탁해도 돼?", hint: "해변 동쪽 끝 등대 문 앞에서 행동 버튼을 눌러. 나무 5개가 필요해!", done: "불이 켜졌어! 이제 밤바다가 하나도 안 무서워. 정말 고마워, 섬의 등대지기!", r: { bells: 1200, xp: 260, gear: 3, fame: 40 } },
+  { by: "피오", n: "하늘의 대왕 용", k: "dragon", need: 1, unit: "대왕 용", ask: "동쪽 들판 끝에 커다란 둥지가 생겼어요! 대왕 용이 내려와 앉았대요. 당신이라면 용과 겨뤄 볼 수 있을 거예요. 물약을 넉넉히 챙겨요!", hint: "붉은 원이 보이면 점프하거나 구르고, 불을 뿜을 때는 옆으로 달려요. 하늘에 떠 있을 때는 닿지 않아요.", done: "정말 이겼군요! 오늘 일은 책의 마지막 장에 크게 적어 둘게요. 용은 며칠 뒤 다시 찾아올 거예요.", r: { bells: 1500, xp: 260, potions: 3, fame: 40, gear: 3 } },
 ];
 const taleQ = () => TALE[S.tale.i] || null, taleReady = () => { const q = taleQ(); return !!q && !!S.tale.on && S.tale.have >= q.need; };
 function taleEvent(k, n = 1) {
@@ -129,7 +131,7 @@ function taleTalk(v) {
   const q = taleQ(), t = S.tale; sfx("talk"); v.talk = 4; const sp = (s, d) => say(`${v.e} ${v.name}: ${s}`, d || clamp(1500 + s.length * 75, 2600, 7500));
   if (!q) return sp(v.lines[v.line++ % v.lines.length]);
   if (q.by !== v.name) return S.tale.i < 5 && (v.name === "누리" || v.name === "소라") ? sp(v.lines[v.line++ % v.lines.length]) : sp(`${TALE_AT[q.by]}의 ${q.by}${/[가-힣]/.test(q.by) && (q.by.charCodeAt(q.by.length - 1) - 44032) % 28 ? "이" : "가"} 도움을 찾고 있대요. 한번 가 보세요!`);
-  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) || (q.k === "beacon" && S.beacon) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
+  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) || (q.k === "dragon" && S.wcl && S.wcl.wnest) || (q.k === "beacon" && S.beacon) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
   if (t.have < q.need) return sp(q.hint);
   const r = q.r; S.bells += r.bells; if (r.sapling) S.inv.sapling = (S.inv.sapling || 0) + r.sapling; if (r.potions) S.potions += r.potions; if (r.fame) addFame(r.fame); if (r.gear) dun.loot.push({ t: "gear", it: genGear(Math.max(4, S.lv + 3), 1, { rar: r.gear }), x: v.x, y: v.y + 40 }); gainXp(r.xp);
   S.tale = { i: t.i + 1, on: 0, have: 0 }; sfx("lvl"); burst(player.x, player.y, 36, ["#ffe27a", "#fff", "#8fce5a", "#ff9ab8"], 130, 1, -30, 1); pAnim("Cheer", 1.2); v.cheerT = 3; hud(); save(); renderTale(); sp(q.done + ` (+${r.bells}벨)`);
@@ -163,7 +165,7 @@ let fireT = 0, taleT = 0;
     e.g.position.set(p.x + .5, 0, p.y + .5); e.cm.emissiveIntensity = .08 + e.k * 1.1; if (e.k > .05) light(p.x + .5, p.y + .5, 7, 0x6ee7ff, 1.4, 1.5 * e.k); if (!S.ruin && t > 0) labelT("💎 " + Math.ceil(t), p.x + .5, p.y + .5, 2.2, "#8fefff"); }
   const a = WORLD.byId.get("waltar"); if (a && near(a, 34)) { const e = ent(a, mkAltar, g.dyn); e.g.position.set(a.x + .5, 0, a.y + .5); e.wing.visible = !S.wing; e.wing.rotation.y = vtime * .8; e.wing.position.y = 1.5 + Math.sin(vtime * 2) * .06; e.dk = (e.dk ?? (S.ruin ? 0 : 1)) + ((S.ruin ? 0 : 1) - (e.dk ?? 1)) * Math.min(1, DT * 2); e.dome.visible = e.dk > .02; e.dome.material.opacity = (.22 + Math.sin(vtime * 3) * .05) * e.dk; e.dome.scale.setScalar(1 + (1 - e.dk) * .8); if (near(a, 12)) labelT(S.ruin && !S.wing ? "✨ 바람의 제단" : "바람의 제단", a.x + .5, a.y + .5, 2.5, "#8fefff"); }
   for (const m of dun.mons) if (m.golem) { const e = ENT.get(m); if (e) e.gm = m; }
-  for (const r of dun.rocks || []) { const k = clamp(1 - r.q.t / r.q.t0, 0, 1); if (k < .35) continue; const u = (k - .35) / .65, e = ent(r, () => ({ g: czModel("rock", .8) }), g.dyn); e.g.position.set((r.x0 + (r.q.x - r.x0) * u) / T, 1.8 + Math.sin(u * Math.PI) * 3.4 - u * 1.6, (r.y0 + (r.q.y - r.y0) * u) / T); e.g.rotation.set(u * 7, u * 4, 0); }
+  for (const r of dun.rocks || []) { const k = clamp(1 - r.q.t / r.q.t0, 0, 1); if (k < .35) continue; const u = (k - .35) / .65, e = ent(r, () => ({ g: r.fire ? mkFlame(.55) : czModel("rock", .8) }), g.dyn); e.g.position.set((r.x0 + (r.q.x - r.x0) * u) / T, 1.8 + Math.sin(u * Math.PI) * 3.4 - u * 1.6, (r.y0 + (r.q.y - r.y0) * u) / T); if (!r.fire) e.g.rotation.set(u * 7, u * 4, 0); }
   const q = taleQ(); if (q) for (const v of dun.vil) if (v.tale && v.name === q.by && Math.hypot(v.x - P.x, v.y - P.y) < 30 * T) labelT(taleReady() ? "❓" : S.tale.on ? "💬" : "❗", v.x / T, (v.y + 8) / T, 2.75, taleReady() || !S.tale.on ? "#ffd34d" : "#ffffff");
 }; }
 
@@ -171,7 +173,7 @@ let fireT = 0, taleT = 0;
 const TBX = document.createElement("button"); TBX.id = "tale"; TBX.hidden = true; $("stage").appendChild(TBX);
 TBX.addEventListener("click", () => { const q = taleQ(); if (q) say(`${S.tale.on ? (taleReady() ? `✅ ${q.by}에게 돌아가 이야기해요.` : "💡 " + q.hint) : `❗ ${q.by}가 부탁할 일이 있대요. ${TALE_AT[q.by]}${/터$|게$/.test(TALE_AT[q.by]) ? "" : "으"}로 가 보세요.`}`, 4200); });
 function taleGoal() {   // 가야 할 곳(칸)
-  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : q.k === "moonfish" ? [s.x - 64, s.y + 14] : q.k === "shell" ? [s.x + 2, s.y + 67] : q.k === "beacon" ? [s.x + 23, s.y + 67] : null;
+  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : q.k === "dragon" ? [s.x + NEST_AT[0], s.y + NEST_AT[1]] : q.k === "moonfish" ? [s.x - 64, s.y + 14] : q.k === "shell" ? [s.x + 2, s.y + 67] : q.k === "beacon" ? [s.x + 23, s.y + 67] : null;
   const n = TALE_NPC.find(n => n.name === q.by); return [s.x + n.at[0], s.y + n.at[1]];
 }
 function renderTale() {

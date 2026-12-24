@@ -1,4 +1,4 @@
-// 자체 제작 몬스터(14-z-monsters.js) 20종, 6가지 동작(대기·걷기·달리기·공격·피격·죽음), 공격 예비 동작(❗) 확인
+// 자체 제작 몬스터(14-z-monsters.js, 14-zz-elites.js) 28종, 6가지 동작(대기·걷기·달리기·공격·피격·죽음), 공격 예비 동작(❗) 확인
 const open = require('../lib/harness'); const D = open.OUT + '/';
 (async () => {
   const { b, p, errs } = await open({ viewport: { width: 960, height: 600 } });

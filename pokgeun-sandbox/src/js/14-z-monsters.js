@@ -83,9 +83,11 @@ function mobTick(e, mv, fast) {
   else if (D.mv === "side") { y = Math.abs(s) * .03 * k; rz = s * .05 * k; sy = 1 + br; ry = .5 * k; }
   else if (D.mv === "spin") { y = Math.abs(s) * .09 * k; sy = 1 + br; rz = s * .12 * k; }
   // 공격: 앞 구간은 몸을 웅크리는 예비 동작, 마지막 0.45초에 내지르기
-  let w = 0, a = 0; if (e.atkT > 0) { w = clamp((e.atk0 - e.atkT) / Math.max(.05, e.atk0 - .45), 0, 1); const u = clamp(1 - e.atkT / .45, 0, 1); a = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI) * (u < .625 ? 1 : 0) : 0; if (u > 0) w = Math.max(0, 1 - u * 5); }
+  let w = 0, a = 0, k0 = 0; if (e.atkT > 0) { w = clamp((e.atk0 - e.atkT) / Math.max(.05, e.atk0 - .45), 0, 1); const u = clamp(1 - e.atkT / .45, 0, 1); a = u > 0 ? Math.sin(Math.min(1, u * 1.6) * Math.PI) * (u < .625 ? 1 : 0) : 0; if (u > 0) w = Math.max(0, 1 - u * 5); }
+  if (e.breath) { w = .2; a = .75 + Math.sin(t * 30) * .06; } if (e.fly) { y += .05; k0 = 1; }
   if (D.atk === "pounce") { sy *= 1 - w * .28 + a * .12; sx *= 1 + w * .16; z = a * .5 - w * .12; y += a * .3; rx += a * .35; } else if (D.atk === "slam") { rx += -w * .22 + a * .42; z = a * .2; y += w * .05; } else if (D.atk === "sting") { z = a * .6 - w * .2; rx += -w * .3 + a * .9; ry += D.spin ? a * 6.28 : 0; } else if (D.atk === "cast") { sy *= 1 + w * .16 - a * .12; sx *= 1 - w * .06 + a * .1; rx += -w * .25 + a * .3; } else if (D.atk === "snap") { z = a * .35 - w * .1; ry *= 1 - w; }
   if (e.dash) { ry = 0; if (D.mv === "spin") { N.head.rotation.x += dt * 24; } else { rx += .3; } } else if (D.mv === "spin") N.head.rotation.x = 0;
+  if (e.tailT > 0) ry += (1 - e.tailT / .45) * 6.283;
   if (e.hitT > 0) { const q = Math.sin(clamp(1 - e.hitT / .35, 0, 1) * Math.PI); sx *= 1 + q * .18; sy *= 1 - q * .2; rx -= q * .35; x = Math.sin(t * 60) * q * .05; }
   if (e.dying) { e.dt += dt; const u = clamp(e.dt / .55, 0, 1), q = u * u; if (D.mv === "fly") { y = y * (1 - q) + q * .02; rz = q * 1.3; sy = 1 - q * .3; } else if (D.mv === "hop") { sy = 1 - q * .82; sx = 1 + q * .55; y = 0; } else { rx = -q * 1.45; y = Math.sin(u * Math.PI) * .25 + q * .12; } if (N.eyes) N.eyes.scale.y = .12; }
   else if (N.eyes) N.eyes.scale.y = e.hitT > 0 ? .25 : (t * .8) % 4.1 > 3.98 ? .12 : 1;
@@ -93,7 +95,7 @@ function mobTick(e, mv, fast) {
   if (N.head && !e.dying && D.mv !== "spin") { N.head.rotation.x = Math.sin(e.ph * 2) * .04 * k; N.head.rotation.y = (1 - k) * Math.sin(t * .6) * Math.max(0, Math.sin(t * .27)) * .35; N.head.rotation.z = (1 - k) * Math.sin(t * .8) * .04; }
   [0, 1, 2, 3, 4, 5].forEach(i => { const l = N["leg" + i]; if (!l) return; if (D.mv === "side") { l.rotation.z = Math.sin(e.ph + i * 2.1) * .3 * k; l.rotation.x = 0; } else { l.rotation.x = D.mv === "hop" ? -Math.max(0, s) * .7 : (i ? -s : s) * .75 * k; l.position.y = l.userData.y + (D.mv === "hop" ? 0 : Math.max(0, i ? -s : s) * .07 * k); } });
   for (const [o, i] of [[N.armR, -1], [N.armL, 1]]) if (o) { let ax = (i < 0 ? s : -s) * .45 * k + Math.sin(t * 2.2 + i) * .05, az = i * Math.sin(t * 2.6) * .06; if (D.atk === "slam") { if (i < 0 || !N.armL.userData.one) ax += -w * 2.5 + a * .7; } else if (D.atk === "cast") { ax += -w * 1.5 - a * 1.1; az += i * w * .5; } else if (D.atk === "snap") { ax += -w * .7; az += i * (w * .5 - a * .6); } else if (D.atk === "pounce") { ax += -w * .8 - a * 1.6; } if (e.cur === "Wave" && i > 0) { ax = -2.6; az = Math.sin(t * 9) * .4; } o.rotation.set(ax, 0, az); }
-  for (const [o, i] of [[N.wingR, -1], [N.wingL, 1]]) if (o) { const fl = D.mv === "fly"; o.rotation.z = i * Math.sin(t * (fl ? 42 : 4 + k * 4)) * (fl ? .5 : .2) + (fl ? 0 : i * w * .5); o.rotation.y = i * (fl ? .1 : -.1 - a * .3); }
+  for (const [o, i] of [[N.wingR, -1], [N.wingL, 1]]) if (o) { const fl = D.mv === "fly"; if (k0) { o.rotation.z = i * (.35 + Math.sin(t * 13) * .75); o.rotation.y = 0; continue; } o.rotation.z = i * Math.sin(t * (fl ? 42 : 4 + k * 4)) * (fl ? .5 : .2) + (fl ? 0 : i * w * .5); o.rotation.y = i * (fl ? .1 : -.1 - a * .3); }
   if (N.tail) { if (D.spin) N.tail.rotation.y = t * 9; else { N.tail.rotation.y = Math.sin(t * 2.4) * .2; N.tail.rotation.x = Math.sin(t * 1.9) * .08 + k * .15; } }
   if (N.top) { N.top.rotation.z = Math.sin(t * 3.2) * .1 - (s * .12) * k; if (e.mob === "wisp") N.top.position.y = N.top.userData.y + Math.sin(t * 5) * .04; }
 }

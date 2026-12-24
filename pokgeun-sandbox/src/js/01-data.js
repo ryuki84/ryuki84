@@ -1,7 +1,7 @@
 /* ---------- 상수 / 데이터 ---------- */
 /* 포근 마을 샌드박스: 기존 게임에서 가져온 전투 중심 콘텐츠는 꺼 둬요(코드는 남겨 두고 나중에 지역 도전 콘텐츠로 재활용 검토).
    arena: 서바이벌 아레나 · demon: 마왕성 · story: 왕국 메인 퀘스트(왕명) · elite: 정예 몬스터 */
-const FEAT = { arena: false, demon: false, story: false, elite: false, online: false };   // online: 멀티플레이(server/) — 사용자 결정(2026-11-29) 싱글플레이만
+const FEAT = { arena: false, demon: false, story: false, elite: true, online: false };   // online: 멀티플레이(server/) — 사용자 결정(2026-11-29) 싱글플레이만
 const T = 32, W = 30, H = 20, VW = W * T, VH = H * T;
 const HOUSE = { x: -60, y: -60, w: 3, h: 2 };   // 집은 마을 서쪽의 실제 건물(걸어 들어가는 집)로 옮김
 const SHOP  = { x: -60, y: -60, w: 3, h: 2 };    // 상점·동굴도 섬 지도의 장소(19-isle-place.js)로 옮겨서, 예전 자리는 화면 밖에 둬요
@@ -56,6 +56,10 @@ const ELITE = {
   mushking: { base: "🕷️", n: "버섯 대장", model: "mushking", ai: "spore", tip: "포자 장판" },
   skullghost: { base: "💀", n: "해골 유령", model: "skullghost", ai: "blink", tip: "순간이동" },
   skullorc: { base: "🧟", n: "해골 오크", model: "skullorc", ai: "slam", tip: "광역 내려찍기" },
+  kingnut: { base: "🌰", n: "밤송이 장군", model: "kingnut", ai: "triple", tip: "세 번 이어 구르기" }, frogking: { base: "🐸", n: "우물 임금", model: "frogking", ai: "fan", tip: "부채꼴 물방울" },
+  crabking: { base: "🦀", n: "소라 대장", model: "crabking", ai: "ring", tip: "사방으로 거품" }, oldstump: { base: "🪵", n: "천년 그루터기", model: "oldstump", ai: "roots", tip: "줄지어 솟는 뿌리" },
+  crystalrock: { base: "🪨", n: "수정 바위", model: "crystalrock", ai: "rain", tip: "수정 비" }, stormy: { base: "🌪️", n: "폭풍 정령", model: "stormy", ai: "vortex", tip: "끌어당겨 터뜨리기" },
+  wispqueen: { base: "🔥", n: "도깨비불 여왕", model: "wispqueen", ai: "spiral", tip: "소용돌이 불꽃" }, pumpking: { base: "🎃", n: "호박 대왕", model: "pumpking", ai: "trick", tip: "폭탄을 두고 등 뒤로" },
 };
 const ELITE_BY = Object.fromEntries(Object.entries(ELITE).map(([k, v]) => [v.base, k]));
 const ELITE_P = .08;   // 정예 등장 확률(깊이 3 이상)

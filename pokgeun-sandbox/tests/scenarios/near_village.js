@@ -13,6 +13,6 @@ const open = require('../lib/harness');
     const inV = ms.filter(m => { const [x, y] = tile(m); return x >= v.x && x < v.x + 30 && y >= v.y && y < v.y + 20; }).length;
     const inH = h ? ms.filter(m => { const [x, y] = tile(m); return x >= h.x && x < h.x + 12 && y >= h.y && y < h.y + 8; }).length : 0;
     const near = ms.filter(m => m.nearV);
-    return { total: ms.length, near: near.length, weak: near.filter(m => ['🐀', '🦇', '🕷️'].includes(m.e) && m.tier === 0).length, inV, inH, pd: Math.round(Math.hypot(P.x / 32 - (v.x + 15), P.y / 32 - (v.y + 10))) }; });
+    return { total: ms.length, near: near.length, weak: near.filter(m => ['🐀', '🦇', '🕷️', '🌰'].includes(m.e) && m.tier === 0).length, inV, inH, pd: Math.round(Math.hypot(P.x / 32 - (v.x + 15), P.y / 32 - (v.y + 10))) }; });
   require('../lib/harness').report(r, errs.slice(0, 4)); await b.close();
 })();

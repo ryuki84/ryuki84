@@ -21,7 +21,7 @@ const open = require('../lib/harness');
     // 부탁: 누리(달빛 송어) → 소라(조개) → 소라(등대)
     S.tale = { i: 5, on: 0, have: 0 }; g.taleTalk(npc('누리')); const fish = () => { for (let k = 0; k < 60 && S.tale.have < 1; k++) { g.setFishing({ tx: s.x - 52, ty: s.y + 20, state: 'bite', t: 1 }); g.catchFish(); } g.setFishing(null); }; fish(); g.taleTalk(npc('누리')); o.q1 = S.tale.i === 6 && S.inv.moonfish > 0;
     g.taleTalk(npc('소라')); let hint = ''; for (let i = 0; i < 6; i++) { const [x, y] = g.SHELLS[i]; at(x, y + .5); run(.05); hint = g.hint(); g.worldAct(); } o.hint = hint; o.shells = S.inv.shell; g.taleTalk(npc('소라')); o.q2 = S.tale.i === 7; g.setClock(7); run(.1); o.again = Object.keys(S.zn.sh).length === 0 && S.zn.moon === 0;
-    g.taleTalk(npc('소라')); S.mat.wood = 0; g.useBeacon(); const no = !S.beacon; S.mat.wood = 9; at(23.5, 67.7, 0, -1); run(.05); o.lh = g.hint(); g.worldAct(); o.beacon = no && S.beacon === 1 && S.mat.wood === 4; g.taleTalk(npc('소라')); o.q3 = S.tale.i === 8; run(.3); o.end = g.TBX.hidden;
+    g.taleTalk(npc('소라')); S.mat.wood = 0; g.useBeacon(); const no = !S.beacon; S.mat.wood = 9; at(23.5, 67.7, 0, -1); run(.05); o.lh = g.hint(); g.worldAct(); o.beacon = no && S.beacon === 1 && S.mat.wood === 4; g.taleTalk(npc('소라')); o.q3 = S.tale.i === 8; run(.3); o.end = /피오|용/.test(g.TBX.textContent) && !g.TBX.hidden;
     o.names = [[-46, 29], [-62, 14], [62, -46], [0, 67]].map(([x, y]) => { at(x, y); return g.areaName(); }).join(); return o; });
   open.report(r, errs.slice(0, 4)); await b.close();
 })().catch(e => { console.log(String(e).slice(0, 700)); process.exit(1); });

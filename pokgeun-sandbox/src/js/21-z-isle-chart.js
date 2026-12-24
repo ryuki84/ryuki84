@@ -1,6 +1,6 @@
 /* ---------- 그림 지도: 섬 전체를 한 장으로 그려 두고, 둥근 미니맵과 지도 화면이 같이 써요 ---------- */
 const CHK_K = 4; let CHART = null;   // 한 칸 = 4픽셀
-const CHART_ICON = { town: "⛲", shop: "🌰", inn: "🛏️", board: "📋", cave: "🕳️", wruin: "🏛️", summit: "🔥" }, CHART_KIND = { moongate: "🌙", lighthouse: "🗼", wreck: "⛵", elder: "🌳" }, chartIc = p => CHART_ICON[p.type] || CHART_KIND[p.kind];
+const CHART_ICON = { town: "⛲", shop: "🌰", inn: "🛏️", board: "📋", cave: "🕳️", wruin: "🏛️", summit: "🗿", nest: "🐲" }, CHART_KIND = { moongate: "🌙", lighthouse: "🗼", wreck: "⛵", elder: "🌳" }, chartIc = p => CHART_ICON[p.type] || CHART_KIND[p.kind];
 function chart() {
   if (CHART) return CHART; isPaint(); const n = ISN * 2, k = CHK_K, a = document.createElement("canvas"), ax = (a.width = a.height = n, a.getContext("2d")), im = ax.createImageData(n, n), D = im.data;
   const rgb = h => [h >> 16, h >> 8 & 255, h & 255], C = { 1: rgb(0xf6e2ae), 2: rgb(0xb2da78), 3: rgb(0x86bf63), 6: rgb(0xa5d38a), 7: rgb(0xc6cc9a), 8: rgb(0xc0e285) }, sea = rgb(0x7ecbe6), shal = rgb(0xb4e8ee), wat = rgb(0x74c3e8), road = rgb(0xe8c48c), rock = rgb(0xd9d2c2), mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
