@@ -18,6 +18,7 @@ const FRUIT = new Set(["apple", "orange", "peach"]), FOODMAT = new Set(FOODS.fil
 const MATP = { wood: 4, stone: 3, fiber: 2, berry: 5, meat: 12, hide: 15, bone: 10, ore: 18, plank: 9, cmeat: 30, soup: 30, gfish: 40 };   // 재료 판매가(벨)
 const BAGINFO = {   // 수집품 설명·분해
   crucian: ["연못과 강에서 흔히 잡혀요.", { meat: 1 }], tropical: ["알록달록한 물고기.", { meat: 1 }], puffer: ["가시가 있는 복어.", { meat: 1, bone: 1 }], shark: ["바다의 큰 물고기!", { meat: 3, bone: 2 }],
+  moonfish: ["달호수에서 밤에만 잡혀요. 비늘이 은은하게 빛나요.", { meat: 2 }],
   boot: ["누가 버린 낡은 장화.", { hide: 1, fiber: 1 }], butterfly: ["낮에 꽃밭을 날아다녀요.", null], firefly: ["밤에만 반짝여요.", null], fossil: ["땅속에서 찾은 오래된 뼈.", { bone: 3, stone: 1 }],
   shell: ["모래밭에서 주웠어요.", { stone: 2 }], flower: ["마을에 핀 꽃.", { fiber: 1 }], sapling: ["마을 땅에 심으면 과일나무가 돼요.", { wood: 1 }],
   apple: ["먹으면 배부름 +14.", null], orange: ["먹으면 배부름 +14.", null], peach: ["먹으면 배부름 +16.", null],

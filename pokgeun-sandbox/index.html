@@ -612,6 +612,7 @@ const ITEMS = {
   tropical: { e: "🐠", n: "열대어", p: 250 },
   puffer:   { e: "🐡", n: "복어", p: 400 },
   shark:    { e: "🦈", n: "상어", p: 1500 },
+  moonfish: { e: "🌙", n: "달빛 송어", p: 600 },
   boot:     { e: "🥾", n: "낡은 장화", p: 10 },
   butterfly:{ e: "🦋", n: "나비", p: 80 },
   firefly:  { e: "✨", n: "반딧불이", p: 150 },
@@ -1270,7 +1271,7 @@ const FOODS = [   // 든든한 순서
   { k: "peach", src: "inv", f: 16, n: "복숭아" }, { k: "apple", src: "inv", f: 14, n: "사과" }, { k: "orange", src: "inv", f: 14, n: "오렌지" },
   { k: "berry", src: "mat", f: 6, n: "열매" }, { k: "meat", src: "mat", f: 7, n: "날고기", raw: true },
 ];
-const FISHES = ["crucian", "tropical", "puffer"];
+const FISHES = ["crucian", "tropical", "puffer", "moonfish"];
 S.surv = Object.assign({ food: 100 }, S.surv && typeof S.surv === "object" ? S.surv : {});
 player.sta = 100;
 const SV = { actT: 9, warnT: -99, starveT: 0, low: false };
@@ -1335,6 +1336,7 @@ const FRUIT = new Set(["apple", "orange", "peach"]), FOODMAT = new Set(FOODS.fil
 const MATP = { wood: 4, stone: 3, fiber: 2, berry: 5, meat: 12, hide: 15, bone: 10, ore: 18, plank: 9, cmeat: 30, soup: 30, gfish: 40 };   // 재료 판매가(벨)
 const BAGINFO = {   // 수집품 설명·분해
   crucian: ["연못과 강에서 흔히 잡혀요.", { meat: 1 }], tropical: ["알록달록한 물고기.", { meat: 1 }], puffer: ["가시가 있는 복어.", { meat: 1, bone: 1 }], shark: ["바다의 큰 물고기!", { meat: 3, bone: 2 }],
+  moonfish: ["달호수에서 밤에만 잡혀요. 비늘이 은은하게 빛나요.", { meat: 2 }],
   boot: ["누가 버린 낡은 장화.", { hide: 1, fiber: 1 }], butterfly: ["낮에 꽃밭을 날아다녀요.", null], firefly: ["밤에만 반짝여요.", null], fossil: ["땅속에서 찾은 오래된 뼈.", { bone: 3, stone: 1 }],
   shell: ["모래밭에서 주웠어요.", { stone: 2 }], flower: ["마을에 핀 꽃.", { fiber: 1 }], sapling: ["마을 땅에 심으면 과일나무가 돼요.", { wood: 1 }],
   apple: ["먹으면 배부름 +14.", null], orange: ["먹으면 배부름 +14.", null], peach: ["먹으면 배부름 +16.", null],
@@ -3566,6 +3568,80 @@ function mkCritter(k) {
   return { g, body, legs, la: new THREE.Group(), ra: new THREE.Group(), h: bird ? .8 : 1, seed: Math.random() * 10 };
 }
 
+/* ===== 달호수 · 바람산 · 해변의 모양 (15-u-houses.js와 같은 조각 도구) ===== */
+const ZC = [[0xe8604c, 0xfff4dc], [0x4f9fc4, 0xfff4dc], [0xf6b94a, 0xfff4dc]];
+const zStoneC = (x, y, z, ny) => czMix(0x8f8a92, 0xd2cbbb, .5 + ny * .4).lerp(new THREE.Color(0x8cb256), czStep(.5, .95, ny) * .6);
+function zPlank(n, len, wd, q) { const L = []; for (let i = 0; i < n; i++) L.push(czPart(czRBox(len / n * .92, .09, wd + (crn(i, q, 2) - .5) * .14, .03), czVar(i % 4 ? 0xc3905c : 0xb68452, i + q, .16), { at: [-len / 2 + (i + .5) * len / n, 0, 0] })); return L; }
+function mkMoonPier() {   // 달섬 다리: 길이 14.6(동서). 양쪽 기둥마다 작은 등
+  const L = zPlank(32, 14.6, 2.02, 3), G_ = []; for (const s of [-1, 1]) { L.push(czBox(14.5, .13, .14, 0x7a5236, 0, -.09, s * .8)); for (let i = 0; i <= 6; i++) { const x = -7 + i * 2.33, t = i % 2 === 0; L.push(czCyl(.09, .11, t ? 2.4 : 1.7, 0x8f6440, x, t ? -.1 : -.45, s * 1.02, { n: 8 }), czCyl(.12, .12, .05, 0xd9b98a, x, t ? 1.12 : .42, s * 1.02, { n: 8 })); if (t) { L.push(czCyl(.1, .14, .07, 0x5f4634, x, 1.42, s * 1.02, { n: 8 })); G_.push(czPart(czBall(.11, 1), 0xfff2c0, { at: [x, 1.27, s * 1.02] })); } if (i < 6) for (let k = 0; k < 5; k++) { const u = (k + .5) / 5, a = t ? 1.0 : .34, b = t ? .34 : 1.0; L.push(czCyl(.022, .022, .5, 0xe2cfa2, x + u * 2.33, a + (b - a) * u - Math.sin(u * Math.PI) * .12, s * 1.02, { n: 5, r: [0, 0, HALF + (b - a) / 2.33 - Math.cos(u * Math.PI) * .16] })); } } }
+  const g = czDone(L, null, 1), m = czMeshOf(G_, czHouseMats().lamp || czMat("rock")); m.castShadow = false; g.add(m); return g;
+}
+function mkPier() {   // 바다 부두: 앞으로(남쪽) 11칸, 끝에 밧줄 말뚝
+  const L = zPlank(25, 11.4, 2.05, 8).map(p => p.rotateY(HALF).translate(0, 0, 5.3)); for (const s of [-1, 1]) { L.push(czBox(.14, .13, 11.2, 0x7a5236, s * .8, -.09, 5.3)); for (let i = 0; i < 6; i++) L.push(czCyl(.11, .13, 2.6, 0x8f6440, s * 1.02, -.9, .5 + i * 2.08, { n: 8 }), czCyl(.14, .14, .06, 0xfff4dc, s * 1.02, .42, .5 + i * 2.08, { n: 8 })); }
+  L.push(czCyl(.09, .1, 1.9, 0x8f6440, .98, .9, 10.8, { n: 8 }), czBox(.5, .05, .05, 0x8f6440, .78, 1.74, 10.8)); for (let i = 0; i < 3; i++) L.push(czPart(new THREE.TorusGeometry(.2 - i * .03, .035, 6, 16).rotateX(HALF), 0xe2cfa2, { at: [-.6, .08 + i * .06, 9.9] })); return czDone(L, null, 1);
+}
+function mkMoonGate() {   // 달문: 초승달 모양 돌 고리와 그 안의 달빛
+  const g = new THREE.Group(), L = []; for (let i = 0; i < 22; i++) { const a = -1.15 + i / 21 * (Math.PI + 2.3), w = .3 + .34 * Math.pow(Math.max(0, Math.sin((i / 21) * Math.PI)), 1.2), R_ = 1.52 + w * .28; L.push(czPart(czRBox(.44, w, .52, .09), zStoneC, { at: [Math.cos(a) * R_, 1.82 + Math.sin(a) * R_, 0], r: [0, 0, a + HALF] })); }
+  L.push(czCyl(1.35, 1.55, .22, 0xb9b2a6, 0, .1, 0, { n: 20 }), czCyl(1.05, 1.15, .12, 0xd8d0c0, 0, .26, 0, { n: 20 })); for (const s of [-1, 1]) L.push(...czVine(s * 1.28, 2.9, .16, .9, s + 3)); g.add(czMeshOf(L, czHouseMats().body));
+  const m = Mu(0xfff6d8); m.emissive = new THREE.Color(0xbfe4ff); m.emissiveIntensity = .15; const o = new THREE.Mesh(new THREE.SphereGeometry(.52, 24, 18), m); o.position.y = 1.86; g.add(o); return { g, mm: m, moon: o };
+}
+function mkFishHut() {   // 낚시 오두막: 물 쪽으로 열린 처마, 걸어 둔 물고기와 낚싯대
+  const L = [], G_ = [], w = 3.2, d = 2.2, h = 1.75; L.push(czPart(czRBox(w, h, d, .06), (x, y) => czVar(0x8fb8c4, Math.floor((y + 3) * 4.5), .12), { at: [0, h / 2 + .1, -.2] })); czFrame(L, w, d, h, 0xf4ead6, .1); for (const p of L.slice(1)) p.translate(0, 0, -.2);
+  const R_ = czRoof({ w, d, h: 1.05, over: .42, side: .3, col: [0x3f6f8c, 0x7fb4cc], wall: 0x8fb8c4, rows: 6 }); L.push(...czMove(R_.L || R_, 0, h + .1, -.2)); czDoor(L, -.75, .94, 0xd98a4a); czWin(L, G_, .7, 1.05, .92, {});
+  L.push(czBox(3.4, .1, 1.0, 0xc3905c, 0, .05, 1.4)); for (const x of [-1.6, 1.6]) L.push(czCyl(.05, .06, 1.7, 0x8f6440, x, .85, 1.8, { n: 7 })); L.push(czCyl(.025, .025, 3.2, 0xe2cfa2, 0, 1.6, 1.8, { n: 5, r: [0, 0, HALF] })); for (let i = 0; i < 5; i++) { const x = -1.1 + i * .55, c = [0x8fb4c4, 0xf0a060, 0x9ac0a0][i % 3]; L.push(czPart(czBall(.12, 2), c, { s: [.5, 1.5, .8], at: [x, 1.36, 1.8] }), czPart(new THREE.ConeGeometry(.08, .13, 5), c, { at: [x, 1.13, 1.8], s: [.5, 1, 1] })); }
+  for (const [x, a] of [[1.75, .16], [1.9, .28]]) L.push(czCyl(.014, .028, 2.3, 0xb98654, x, 1.15, .5, { n: 5, r: [-.2, 0, -a] })); return czDone(L, G_);
+}
+function mkBoat() {   // 작은 나룻배
+  const L = [], n = 10, col = (x, y) => czMix(0xb5543f, 0xf0a878, y * 2.4), P = []; for (let s = -1; s <= 1; s += 2) for (let i = 0; i < n; i++) { const t = (i + .5) / n * 2 - 1, w = .62 * Math.sqrt(1 - t * t * .94), dw = -s * .62 * t * .94 / Math.sqrt(1 - t * t * .94); P.push(czPart(czRBox(.34, .42, .07, .025), col, { at: [t * 1.45, .16 + t * t * .1, s * w], r: [s * .22, -Math.atan2(dw, 1.45), 0] })); }
+  L.push(...P, czPart(czBall(1, 2), 0x8a5a3c, { s: [1.38, .12, .56], at: [0, .02, 0] })); for (const x of [-.6, .4]) L.push(czBox(.26, .06, 1.1, 0xd2a36c, x, .27, 0)); for (const s of [-1, 1]) L.push(czCyl(.025, .025, 1.7, 0xd2a36c, .1, .46, s * .5, { n: 6, r: [0, s * .3, HALF - .14] }), czBox(.36, .03, .16, 0xe9c48e, .92, .58, s * .26, { r: [0, s * .3, .14] })); return czDone(L, null, 1);
+}
+function mkFlag(c = 0) {   // 바람 깃발: 펄럭이는 긴 천(그룹 이름 cloth를 매 프레임 흔들어요)
+  const g = new THREE.Group(), [a, b] = ZC[c]; g.add(czMeshOf([czCyl(.05, .075, 3.4, 0x8f6440, 0, 1.7, 0, { n: 8 }), czPart(czBall(.1, 1), 0xf6d27a, { at: [0, 3.45, 0] }), ...[0, 1, 2, 3, 4].map(i => czPart(czBall(.2 + (i % 2) * .05, 1), zStoneC, { at: [Math.cos(i * 1.26) * .22, .08, Math.sin(i * 1.26) * .22], s: [1, .75, 1] }))], czMat("rock")));
+  const w = new THREE.Group(); w.position.y = 3.1; g.add(w); let p = w; const S_ = []; for (let i = 0; i < 5; i++) { const s = new THREE.Group(); s.position.x = i ? .36 : .04; p.add(s); const o = czMeshOf([czBox(.38, .5 - i * .075, .025, i % 2 ? b : a, .18, 0, 0, { rr: .01 })], czMat("rock")); s.add(o); S_.push(s); p = s; } g.userData.cloth = S_; return g;
+}
+function mkCairn() { return czDone([[.44, .2], [.36, .52], [.28, .8], [.21, 1.03], [.14, 1.2], [.08, 1.31]].map(([r, y], i) => czPart(czBall(r, 2), zStoneC, { s: [1.12, .55, 1], at: [(crn(i, 1, 6) - .5) * .1, y, (crn(i, 2, 6) - .5) * .1], bump: czLump(r, i, .08) })), null, 1); }
+function mkScope() { const L = [0, 1, 2].map(i => czCyl(.03, .045, 1.15, 0x8f6440, Math.cos(i * 2.09) * .24, .54, Math.sin(i * 2.09) * .24, { n: 6, r: [Math.sin(i * 2.09) * -.42, 0, Math.cos(i * 2.09) * .42] })); for (const [r0, r1, h, z, c] of [[.1, .1, .5, -.2, 0xd8a04a], [.13, .13, .5, .22, 0xb5543f], [.17, .15, .12, .5, 0xf6d27a], [.12, .07, .1, -.48, 0x5f4634]]) L.push(czPart(new THREE.CylinderGeometry(r0, r1, h, 14).rotateX(HALF), c, { at: [0, 1.22 - z * .12, z], r: [.12, 0, 0] })); return czDone(L, null, 1); }
+const LH_H = 6.5;   // 등대 불의 높이
+function mkLighthouse() {
+  const g = new THREE.Group(), L = [], G_ = [], n = 5; for (let i = 0; i < n; i++) { const r0 = 1.12 - i * .1, r1 = r0 - .1; L.push(czPart(new THREE.CylinderGeometry(r1, r0, 1.04, 24, 1), i % 2 ? 0xe06450 : 0xfff6e6, { at: [0, .92 + i * 1.04, 0] })); }
+  L.push(czPart(new THREE.CylinderGeometry(1.32, 1.5, .8, 24), (x, y, z) => czVar(0xb5aa9b, Math.floor(Math.atan2(z, x) * 3) + 20 + Math.floor(y * 3) * 7, .2), { at: [0, .1, 0] }), czCyl(1.02, .8, .16, 0x8a5f3f, 0, 5.68, 0, { n: 24 }), czCyl(1.04, 1.04, .06, 0xd2a36c, 0, 5.79, 0, { n: 24 }));
+  for (let i = 0; i < 12; i++) { const a = i * .5236; L.push(czCyl(.028, .028, .46, 0xfff6e6, Math.cos(a) * .96, 6.03, Math.sin(a) * .96, { n: 6 })); if (i % 3 === 0) L.push(czCyl(.045, .045, 1.05, 0x6d747e, Math.cos(a + .26) * .5, 6.34, Math.sin(a + .26) * .5, { n: 6 })); } L.push(czPart(new THREE.TorusGeometry(.96, .03, 6, 28).rotateX(HALF), 0xfff6e6, { at: [0, 6.25, 0] }), czPart(new THREE.ConeGeometry(.78, .72, 24), (x, y) => czMix(0xb8402f, 0xf08a6a, y + .5), { at: [0, 7.2, 0] }), czPart(czBall(.13, 2), 0xf6d27a, { at: [0, 7.62, 0] }));
+  const D_ = L.length; czDoor(L, 0, 1.12, 0x4f8aa8, .8, 1.3); for (const p of L.slice(D_)) p.translate(0, .42, 0); L.push(czBox(1.4, .16, .7, 0xc7bcae, 0, .34, 1.45), czBox(1.6, .16, .7, 0xb5aa9b, 0, .18, 1.75)); czWin(L, G_, 0, 3.1, .9, {}); g.add(czMeshOf(L, czHouseMats().body)); if (G_.length) g.add(czMeshOf(G_, czHouseMats().glass)); return g;
+}
+function mkBeam() {   // 등대 불과 빛줄기(35-zones.js가 돌려요)
+  const g = new THREE.Group(), lamp = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), HDR(0xffe9a8, 1.8)); lamp.position.y = LH_H - .1; g.add(lamp); const bm = new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, vertexColors: true }), spin = new THREE.Group(); spin.position.y = LH_H - .1; g.add(spin); for (const s of [1, -1]) { const q = new THREE.CylinderGeometry(1.5, .16, 15, 24, 8, true).translate(0, 7.5, 0), V = q.attributes.position, K_ = []; for (let i = 0; i < V.count; i++) { const k = Math.pow(1 - V.getY(i) / 15, 1.3); K_.push(k, k, k); } q.setAttribute("color", new THREE.Float32BufferAttribute(K_, 3)); const c = new THREE.Mesh(q.rotateZ(-HALF * s), bm); spin.add(c); } return { g, spin, bm, lamp };
+}
+function mkWreck() {   // 기울어 묻힌 배: 갈빗대가 드러난 뱃머리와 부러진 돛대
+  const L = [], N_ = 13; for (const s of [-1, 1]) for (let i = 0; i < N_; i++) { const t = i / (N_ - 1) * 2 - 1, w = 1.15 * Math.sqrt(Math.max(.02, 1 - Math.pow(Math.abs(t + .12), 2.6) * .9)), hi = 4 - (t > .35 ? 2 : 0) - (s > 0 && i % 5 === 2 ? 1 : 0); for (let k = 0; k < hi; k++) L.push(czPart(czRBox(.5, .31, .1, .03), czVar(k === 3 ? 0xc9764f : 0x9a7452, i * 3 + k + s, .2), { at: [t * 2.7, .12 + k * .32 + t * t * .3, s * w * (.7 + k * .11)], r: [s * .26, s * t * .3, 0] })); if (i % 2 === 0) L.push(czBox(.12, 1.55, .13, 0x6e4e36, t * 2.7, .7 + t * t * .3, s * w * .8, { r: [s * .28, 0, 0] })); }
+  L.push(czPart(czBall(1, 3), (x, y, z, ny) => czMix(0xe0bf86, 0xf6e0ae, ny), { s: [2.7, .42, 1.15], at: [.1, .06, 0] }), czBox(2.1, .1, 1.7, 0xb08a5e, -1.5, 1.0, 0), czCyl(.11, .15, 3.4, 0x8a6444, -.5, 2.0, 0, { n: 9, r: [0, 0, .16] }), czCyl(.06, .07, 2.1, 0x8a6444, -.7, 2.9, 0, { n: 7, r: [HALF, 0, .16] }));
+  for (let i = 0; i < 6; i++) L.push(czPart(new THREE.BoxGeometry(.34 - (i % 2) * .05, .04, 1.65 - i * .2, 2, 1, 6), i % 2 ? 0xf6ead0 : 0xe8d7b4, { at: [-.56 + i * .02 + .18, 2.72 - i * .27, .05], r: [0, 0, HALF - .16 + Math.sin(i) * .1] })); for (let i = 0; i < 5; i++) L.push(czPart(czBall(.13, 1), 0x7fae6a, { s: [1.4, .4, 1], at: [-2.2 + i * 1.05, .62, 1.0 + (i % 2) * .08] }));
+  const g = new THREE.Group(), o = czMeshOf(L, czHouseMats().body); o.rotation.set(.13, .1, .05); g.add(o); return g;
+}
+function mkBeachHut() {   // 조개 가게: 야자잎 지붕, 조개 발, 서핑보드
+  const L = [], w = 3.2; for (const [x, z] of [[-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]]) L.push(czCyl(.08, .1, 2.2, 0xb48a5c, x, 1.1, z, { n: 8 })); for (let i = 0; i < 11; i++) L.push(czCyl(.13, .13, 1.7, czVar(0xd9b77c, i, .18), -1.42 + i * .284, .9, -1, { n: 7 })); L.push(czBox(3, .12, .7, 0xd2a36c, 0, .92, .85), czBox(2.8, .82, .1, 0x5fb0b8, 0, .45, 1.05)); for (let i = 0; i < 4; i++) L.push(czPart(czBall(.14, 1), 0xfff4dc, { s: [1, 1, .3], at: [-1 + i * .67, .5, 1.11] }));
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) for (let i = 0; i < 10; i++) L.push(czPart(czRBox(.42, .06, .62, .025), czVar(k % 2 ? 0xe0bd72 : 0xcda258, i * 5 + k, .22), { at: [-1.8 + i * .4 + (k % 2) * .1, 2.98 - k * .27, s * (.2 + k * .4)], r: [s * .6, (crn(i, k, 3) - .5) * .2, 0] })); L.push(czCyl(.09, .09, 4, 0xa87645, 0, 3.08, 0, { n: 8, r: [0, 0, HALF] }));
+  for (let i = 0; i < 9; i++) for (let k = 0; k < 2 + i % 2; k++) L.push(czPart(czBall(.055, 1), [0xffb9a8, 0xfff4dc, 0xf6d27a][(i + k) % 3], { at: [-1.35 + i * .34, 1.86 - k * .16, 1.02] })); for (const [x, c] of [[-.9, 0xf2a08a], [-.25, 0xfff4dc], [.4, 0xe9b0c8], [1.0, 0xf6d27a]]) L.push(czPart(new THREE.ConeGeometry(.13, .24, 9), c, { at: [x, 1.05, .85], r: [0, 0, 1.2] }), czPart(czBall(.11, 1), c, { at: [x + .1, 1.06, .85], s: [1, .9, .9] }));
+  for (const [x, c, d] of [[1.98, 0xf6b94a, 0xfff4dc], [2.22, 0x5fb0b8, 0xf07a4a]]) L.push(czPart(czBall(.3, 3), (a, y, z) => Math.abs(z) < .06 ? new THREE.Color(d) : new THREE.Color(c), { s: [.16, 3.2, 1], at: [x, .95, .3 + (x - 2) * .8], r: [0, 0, -.12] })); return czDone(L);
+}
+function mkParasol(c = 0) { const [a, b] = ZC[c], L = [czCyl(.035, .045, 2.1, 0xfff4dc, 0, 1.05, 0, { n: 8 })], n = 12; for (let i = 0; i < n; i++) L.push(czPart(new THREE.ConeGeometry(1.15, .55, 3, 1, true, i / n * 6.283, 6.283 / n), i % 2 ? b : a, { at: [0, 2.0, 0] })); L.push(czPart(czBall(.07, 1), a, { at: [0, 2.32, 0] })); for (let i = 0; i < 5; i++) L.push(czBox(.17, .05, 1.5, i % 2 ? b : a, .72 + i * .17, .035, .15, { rr: .015 })); L.push(czBox(.8, .14, .26, b, 1.06, .1, -.48, { rr: .06 })); return czDone(L); }
+function mkShell(i = 0) { const c = [0xffb9a8, 0xffe2b8, 0xe9b8d8][i % 3], L = []; for (let k = 0; k < 7; k++) { const a = -.9 + k * .3; L.push(czPart(czBall(.1, 1), k % 2 ? 0xfff6ea : c, { s: [.62, .42, 1.75], at: [Math.sin(a) * .13, .07, -Math.cos(a) * .13], r: [0, -a, 0] })); } L.push(czPart(czBall(.075, 1), c, { at: [0, .05, .05], s: [1.5, .7, .8] })); return { g: czDone(L, null, 1) }; }
+function mkGust() {   // 상승기류: 올라가며 퍼지는 바람 고리와 잎
+  const g = new THREE.Group(), R_ = []; for (let i = 0; i < 6; i++) { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }), o = new THREE.Mesh(geo("gust", () => new THREE.TorusGeometry(1, .035, 6, 36, 4.6).rotateX(HALF)), m); m.userData.own = 1; g.add(o); R_.push(o); } const lf = []; for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(geo("gleaf", () => new THREE.SphereGeometry(.09, 8, 6).scale(1.5, .3, .8)), Mu([0x9ccc58, 0xf6b94a, 0xffb9c8][i % 3])); g.add(o); lf.push(o); } return { g, rings: R_, lf };
+}
+Object.assign(CZN, {
+  moonfl: f => { const L = []; for (let i = 0; i < (f ? 2 : 4); i++) { const a = i * 1.7, x = Math.cos(a) * .13 * (i ? 1 : 0), z = Math.sin(a) * .13 * (i ? 1 : 0), h = .3 + (i % 3) * .07; L.push(czStem(.012, .015, h, 0x5a9a68, 4, { at: [x, 0, z] })); for (let k = 0; k < 5; k++) L.push(czPart(czBall(.06, f ? 0 : 1), 0xe6f2ff, { s: [1.2, .4, .8], at: [x + Math.cos(k * 1.257) * .07, h, z + Math.sin(k * 1.257) * .07], r: [0, -k * 1.257, .4] })); L.push(czPart(czBall(.04, 0), 0xffe9a0, { at: [x, h + .02, z] })); } for (const a of [0, 2, 4]) L.push(czBlade(.26, .04, 1.1, .9, a, 0x4f9460, 0x9fd09a, { n: 3 })); return czMerge(L); },
+  windfl: f => { const L = [czPart(czBall(.17, f ? 0 : 1), (x, y, z, ny) => czMix(0x5f8f4a, 0xa9c868, ny), { s: [1.4, .5, 1.2], at: [0, .04, 0] })]; for (let i = 0; i < (f ? 4 : 9); i++) L.push(czPart(czBall(.045, 0), i % 3 ? 0xf2b0d4 : 0xfff0f6, { at: [Math.cos(i * 2.4) * (.05 + i * .017), .12 - i * .004, Math.sin(i * 2.4) * (.05 + i * .017)] })); return czMerge(L); },
+  rope: f => czMerge([czCyl(.06, .08, 1, 0x8f6440, -.75, .36, 0, { n: 7 }), czPart(czBall(.08, 0), 0xd9b98a, { at: [-.75, .88, 0] }), ...[0, 1, 2, 3].map(k => { const u = (k + .5) / 4; return czCyl(.022, .022, .4, 0xe2cfa2, -.75 + u * 1.5, .74 - Math.sin(u * Math.PI) * .17, 0, { n: 5, r: [0, 0, HALF - Math.cos(u * Math.PI) * .34] }); })]),
+  star: f => czMerge([...[0, 1, 2, 3, 4].map(k => czPart(czBall(.11, f ? 0 : 1), (x, y, z, ny) => czMix(0xe8704a, 0xffb27a, ny), { s: [1.35, .38, .55], at: [Math.cos(k * 1.257) * .11, .03, Math.sin(k * 1.257) * .11], r: [0, -k * 1.257, 0] })), czPart(czBall(.09, 1), 0xffc08a, { s: [1, .5, 1], at: [0, .04, 0] })]),
+  shellbit: f => czMerge([[0, 0, 0xfff0e0], [.17, .08, 0xffc9b8], [-.08, .17, 0xf0dcc0]].map(([x, z, c], i) => czPart(czBall(.07, f ? 0 : 1), c, { s: [1.2, .4, .9], at: [x, .025, z], r: [0, i * 2, 0] }))),
+  dune: f => { const L = []; for (let i = 0; i < (f ? 4 : 8); i++) L.push(czBlade(.44 + (i % 3) * .1, .022, 1.25, .9, i * 2.4, 0x9aa858, 0xe0d88a, { n: 3, r0: .04 })); return czMerge(L); },
+  castle: f => czMerge([czPart(czBall(.8, f ? 1 : 2), 0xdcb878, { s: [1, .14, .9] }), ...[[-.38, -.3], [.38, -.3], [-.38, .3], [.38, .3]].flatMap(([x, z]) => [czCyl(.15, .19, .5, 0xe8c78a, x, .3, z, { n: 12 }), czPart(new THREE.ConeGeometry(.19, .24, 12), 0xd9b070, { at: [x, .66, z] })]), czBox(.66, .34, .5, 0xe8c78a, 0, .24, 0), czCyl(.2, .22, .8, 0xefd29a, 0, .45, 0, { n: 12 }), czCyl(.012, .012, .3, 0x8f6440, 0, .98, 0, { n: 4 }), czBox(.18, .1, .015, 0xe8604c, .1, 1.08, 0, { rr: .005 })]),
+  bucket: f => czMerge([czPart(new THREE.CylinderGeometry(.17, .12, .26, 12), 0x4f9fc4, { at: [0, .13, 0] }), czPart(new THREE.CylinderGeometry(.155, .155, .03, 12), 0xefd29a, { at: [0, .26, 0] }), czBox(.06, .02, .34, 0xf6b94a, .34, .03, .05, { r: [0, .5, 0], rr: .008 })]),
+  ball: f => czMerge([czPart(czBall(.27, f ? 1 : 3), (x, y, z) => { const k = Math.floor((Math.atan2(z, x) / 6.283 + 1) * 6) % 3; return new THREE.Color([0xe8604c, 0xfff6e6, 0x4f9fc4][k]); }, { at: [0, .26, 0], r: [.4, 0, .3] })]),
+  drift: f => czMerge([czPart(new THREE.CylinderGeometry(.13, .2, 2, f ? 6 : 10, f ? 1 : 5).rotateZ(HALF), (x, y, z, ny) => czMix(0xa8927a, 0xe0d2ba, .5 + ny * .5), { at: [0, .14, 0], bump: f ? null : (x, y, z) => 1 + .1 * Math.sin(x * 4) }), czStem(.05, .09, .7, 0xc9b79c, 6, { at: [.3, .2, 0], r: [.5, 0, -.9] }), czStem(.03, .06, .5, 0xc9b79c, 6, { at: [-.4, .2, 0], r: [-.7, 0, .7] })]),
+});
+for (const n of ["moonfl", "dune"]) CZSOFT.add(n); for (const n of ["star", "shellbit"]) CZFLAT.add(n); for (const n of ["moonfl", "windfl", "rope", "star", "shellbit", "dune", "bucket", "ball"]) CZSMALL.add(n);
+
 /* ----- 날씨: 맑음 / 비 / 폭풍(번개·천둥) / 안개 / 눈 ----- */
 const WX = { type: "clear", eff: "clear", t: 25, rain: 0, snow: 0, fog: 0, storm: 0, cloud: 0, flash: 0, bolt: 6, thunder: [] };
 const WXFOG = new THREE.Fog(0xaab4bc, 40, 90), WXI = { clear: "", rain: "🌧️", storm: "⛈️", fog: "🌫️", snow: "❄️" };
@@ -3974,23 +4050,26 @@ function draw() { if (!R3) return; frameNo++; groups(); if (started && !WORLD) g
    다른 파일은 rawH(높이) · bioBase(구역 색) · cellBase(나무·바위) · ISL.items(꾸밈)만 써요. */
 const ISN = 256, ISH = 128, HB = 1.6, WLV = -.45;   // 섬 격자 크기 · 마을 땅의 해발 · 안쪽 물(개울·연못·호수) 높이
 const TREES = ["oak", "pine", "birch", "maple", "cherry", "poplar", "willow", "palm"], TR_ = n => TREES.indexOf(n);
-const ISL = { ready: false, bio: new Uint8Array(ISN * ISN), cell: new Uint8Array(ISN * ISN), ub: new Uint8Array(ISN * ISN), sp: new Uint8Array(ISN * ISN), fp: new Uint8Array(ISN * ISN), SD: new Float32Array((ISN + 1) ** 2), WD: new Float32Array((ISN * 2 + 1) ** 2), PD: new Float32Array((ISN * 2 + 1) ** 2), items: new Map(), decks: [] };
+const ISL = { ready: false, bio: new Uint8Array(ISN * ISN), cell: new Uint8Array(ISN * ISN), ub: new Uint8Array(ISN * ISN), sp: new Uint8Array(ISN * ISN), fp: new Uint8Array(ISN * ISN), SD: new Float32Array((ISN + 1) ** 2), WD: new Float32Array((ISN * 2 + 1) ** 2), PD: new Float32Array((ISN * 2 + 1) ** 2), RH: new Float32Array((ISN * 2 + 1) ** 2), cutOn: false, items: new Map(), decks: [] };
 
 /* ----- 설계도 ----- */
 const IC = [8, -8], COAST = [96, 91, 85, 80, 84, 83, 88, 95, 100, 98, 97, 90, 87, 91, 100, 101];   // 섬 가운데에서 본 해안까지 거리(동쪽부터 22.5도씩 시계 방향)
 const STREAM = [[25, -29], [19, -26], [11, -21.5], [2, -20.4], [-8.5, -19.5], [-20, -18.6], [-31, -14.5], [-39, -6], [-46, 3], [-52, 9]];
 const WATERS = [{ x: -62, y: 14, rx: 17, ry: 12 }, { x: -51, y: 19, rx: 8, ry: 6 }, { x: 8.5, y: 22.5, rx: 5.5, ry: 3.6 }, { x: -28.6, y: -47.4, rx: 4.2, ry: 3.1 }];   // 달호수(둥근 두 덩이) · 마을 연못 · 숲속 샘
+const ISLETS = [{ x: -62.4, y: 14, r: 5 }];   // 호수 안의 섬(달섬)
 const ROADS = [   // p: 지나는 점, w: 반 너비, s: 돌이 깔린 길
   { p: [[-3, -4], [-6, -8], [-8.3, -13], [-8.5, -17], [-8.5, -22.5], [-10, -26], [-14.5, -29.5], [-20.5, -31], [-27, -29.8], [-33, -30.4], [-39.5, -33.4], [-46, -35.5]], w: 1.45 },   // 광장 → 다리 → 숲 → 유적
   { p: [[-29.4, -30.2], [-31.4, -34.6], [-31.6, -39.6], [-34, -44.6], [-37.4, -49.6], [-43, -54.4], [-49.6, -56.6]], w: .95, wood: 1 },   // 숲 안쪽 오솔길: 갈림길 → 샘 → 천년 나무
   { p: [[-49.6, -56.6], [-54.4, -53.6], [-56.4, -48.4], [-55.4, -43], [-52.2, -39.4], [-48.4, -37.2]], w: .95, wood: 1 },   // 천년 나무 → 유적 뒤쪽
-  { p: [[-6, .8], [-11, 2.4], [-17, 2.8], [-24.5, 2.6], [-31, 4.2], [-38, 8.6], [-44, 12.5]], w: 1.3 },   // 내 집 앞을 지나 달호수로
+  { p: [[-6, .8], [-11, 2.4], [-17, 2.8], [-24.5, 2.6], [-31, 4.2], [-38, 9.4], [-42, 13.2], [-44.6, 14]], w: 1.3 },   // 내 집 앞을 지나 달호수로
   { p: [[-24, -2], [-24, 0], [-24.2, 2.6]], w: .9 },
   { p: [[.5, 6], [.2, 11], [-1, 17], [-.6, 24], [2.4, 32], [3.6, 42], [1, 52], [1.6, 62], [2, 68]], w: 1.4 },   // 남쪽 해변으로
-  { p: [[6, .4], [13, .2], [20, -3], [27, -9.5], [34, -17], [41.5, -24], [47, -33], [54, -38.5], [59, -44], [62, -49]], w: 1.4 },   // 바람산으로
+  { p: [[6, .4], [13, .2], [20, -3], [27, -9.5], [34, -17], [41.5, -24], [48, -27.5], [57, -28.6], [67, -30], [75, -35.4], [79, -44], [77.4, -53.6], [71, -60], [64.6, -60.4], [62, -56.4]], w: 1.35, cut: 1 },   // 바람산으로: 남쪽 기슭에서 동쪽으로 감아 올라가요
   { p: [[32, -15], [34.6, -19], [35, -21.4]], w: 1 },   // 동굴
   { p: [[16, -1.4], [17.4, -5], [17.8, -9.6]], w: .9 },   // 풍차
-  { p: [[2.4, -5], [2, -8.6]], w: 1.1 }, { p: [[5.4, 5], [8.6, 7.8], [12, 8.2], [14.6, 8]], w: .85 }, { p: [[-11, 8.8], [-6, 9.3], [0, 11.4]], w: .85 }, { p: [[-1, 17], [-5.5, 17]], w: .8 },   // 상점 앞 · 텃밭 · 꿀비네 · 과수원
+  { p: [[2.4, -5], [2, -8.6]], w: 1.1 }, { p: [[5.4, 5], [8.6, 7.8], [12, 8.2], [14.6, 8]], w: .85 }, { p: [[-11, 8.8], [-6, 9.3], [0, 11.4]], w: .85 }, { p: [[-1, 17], [-5.5, 17]], w: .8 },
+  { p: [[-40.4, 11.4], [-41.4, 15], [-41.6, 21], [-44.4, 27], [-52, 29.4], [-61, 29.6], [-70, 28.4], [-76.5, 23.6]], w: .95 },   // 호숫가 산책길: 낚시터 → 전망 의자
+  { p: [[2, 67], [9, 66.6], [16, 66.8], [21, 67.6]], w: .9 }, { p: [[1.8, 65], [-6, 65.4], [-13, 65.6]], w: .9 },   // 등대 · 난파선   // 상점 앞 · 텃밭 · 꿀비네 · 과수원
 ];
 const HILLS = [[62, -50, 41, 14.6, 0], [37, -35, 17, 3.4, .1], [18, -14, 10.5, 1.7, .5], [-46, -36, 19, 2.9, .5], [-29, -52, 15, 2.2, .1], [-67, -57, 19, 3.4, .1], [-70, -13, 15, 2.6, .2], [-24, 45, 19, 2.6, .2], [35, 37, 21, 3.1, .2], [64, 6, 21, 2.7, .2], [-2, -56, 15, 2, .2], [-50, 44, 15, 2.2, .3]];   // x, y, 반지름, 높이, 평평한 가운데 비율
 const FORESTS = [[-12, -36, 15, 14.5], [-27, -40, 21, 20], [-50, -45, 25, 25], [-32, -66, 27, 17], [-70, -44, 16, 17]];
@@ -4020,20 +4099,29 @@ function isPaint() {
   if (ISL.ready) return; ISL.ready = true; const { bio, cell, SD, WD, PD } = ISL, N2 = ISN * 2 + 1; WD.fill(40); PD.fill(40);
   for (let j = 0; j <= ISN; j++) for (let i = 0; i <= ISN; i++) SD[j * (ISN + 1) + i] = isCoast(i - ISH, j - ISH);
   for (const w of WATERS) for (let j = 0; j < N2; j++) { const y = j / 2 - ISH; if (Math.abs(y - w.y) > w.ry + 9) continue; for (let i = 0; i < N2; i++) { const x = i / 2 - ISH; if (Math.abs(x - w.x) > w.rx + 9) continue; const d = (Math.hypot((x - w.x) / w.rx, (y - w.y) / w.ry) - 1) * Math.min(w.rx, w.ry) + (w.rx > 6 ? (fbm(x / 6, y / 6, 33, 2) - .5) * 3 : 0), o = j * N2 + i; if (d < WD[o]) WD[o] = d; } }
+  for (const w of ISLETS) for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) { const x = i / 2 - ISH, y = j / 2 - ISH, d = w.r - Math.hypot(x - w.x, y - w.y); if (d > -4) { const o = j * N2 + i; WD[o] = Math.max(WD[o], d + (fbm(x / 3, y / 3, 35, 2) - .5) * .8); } }
   isStamp(WD, isCurve(STREAM), 1.3, 7); for (const r of ROADS) isStamp(PD, r.c = isCurve(r.p), r.w, r.w + 4);
   for (let y = -ISH; y < ISH; y++) for (let x = -ISH; x < ISH; x++) {   // 구역
     const cx = x + .5, cy = y + .5, s = isBil(SD, cx, cy, 1), i = isIx(x, y), wd = isBil(WD, cx, cy, 2), pd = isBil(PD, cx, cy, 2);
-    ISL.ub[i] = s < 0 || wd < 0 ? 0 : s < beachW(cx, cy) ? 1 : Math.hypot((cx + 5) / 31, (cy - 5) / 25) < 1 && cy > -19 ? 8 : isForest(cx, cy) < 1 ? 3 : Math.hypot(cx - 62, cy + 50) < 34 + (fbm(cx / 9, cy / 9, 44, 2) - .5) * 14 ? 7 : wd < 5 && cx < -48 ? 6 : 2;
+    ISL.ub[i] = s < 0 || wd < 0 ? 0 : s < beachW(cx, cy) ? 1 : Math.hypot((cx + 5) / 31, (cy - 5) / 25) < 1 && cy > -19 ? 8 : isForest(cx, cy) < 1 ? 3 : Math.hypot(cx - 62, cy + 50) < 34 + (fbm(cx / 9, cy / 9, 44, 2) - .5) * 14 ? 7 : wd < 5 && cx < -40 ? 6 : 2;
     bio[i] = ISL.ub[i] && (pd < 0 || Math.hypot(cx - .5, cy - .5) < 7.6) ? 9 : ISL.ub[i];   // 길 밑의 원래 땅은 ub에 남겨서 길 가장자리 색을 부드럽게 섞어요
   }
-  isleDress();
+  isleDress(); isCut();
+}
+/* 산길 깎기: 비탈을 가로지르는 길은 가운데 높이에 맞춰 옆으로 평평하게(산 쪽은 깎이고 바깥쪽은 돋워져요) */
+function isCut() {
+  const { RH } = ISL, N2 = ISN * 2 + 1, near = new Float32Array(RH.length).fill(9); ISL.cutOn = false;
+  for (const r of ROADS) if (r.cut) { const H = r.c.map(([x, y]) => rawH(x + WC0, y + WC0)), L = H.map((_, i) => { let s = 0, n = 0; for (let k = -14; k <= 14; k++) if (H[i + k] !== undefined) { s += H[i + k]; n++; } return s / n; });
+    r.c.forEach(([x, y], q) => { const u = (x + ISH) * 2, v = (y + ISH) * 2; for (let j = Math.ceil(v - 9); j <= v + 9; j++) for (let i = Math.ceil(u - 9); i <= u + 9; i++) { const o = j * N2 + i, d = Math.hypot(i - u, j - v) / 2; if (d < near[o]) { near[o] = d; RH[o] = L[q]; } } }); }
+  ISL.cutOn = true;
 }
 /* 높이(해수면 0 기준). 마을은 해발 HB로 평평해요 */
 function rawH(X, Y) {
   isPaint(); const x = X - WC0, y = Y - WC0; if (!isIn(x, y)) return -2.4; const s = isBil(ISL.SD, x, y, 1); if (s < 0) return Math.max(-2.4, s * .28);
   const bw = beachW(x, y), out = smooth01(.85, 1.4, Math.hypot((x + 5) / 33, (y - 4) / 27)); let h = Math.min(.35, s * .1) + smooth01(bw - 1.5, bw + 6, s) * (HB - .35), g = (fbm(x / 21, y / 21, 41, 2) - .5) * 2.2 * out;
-  for (const [hx, hy, r, t, fl] of HILLS) { let d = Math.hypot(x - hx, y - hy); if (d > r * 1.3) continue; if (t > 9) { d += (fbm(x / 12, y / 12, 61, 3) - .5) * 15 * smooth01(3, 14, d); const k = clamp(1 - d / r, 0, 1); g += t * (k * .35 + k * k * .65) * (1 + .12 * Math.sin(k * 14)); } else g += t * (1 - smooth01(r * fl, r, d + (fbm(x / 7, y / 7, 62, 2) - .5) * 3 * (1 - fl))); }
+  for (const [hx, hy, r, t, fl] of HILLS) { let d = Math.hypot(x - hx, y - hy); if (d > r * 1.3) continue; if (t > 9) { d += (fbm(x / 12, y / 12, 61, 3) - .5) * 15 * smooth01(3, 14, d); const k = clamp(1 - d / r, 0, 1); g += t * (k * .35 + k * k * .65) * (1 + .12 * Math.sin(k * 14)) + .42 * Math.sin(k * 26) * smooth01(.08, .25, k) * smooth01(.98, .8, k); } else g += t * (1 - smooth01(r * fl, r, d + (fbm(x / 7, y / 7, 62, 2) - .5) * 3 * (1 - fl))); }
   h += Math.max(g, -.3) * smooth01(bw + 1, bw + 13, s);
+  if (ISL.cutOn && x > 36) { const pd = isBil(ISL.PD, x, y, 2); if (pd < 2.4) { const c = isBil(ISL.RH, x, y, 2); if (c > 0) h += (c - h) * smooth01(2.4, .2, pd) * smooth01(36, 42, x); } }
   const wd = isBil(ISL.WD, x, y, 2); if (wd < 3.2 && s > 5) { const W = HB + WLV; h = wd < 0 ? W - .14 + Math.max(-1.5, wd * .62) : W + .1 + (Math.max(h, W + .3) - W - .1) * smooth01(0, 3.2, wd); }
   return h;
 }
@@ -4057,7 +4145,7 @@ function isFence(x0, y0, x1, y1, n = "fence", code = CELL.FENCE) {   // 칸 가�
 function isleDress() {
   const r = mulberry32(20261223), { bio, cell, fp } = ISL, pd = (x, y) => isBil(ISL.PD, x, y, 2), wd = (x, y) => isBil(ISL.WD, x, y, 2), sd = (x, y) => isBil(ISL.SD, x, y, 1);
   for (const [fx, fy, fr, c] of FLOWERS_) for (let y = Math.floor(fy - fr); y <= fy + fr; y++) for (let x = Math.floor(fx - fr); x <= fx + fr; x++) if (Math.hypot(x + .5 - fx, y + .5 - fy) < fr * (.7 + cnoise(x * .5 + 40, y * .5 + 40) * .5) && isIn(x, y)) fp[isIx(x, y)] = c;
-  isleVillage(); isleForest(r, pd, wd, sd);
+  isleVillage(); isleForest(r, pd, wd, sd); isleLake(r, pd, wd, sd); isleMount(r, pd, wd, sd); isleBeach(r, pd, wd, sd);
   // 숲 밖의 나무 무리: 한가운데 큰 나무부터 둘레로, 서로 2칸 넘게 떨어뜨려요
   for (const [gx, gy_, sp, n, w] of GROVES) { const L = []; for (let t = 0; t < 90 && L.length < n; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * w * (t < 30 ? .7 : 1), x = gx + Math.cos(a) * d, y = gy_ + Math.sin(a) * d; if (L.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.3) || pd(x, y) < 1.4 || wd(x, y) < 1.2 || sd(x, y) < 5 || !isTree(r() < .85 ? sp : sp === "palm" ? "palm" : "oak", x, y)) continue; L.push([x, y]); }
     for (let k = 0; k < 4; k++) { const a = r() * 6.283, x = gx + Math.cos(a) * (w + 1), y = gy_ + Math.sin(a) * (w + 1); if (!isFree(x, y) || pd(x, y) < 1) continue; if (k === 0) isCell(CELL.ROCK, Math.floor(x), Math.floor(y)); else if (k === 1) isCell(CELL.BUSH, Math.floor(x), Math.floor(y)); else if (sp !== "palm") isItem("fern", x, y, undefined, .8 + r() * .4); } }
@@ -4149,6 +4237,7 @@ function islePois(W, add, struct) {
   deco("elder", -55, -62, 3, 3, { msg: "섬에서 가장 오래된 천년 나무예요. 뿌리 사이 작은 문에서 불빛이 새어 나와요." }); deco("camp", -42, -27, 3, 2, { msg: "피오의 야영지예요. 펼쳐 둔 공책에 유적 그림이 가득해요." }); for (const [x, y] of [[-33, -36], [-46, -52], [-57, -46]]) deco("lamp", x, y, 1, 1, {}, CELL.PILLAR);
   deco("giant", -14, -26, 2, 2, { msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("giant", -6, -26, 2, 2, { flip: 1, msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("arch", -10, -25, 0, 0);
   for (const [id, x, y, dir, t] of [["n", -11, -12, 0, "↑ 속삭임 숲 · 잊혀진 유적"], ["w", -18, 5, 3, "← 달호수"], ["e", 15, 2, 1, "바람산 →"], ["s", -4, 11, 2, "↓ 남쪽 해변"], ["f", -28, -33, 3, "← 잊혀진 유적"], ["g", -33, -33, 0, "↑ 숨은 샘 · 천년 나무"]]) poi("sign" + id, "sign", t, x, y, 1, 1, { dir }, CELL.PILLAR);
+  isleZonePois(poi, deco);
   const c = add({ id: "cave0", type: "cave", name: "바람산 동굴", x: sx + CAVE_AT[0], y: sy + CAVE_AT[1], w: 2, h: 2, tier: 0 }); struct(c.x, c.y, 2, 2, c); c.dist = Math.hypot(...CAVE_AT);
 }
 
@@ -4170,6 +4259,60 @@ function isleMove() {
   if (!n && !extra && !crops) return;
   const L = Object.entries(got).map(([k, v]) => `${MAT[k][0]}${v}`); if (Object.keys(fin).length) L.push(`🛋️${Object.values(fin).reduce((a, b) => a + b, 0)}`); if (extra) L.push(`🌱${extra}`);
   setTimeout(() => say(`🏝️ 포근 마을이 새 섬으로 이사했어요! 밖에 지었던 것은 재료로 돌려드렸어요. (${L.join(" ")})`, 9000), 2600);
+}
+
+/* ===== 달호수 · 바람산 · 남쪽 해변: 무엇을 어디에 놓을지 (2026-12-24 "순차 진행") =====
+   좌표는 19-isle-place.js와 같이 광장 분수 기준 칸. 모양은 15-v-zones.js, 하는 일은 35-zones.js */
+const GUSTS = [[46.5, -31], [73.4, -39.5], [58.6, -44.6], [16.5, 63.4]];   // 상승기류: 산기슭 · 중턱 · 꼭대기 · 해변
+const SHELLS = [[-31, 60], [-26.5, 64], [-15, 68.4], [-10, 67], [-7, 69.6], [-2.4, 68.4], [6, 69.4], [11, 68.8], [14.6, 65], [25.6, 64], [29.4, 62], [34, 59.4]];
+const zLow = (n, x, y, r, s) => { isCell(CELL.LOW, Math.floor(x), Math.floor(y)); isItem(n, x, y, r, s); };
+function isleLake(r, pd, wd) {
+  // 달섬으로 가는 나무다리(동서)
+  for (let x = -59; x <= -45; x++) for (const y of [13, 14]) { ISL.bio[isIx(x, y)] = BIO.ROAD; ISL.cell[isIx(x, y)] = 0; } ISL.decks.push({ x0: -59, x1: -44.4, y0: 12.95, y1: 15.05, h: .02, arch: 0 });
+  for (const [n, x, y] of [["willow", -61, 10], ["willow", -60.6, 17.2], ["cherry", -65.8, 11.4], ["cherry", -65.6, 16.6], ["willow", -45, 28.6], ["willow", -57, 32], ["birch", -66, 32], ["birch", -69, 31], ["willow", -80, 21], ["willow", -44.6, 9], ["maple", -36, 20], ["birch", -37, 24], ["oak", -38, 29]]) isTree(n, x, y);
+  // 물가: 갈대·조약돌·고사리. 길과 다리 앞은 비워요
+  for (let k = 0; k < 150; k++) { const a = k * .0419, b = k < 100, c = b ? WATERS[0] : WATERS[1], q = crn(k, 3, 11); for (let t = .8; t < 1.4; t += .02) { const x = c.x + Math.cos(b ? a * 1.5 : a * 3) * c.rx * t, y = c.y + Math.sin(b ? a * 1.5 : a * 3) * c.ry * t, w = wd(x, y); if (w < .12 || w > .7) continue; if (pd(x, y) > .7 && Math.abs(y - 14) > 2.2) { isItem(q < .55 ? "reed" : q < .8 ? "pebble" : "fern", x, y, undefined, .85 + crn(k, 5, 11) * .5); if (q < .3) isItem("reed", x + .5, y + .35, undefined, .8 + q); } break; } }
+  // 수련: 물 위 군데군데 무리지어
+  for (const [x, y, n] of [[-53, 18.6, 5], [-49.4, 22, 4], [-70, 10, 5], [-67.6, 19.4, 4], [-56.6, 9.6, 3], [-74, 15.6, 3]]) for (let k = 0; k < n; k++) { const X = x + (crn(k, x, 5) - .5) * 3.4, Y = y + (crn(k, y, 6) - .5) * 2.4; if (wd(X, Y) < -.5) isItem("lily", X, Y, undefined, 1 + crn(k, 4, 6) * .4); }
+  // 달섬: 달문을 두른 하얀 꽃밭과 빛버섯
+  for (let k = 0; k < 22; k++) { const a = k * .2856, q = 2.1 + crn(k, 3, 12) * .5, x = -63.6 + Math.cos(a) * q, y = 14 + Math.sin(a) * q; if (Math.abs(a) < .5 || a > 5.8 || wd(x, y) < .3) continue; isItem(k % 3 ? "moonfl" : "glow", x, y, undefined, .9 + crn(k, 4, 12) * .4); }
+  for (let x = -58.4; x > -61.6; x -= 1.1) isItem("flag" + (1 + Math.floor(crn(x * 3, 4, 4) * 3)), x, 14 + (crn(x * 5, 2, 4) - .5) * .4, undefined, 1);
+  zLow("boulder", -63, 9.8, 1, .8); zLow("boulder", -66.4, 14.4, 2, .7);
+  zLow("barrel", -38.6, 20.6, 0); zLow("crate", -38.8, 15.4, .3); zLow("log", -46.8, 29.8, .4, 1); zLow("boulder", -54, 31.6, .4, 1.1); zLow("boulder", -72.4, 30.4, 2, .9); zLow("boulder", -43.6, 24.4, 3, .7);
+  const C_ = ROADS.find(R_ => R_.p[0][0] === -40.4).c; for (let i = 6; i < C_.length; i += 6) isItem("flag" + (1 + Math.floor(crn(i, 9, 4) * 3)), C_[i][0] + (crn(i, 1, 5) - .5) * .5, C_[i][1] + (crn(i, 1, 6) - .5) * .5, undefined, .85);
+}
+function isleMount(r, pd, wd, sd) {
+  const [cx, cy] = PEAK_AT, D = (x, y) => Math.hypot(x - cx, y - cy);
+  // 기슭은 소나무 숲, 위로 갈수록 성기고 바위와 돌꽃만
+  for (let gy_ = -92; gy_ < -12; gy_ += 2.8) for (let gx = 24; gx < 102; gx += 2.8) { const x = gx + (r() - .5) * 1.8, y = gy_ + (r() - .5) * 1.8, d = D(x, y), q = r(); if (d < 13 || d > 37 || pd(x, y) < 2.3 || sd(x, y) < 6 || Math.hypot(x - 35, y + 23) < 5 || GUSTS.some(([a, b]) => Math.hypot(x - a, y - b) < 3)) continue; if (cnoise(x * .12 + 5, y * .12 + 8) * .8 + q * .4 < .46 + (24 - Math.min(24, d)) * .035) continue; isTree(d > 28 && q < .25 ? "birch" : "pine", x, y); }
+  for (let k = 0; k < 340; k++) { const a = r() * 6.283, d = 8 + r() * 28, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, p = pd(x, y), q = r(); if (!isFree(x, y) || p < .5 || sd(x, y) < 5) continue; if (q < .16 && p > 1.2) zLow("boulder", x, y, undefined, .8 + r() * .7); else isItem(q < .5 ? "pebble" : q < .8 ? "windfl" : d > 20 ? "fern" : "pebble", x, y, undefined, .8 + r() * .6); }
+  // 산길 바깥쪽의 밧줄 난간. 낭떠러지 쪽만
+  const C_ = ROADS[6].c; let acc = 0; for (let i = 1; i < C_.length - 1; i++) { const [x, y] = C_[i], [px, py] = C_[i - 1], dx = x - px, dy = y - py, l = Math.hypot(dx, dy) || 1, s = D(x + dy, y - dx) > D(x - dy, y + dx) ? 1 : -1; acc += l; if (x < 50 || D(x, y) < 11 || acc < 1.5) continue; acc = 0; if (Math.floor(i / 34) % 3 === 2) continue; isItem("rope", x + dy / l * 1.75 * s, y - dx / l * 1.75 * s, Math.atan2(-dy, dx)); }
+  for (let i = 20; i < C_.length; i += 5) if (C_[i][0] > 44) isItem("flag" + (1 + Math.floor(crn(i, 9, 4) * 3)), C_[i][0] + (crn(i, 1, 5) - .5) * 1.3, C_[i][1] + (crn(i, 1, 6) - .5) * 1.3, undefined, .85 + crn(i, 2, 5) * .3);
+}
+function isleBeach(r, pd, wd, sd) {
+  for (const [x, y] of [[-20, 61], [-17, 63], [-29, 62], [-24, 59], [5, 58], [9.4, 57], [-4, 58], [18, 61], [26, 60.4], [31, 58], [35, 56], [14, 59], [-34, 57], [-8, 63]]) isTree("palm", x, y);
+  // 부두: 바다로 곧게 뻗은 나무길(남북)
+  let y0 = 66; while (y0 < 90 && isBil(ISL.SD, 2, y0, 1) > 1.4) y0++; ISL.pierY = y0; for (let y = y0; y < y0 + 11; y++) for (const x of [1, 2]) { ISL.bio[isIx(x, y)] = BIO.ROAD; ISL.cell[isIx(x, y)] = 0; } ISL.decks.push({ x0: .95, x1: 3.05, y0: y0 - .4, y1: y0 + 11, h: -HB + .52, arch: 0, ns: true });
+  for (let k = 0; k < 150; k++) { const x = -44 + r() * 88, y = 48 + r() * 34, s = sd(x, y), q = r(); if (s < .8 || s > 10 || !isFree(x, y) || pd(x, y) < .3) continue; isItem(q < .34 ? "pebble" : q < .6 ? "star" : q < .8 ? "shellbit" : "dune", x, y, undefined, .8 + r() * .5); }
+  zLow("castle", -1.8, 66.8, .4, 1); isItem("bucket", -.7, 67.2, 0); isItem("ball", 8.2, 68.2, 0); zLow("drift", -9.6, 63.2, .3, 1); zLow("drift", 27.4, 65, 2.4, 1); zLow("drift", -24, 68, 1.2, .9); zLow("barrel", -14.4, 67.4, .5); zLow("crate", -15, 64.4, .7); zLow("crate", -26.4, 66.4, 2); zLow("barrel", 12.4, 60.8, 0); zLow("boulder", 25.4, 67, 1, 1.2); zLow("boulder", 19.4, 70, 2, 1); zLow("boulder", 26, 69.6, 3, .8);
+}
+function isleZonePois(poi, deco) {
+  // 달호수
+  deco("moonpier", -52, 14, 0, 0); deco("moongate", -65, 13, 2, 2, { front: 1 }); deco("fishhut", -40, 17, 4, 3, { front: 3, msg: "누리의 낚시 오두막이에요. 말린 물고기 냄새가 솔솔 나요." }); deco("boat", -45, 17, 0, 0, { front: 1 });
+  deco("bench", -77, 25, 2, 1, { front: 2 }, CELL.LOW); deco("bench", -50, 31, 2, 1, { front: 2 }, CELL.LOW);
+  for (const [x, y] of [[-43, 11], [-43, 25], [-57, 31], [-72, 29]]) deco("lamp", x, y, 1, 1, {}, CELL.PILLAR);
+  // 바람산
+  for (const [x, y, c] of [[44, -27, 0], [69, -28, 1], [81, -45, 2], [73, -62, 0], [57, -46, 1], [67, -47, 2]]) deco("flag", x, y, 1, 1, { col: c }, CELL.PILLAR);
+  for (const [x, y] of [[52, -31], [77, -38], [66, -63]]) deco("cairn", x, y, 1, 1, { msg: "산을 오른 사람들이 하나씩 쌓은 돌탑이에요. 나도 돌을 하나 올렸어요." }, CELL.PILLAR);
+  deco("scope", 78, -34, 1, 1, { front: 1 }, CELL.PILLAR); deco("bench", 76, -33, 2, 1, { front: 0 }, CELL.LOW); deco("lamp", 48, -30, 1, 1, {}, CELL.PILLAR); deco("lamp", 72, -33, 1, 1, {}, CELL.PILLAR);
+  // 남쪽 해변
+  deco("lighthouse", 22, 64, 3, 3); deco("wreck", -22, 64, 6, 3, { msg: "오래전 떠밀려 온 배예요. 돛대에 갈매기 깃털이 걸려 있어요." }); deco("beachhut", 7, 60, 4, 3, { msg: "소라의 조개 가게예요. 예쁜 조개가 주렁주렁 달려 있어요." }); deco("pier", 2, ISL.pierY || 72, 0, 0);
+  for (const [x, y, c] of [[-5, 67, 0], [4, 69, 1], [9, 69, 2]]) deco("parasol", x, y, 1, 1, { col: c, msg: "파라솔 그늘이 시원해요. 파도 소리가 들려요." }, CELL.PILLAR);
+  for (const [x, y] of [[0, 63], [14, 64], [-9, 63]]) deco("lamp", x, y, 1, 1, {}, CELL.PILLAR);
+  for (const [id, x, y, dir, t] of [["l", -40, 8, 3, "← 달섬 · 낚시터"], ["m", 43, -21, 1, "바람산 꼭대기 →"], ["b", 4, 63, 1, "등대 → · ← 난파선"]]) poi("sign" + id, "sign", t, x, y, 1, 1, { dir }, CELL.PILLAR);
+  poi("wwreckc", "chest", "난파선의 보물", -15, 66, 1, 1, { tier: 1 }, CELL.CHEST);
+  SHELLS.forEach(([x, y], i) => poi("shell" + i, "shell", "", Math.floor(x), Math.floor(y), 0, 0, { i, ox: x % 1, oy: y % 1 }));
 }
 
 /* ---------- 오픈월드 ---------- */
@@ -4509,9 +4652,10 @@ function buildChunk(cx, cy) {
     else if (p.type === "inn") { put(mkInn2(), cxp, czp, ry); porch(); }
     else if (p.type === "sign") put(mkSign(p.dir), .5, .5);
     else if (p.type === "deco") {
-      if (!HILL && (p.kind === "bridge" || p.kind === "dock")) continue;   // 납작한 그림체는 다리 없이 길로만
-      const m = put(DECO[p.kind](p), cxp, czp, ry), dk = { bridge: [0.5, .4, 0], dock: [.25, 0, WLV + .47], plaza: [.5, .5, 0], arch: [1.5, 0, 0] }[p.kind]; if (dk) m.position.set(p.x + dk[0], dk[2], p.y + dk[1]);
-      if (m.userData.mill) (ch.mills ||= []).push(m.userData.mill); if (m.userData.flame) { ch.flames.push(m.userData.flame); ch.lit.push({ x: p.x + cxp + (p.kind === "camp" ? 1 : -.9), z: p.y + czp + (p.kind === "camp" ? .62 : 1.6), c: 0xff9a3c, r: 5, h: .9, i: 1.2 }); } if (p.kind === "cottage") porch(); if (p.kind === "elder") ch.lit.push({ x: p.x + cxp + .6, z: p.y + czp + 3.2, c: 0xffd890, r: 9, h: 2.6, i: 1.5, night: 1 }); if (p.kind === "lamp") ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xffd890, r: 7, h: 2.1, i: 1.3, night: 1 }); }
+      if (!HILL && ["bridge", "dock", "moonpier", "pier", "boat"].includes(p.kind)) continue;   // 납작한 그림체는 다리 없이 길로만
+      if (p.kind === "moongate") continue;   // 35-zones.js가 그려요
+      const m = put(DECO[p.kind](p), cxp, czp, ry), dk = { bridge: [0.5, .4, 0], dock: [.25, 0, WLV + .47], plaza: [.5, .5, 0], arch: [1.5, 0, 0], moonpier: [.3, 0, WLV + .43], boat: [.5, .5, WLV + .02], pier: [0, 0, -HB + .47] }[p.kind]; if (dk) m.position.set(p.x + dk[0], dk[2], p.y + dk[1]);
+      if (m.userData.mill) (ch.mills ||= []).push(m.userData.mill); if (m.userData.cloth) (ch.flags ||= []).push(m.userData.cloth); if (p.kind === "fishhut" || p.kind === "beachhut") porch(); if (p.kind === "moonpier") for (const x of [-6, 0, 6]) ch.lit.push({ x: p.x + x, z: p.y, c: 0xffd890, r: 6, h: 1.2, i: 1, night: 1 }); if (m.userData.flame) { ch.flames.push(m.userData.flame); ch.lit.push({ x: p.x + cxp + (p.kind === "camp" ? 1 : -.9), z: p.y + czp + (p.kind === "camp" ? .62 : 1.6), c: 0xff9a3c, r: 5, h: .9, i: 1.2 }); } if (p.kind === "cottage") porch(); if (p.kind === "elder") ch.lit.push({ x: p.x + cxp + .6, z: p.y + czp + 3.2, c: 0xffd890, r: 9, h: 2.6, i: 1.5, night: 1 }); if (p.kind === "lamp") ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0xffd890, r: 7, h: 2.1, i: 1.3, night: 1 }); }
     else if (p.type === "wruin") { put(mkRuin2(), .5, .5); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x7fe0ff, r: 8, h: 1.6, i: 1, night: 1 }); }
     else if (p.type === "summit") for (let i = 0; i < 9; i++) { const a = i * .698 + .2; put(czModel("rock", 1.3 + (i % 3) * .4), Math.cos(a) * 7.4 + .5, Math.sin(a) * 7.4 + .5, a); }
     else if (p.type === "board") put(mkBoard(), .5, .5); else if (p.type === "portal") { const m = put(mkPortal(), .5, .5); m.scale.setScalar(1.3); ch.spins.push(m); ch.lit.push({ x: p.x + .5, z: p.y + .5, c: 0x6ee7ff, r: 6, h: 1.2, i: 1.2 }); }
@@ -4905,7 +5049,7 @@ function drawAir(e, dt) {   // drawDun에서 플레이어를 놓은 다음 부�
 
 /* ---------- 그림 지도: 섬 전체를 한 장으로 그려 두고, 둥근 미니맵과 지도 화면이 같이 써요 ---------- */
 const CHK_K = 4; let CHART = null;   // 한 칸 = 4픽셀
-const CHART_ICON = { town: "⛲", shop: "🌰", inn: "🛏️", board: "📋", cave: "🕳️", wruin: "🏛️", summit: "🔥" };
+const CHART_ICON = { town: "⛲", shop: "🌰", inn: "🛏️", board: "📋", cave: "🕳️", wruin: "🏛️", summit: "🔥" }, CHART_KIND = { moongate: "🌙", lighthouse: "🗼", wreck: "⛵", elder: "🌳" }, chartIc = p => CHART_ICON[p.type] || CHART_KIND[p.kind];
 function chart() {
   if (CHART) return CHART; isPaint(); const n = ISN * 2, k = CHK_K, a = document.createElement("canvas"), ax = (a.width = a.height = n, a.getContext("2d")), im = ax.createImageData(n, n), D = im.data;
   const rgb = h => [h >> 16, h >> 8 & 255, h & 255], C = { 1: rgb(0xf6e2ae), 2: rgb(0xb2da78), 3: rgb(0x86bf63), 6: rgb(0xa5d38a), 7: rgb(0xc6cc9a), 8: rgb(0xc0e285) }, sea = rgb(0x7ecbe6), shal = rgb(0xb4e8ee), wat = rgb(0x74c3e8), road = rgb(0xe8c48c), rock = rgb(0xd9d2c2), mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
@@ -4918,7 +5062,7 @@ function chart() {
   const TC = { 2: "#4f9660", 4: "#ee9a4c", 5: "#f3b3c4" };
   for (let y = 0; y < ISN; y++) for (let x = 0; x < ISN; x++) if (ISL.cell[y * ISN + x] === CELL.TREE) { const cx = (x + .5) * k, cy = (y + .5) * k; c.fillStyle = "rgba(50,80,40,.25)"; c.beginPath(); c.arc(cx + 1, cy + 1.5, k * .72, 0, 7); c.fill(); c.fillStyle = TC[ISL.sp[y * ISN + x]] || "#68ad54"; c.beginPath(); c.arc(cx, cy, k * .68, 0, 7); c.fill(); }
   const roof = (x, y, w, h, col) => { const X = (x + ISH) * k, Y = (y + ISH) * k; c.fillStyle = "rgba(70,50,30,.28)"; c.fillRect(X + 1, Y + 2, w * k, h * k); c.fillStyle = col; c.fillRect(X, Y, w * k, h * k); c.fillStyle = "rgba(255,255,255,.25)"; c.fillRect(X, Y, w * k, h * k / 2); };
-  roof(HOME_AT[0], HOME_AT[1] + 2, RW, RH - 2, "#e8745c"); const RC = { shop: "#d9643e", inn: "#3d8ea6", stall: "#58b58a", forge: "#8d8fa8", cottage: "#8bc05a", windmill: "#e8745c" };
+  roof(HOME_AT[0], HOME_AT[1] + 2, RW, RH - 2, "#e8745c"); const RC = { shop: "#d9643e", inn: "#3d8ea6", stall: "#58b58a", forge: "#8d8fa8", cottage: "#8bc05a", windmill: "#e8745c", fishhut: "#5f93b0", beachhut: "#e0bd72" };
   for (const p of WORLD.pois) { const q = RC[p.type] || RC[p.kind]; if (q && p.w) roof(p.x - WC0, p.y - WC0, p.w, p.h, p.look === "yellow" ? "#eeb04a" : q); }
   return CHART = cv;
 }
@@ -4931,7 +5075,7 @@ function drawMiniWorld() {
   ctx.save(); ctx.beginPath(); ctx.arc(B.x, B.y, B.r, 0, 7); ctx.fillStyle = "#7ecbe6"; ctx.fill(); ctx.clip(); ctx.drawImage(cv, sx - sr, sy - sr, sr * 2, sr * 2, B.x - B.r, B.y - B.r, B.r * 2, B.r * 2);
   const at = (x, y) => [B.x + (x - px) * k, B.y + (y - py) * k], dot = (x, y, col, r) => { const [a, b] = at(x, y); ctx.fillStyle = col; ctx.strokeStyle = "#fff"; ctx.lineWidth = r * .5; ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); ctx.stroke(); }, u = 1 / B.f;
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${11 * u}px sans-serif`;
-  for (const p of poisNear(px - R, py - R, px + R, py + R)) { const ic = CHART_ICON[p.type]; if (ic) { const [a, b] = at(p.x + (p.w || 1) / 2, p.y + (p.h || 1) / 2); ctx.fillText(ic, a, b); } }
+  for (const p of poisNear(px - R, py - R, px + R, py + R)) { const ic = chartIc(p); if (ic) { const [a, b] = at(p.x + (p.w || 1) / 2, p.y + (p.h || 1) / 2); ctx.fillText(ic, a, b); } }
   if (!loc) for (const m of dun.mons) if (m.boss || !m.wild || m.hostile) dot(m.x / T, m.y / T, "#e8584a", 2.4 * u);
   for (const o of NET.others.values()) dot(o.x / T, (o.y + 8) / T, "#5fbf7f", 3 * u);
   chartArrow(ctx, B.x, B.y, 5 * u); ctx.restore();
@@ -4941,7 +5085,7 @@ function drawMiniWorld() {
 function drawWorldMap() {
   const cvm = document.getElementById("wmap"); if (!cvm) return; const x = cvm.getContext("2d"), W = getWorld(), n = cvm.width, sx = (ISH + IC[0] - 109) * CHK_K, sy = (ISH + IC[1] - 109) * CHK_K, sw = 218 * CHK_K, cv = chart(), k = n / sw; x.drawImage(cv, sx, sy, sw, sw, 0, 0, n, n);
   const at = (X, Y) => { const [a, b] = chartXY(X, Y); return [(a - sx) * k, (b - sy) * k]; }, pill = (t, X, Y, fs) => { const [a, b] = at(X, Y); x.font = `700 ${fs}px sans-serif`; const w = x.measureText(t).width + fs; x.fillStyle = "rgba(255,248,230,.92)"; x.beginPath(); x.roundRect(a - w / 2, b - fs * .8, w, fs * 1.6, fs * .8); x.fill(); x.fillStyle = "#5a4228"; x.fillText(t, a, b + 1); };
-  x.textAlign = "center"; x.textBaseline = "middle"; for (const p of W.pois) if (CHART_ICON[p.type] && p.type !== "board") { const [a, b] = at(p.x + (p.w || 1) / 2, p.y + (p.h || 1) / 2); x.font = `${n * .034}px sans-serif`; x.fillText(CHART_ICON[p.type], a, b); }
+  x.textAlign = "center"; x.textBaseline = "middle"; for (const p of W.pois) if (chartIc(p) && p.type !== "board") { const [a, b] = at(p.x + (p.w || 1) / 2, p.y + (p.h || 1) / 2); x.font = `${n * .034}px sans-serif`; x.fillText(chartIc(p), a, b); }
   const fs = n * .026, o = WC0; for (const [t, X, Y] of [["포근 마을", 0, 10], ["속삭임 숲", -30, -56], ["바람산", 62, -36], ["달호수", -62, 28], ["남쪽 해변", -2, 72], ["잊혀진 유적", RUIN_AT[0], RUIN_AT[1] + 9], ["내 집", HOME_AT[0] + 6, HOME_AT[1] - 1]]) pill(t, X + o, Y + o, fs);
   const inW = scene === "dun" && dun && dun.kind === "world", [a, b] = at(inW ? player.x / T : W.hreg.x + 6, inW ? player.y / T : W.hreg.y + 6); chartArrow(x, a, b, n * .016);
 }
@@ -5340,7 +5484,7 @@ function mkBlade() { const g = new THREE.Group(), m = B(g, .5, .05, .13, 0xe8f0f
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
 const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-5, 2], [6, -3], [1, 6]];
-Object.assign(ZR, { wruin: [9, 8], summit: [7, 8] });
+Object.assign(ZR, { wruin: [9, 8], summit: [6.5, 6] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
   spec.push({ k: "disc", x: rx, y: ry, r: 8, b: null }, { k: "disc", x: px, y: py, r: 6, b: 7 });
@@ -5368,7 +5512,7 @@ const DECO = {
     const g = new THREE.Group(); for (const [x, z] of [[-1.25, -.6], [1.25, -.6], [-1.25, .6], [1.25, .6]]) B(g, .1, z > 0 ? 1.85 : 2.15, .1, 0x8a5a34, x, z > 0 ? .92 : 1.07, z); B(g, 2.6, .12, .8, 0xc99b64, 0, .82, .3); B(g, 2.5, .7, .08, 0xb98a5a, 0, .42, .66);
     for (let i = 0; i < 6; i++) B(g, .46, .06, 1.65, i % 2 ? 0xfff4dc : 0x6bbf8a, -1.15 + i * .46, 2.08, 0, { r: [.2, 0, 0] }); [0xe8503a, 0xf6b94a, 0x8fca4e, 0xe88ab0].forEach((c, i) => { B(g, .5, .14, .5, 0x9a6a3e, -.95 + i * .63, .95, .3); for (let k = 0; k < 5; k++) Sp(g, .1, c, -.95 + i * .63 + [-.13, .13, -.13, .13, 0][k], 1.06 + (k === 4 ? .1 : 0), .3 + [-.12, -.12, .12, .12, 0][k]); }); return g;
   },
-  lamp: () => mkLamp2(),
+  lamp: () => mkLamp2(), moonpier: () => mkMoonPier(), pier: () => mkPier(), fishhut: () => mkFishHut(), boat: () => mkBoat(), flag: p => mkFlag(p.col), cairn: () => mkCairn(), scope: () => mkScope(), lighthouse: () => mkLighthouse(), wreck: () => mkWreck(), beachhut: () => mkBeachHut(), parasol: p => mkParasol(p.col),
 };
 function mkCrystal() {
   const g = new THREE.Group(), st = c => { const m = Mu(c); m.vertexColors = true; return m; }, add = (geom, m) => { const o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -5455,7 +5599,10 @@ const TALE = [
   { by: "모코", n: "말랑말랑 소동", k: "slime", need: 5, unit: "슬라임", ask: "큰일이야, 슬라임들이 텃밭에서 통통 튀어 다녀! 다섯 마리만 쫓아내 줘.", hint: "슬라임은 마을 둘레 들판에 자주 나타나.", done: "이제 당근이 무사해! 물약을 나눠 줄게.", r: { bells: 220, potions: 2, xp: 45 } },
   { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 다리 건너 숲길 끝 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
   { by: "피오", n: "잊혀진 유적의 빛", k: "ruin", need: 1, unit: "유적", ask: "나는 피오, 옛 유적을 찾아다녀요. 저 수정 셋은 만지면 잠깐 빛나는데, 꺼지기 전에 셋을 모두 밝혀야 해요. 도와줄래요?", hint: "가장 먼 수정부터 시작해서 돌면 시간이 넉넉해요. 구르기도 도움이 돼요.", done: "정말 해냈군요! 제단의 날개는 당신 거예요. 언덕에서 날아 보세요.", r: { bells: 300, xp: 80 } },
-  { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
+  { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요. 참, 서쪽 달호수의 누리가 도움을 찾고 있었어요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
+  { by: "누리", n: "달빛 송어", k: "moonfish", need: 1, unit: "달빛 송어", ask: "밤이면 이 호수에 달빛 송어가 올라온다네. 한 마리만 낚아다 주겠나? 달섬의 달문을 만지면 더 잘 잡힐 걸세.", hint: "해가 진 뒤(저녁 7시부터) 호수를 보고 행동 버튼을 누르게. 찌가 흔들릴 때 한 번 더!", done: "오오, 이 은빛! 할아버지가 말하던 그대로야. 남쪽 해변의 소라에게도 들러 보게.", r: { bells: 500, xp: 120, potions: 2 } },
+  { by: "소라", n: "반짝이는 조개", k: "shell", need: 6, unit: "조개", ask: "어서 와! 파도가 예쁜 조개를 잔뜩 밀어 올렸어. 가게에 걸 조개 6개만 주워 줄래?", hint: "모래밭을 걷다가 조개 가까이에서 행동 버튼을 눌러. 아침마다 새로 올라와!", done: "너무 예쁘다! 이걸로 새 발을 엮을 거야. 주운 조개는 네가 가져도 돼.", r: { bells: 400, xp: 100 } },
+  { by: "소라", n: "꺼진 등대", k: "beacon", need: 1, unit: "등대", ask: "저 등대, 오래전부터 불이 꺼져 있어. 나무 5개면 다시 피울 수 있을 텐데… 부탁해도 돼?", hint: "해변 동쪽 끝 등대 문 앞에서 행동 버튼을 눌러. 나무 5개가 필요해!", done: "불이 켜졌어! 이제 밤바다가 하나도 안 무서워. 정말 고마워, 섬의 등대지기!", r: { bells: 1200, xp: 260, gear: 3, fame: 40 } },
 ];
 const taleQ = () => TALE[S.tale.i] || null, taleReady = () => { const q = taleQ(); return !!q && !!S.tale.on && S.tale.have >= q.need; };
 function taleEvent(k, n = 1) {
@@ -5465,8 +5612,8 @@ function taleEvent(k, n = 1) {
 function taleTalk(v) {
   const q = taleQ(), t = S.tale; sfx("talk"); v.talk = 4; const sp = (s, d) => say(`${v.e} ${v.name}: ${s}`, d || clamp(1500 + s.length * 75, 2600, 7500));
   if (!q) return sp(v.lines[v.line++ % v.lines.length]);
-  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 숲속 유적 앞에 있어. 다리를 건너서 숲길만 쭉 따라가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
-  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
+  if (q.by !== v.name) return S.tale.i < 5 && (v.name === "누리" || v.name === "소라") ? sp(v.lines[v.line++ % v.lines.length]) : sp(`${TALE_AT[q.by]}의 ${q.by}${/[가-힣]/.test(q.by) && (q.by.charCodeAt(q.by.length - 1) - 44032) % 28 ? "이" : "가"} 도움을 찾고 있대요. 한번 가 보세요!`);
+  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) || (q.k === "beacon" && S.beacon) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
   if (t.have < q.need) return sp(q.hint);
   const r = q.r; S.bells += r.bells; if (r.sapling) S.inv.sapling = (S.inv.sapling || 0) + r.sapling; if (r.potions) S.potions += r.potions; if (r.fame) addFame(r.fame); if (r.gear) dun.loot.push({ t: "gear", it: genGear(Math.max(4, S.lv + 3), 1, { rar: r.gear }), x: v.x, y: v.y + 40 }); gainXp(r.xp);
   S.tale = { i: t.i + 1, on: 0, have: 0 }; sfx("lvl"); burst(player.x, player.y, 36, ["#ffe27a", "#fff", "#8fce5a", "#ff9ab8"], 130, 1, -30, 1); pAnim("Cheer", 1.2); v.cheerT = 3; hud(); save(); renderTale(); sp(q.done + ` (+${r.bells}벨)`);
@@ -5474,9 +5621,12 @@ function taleTalk(v) {
 { const tk = talk; talk = function (v) { return v.tale ? taleTalk(v) : tk.call(this, v); }; }
 { const qe = qEvent; qEvent = function (type, a, n = 1) { if (type === "mat" && a === "wood") taleEvent("wood", n); if (type === "kill" && a) { if (a.golem) taleEvent("golem"); else if (a.e === "🐀" || /슬라임/.test(a.n)) taleEvent("slime"); } return qe.call(this, type, a, n); }; }
 { const bp = buildPlace; buildPlace = function (tx, ty) { const was = wc(tx, ty), r = bp.call(this, tx, ty); if (was !== CELL.FIRE && wc(tx, ty) === CELL.FIRE) { taleEvent("fire"); if (dun) dun.fires = null; } return r; }; }
+const TALE_AT = { 모코: "마을 광장", 피오: "서북쪽 잊혀진 유적 앞", 누리: "서쪽 달호수 낚시터", 소라: "남쪽 해변 조개 가게" };
 const TALE_NPC = [
   { name: "모코", e: "🌱", at: [-5, 3], sc: .84, cb: { head: 5, body: 0, legs: 1, hat: 0, cape: 2, cc: 3, hr: 3, sk: 1 }, lines: ["바람산 꼭대기에서 날면 마을이 요만하게 보여!", "모닥불 옆에서 먹는 구운 열매가 제일 맛있어.", "다음엔 어디로 놀러 갈까?"] },
   { name: "피오", e: "📜", at: [RUIN_AT[0] + 8, RUIN_AT[1] + 7], cb: { head: 1, body: 2, legs: 2, hat: 4, cape: 1, cc: 4, hr: 5, sk: 0, prop: "staff" }, lines: ["이 수정들은 바람을 모으던 등대였대요.", "먼 땅에도 이런 유적이 더 있을 거예요.", "기록할 이야기가 하나 늘었네요."] },
+  { name: "누리", e: "🎣", at: [-42, 15], cb: { head: 2, body: 1, legs: 1, hat: 2, cape: 0, cc: 2, hr: 6, sk: 1 }, lines: ["물결이 잔잔한 날은 고기도 졸린 법이지.", "밤에는 반딧불이가 길을 밝혀 준다네.", "바다 물고기는 해변 부두에서 잘 잡히지."] },
+  { name: "소라", e: "🐚", at: [5, 63], sc: .92, cb: { head: 4, body: 1, legs: 0, hat: 0, cape: 0, cc: 5, hr: 2, sk: 2 }, lines: ["난파선 옆 상자, 열어 봤어?", "부두 끝에서 낚시하면 가끔 상어도 나와!", "바람 고리를 타면 해변 위를 날 수 있어."] },
 ];
 { const ew = enterWorld; enterWorld = function (...a) {
   const r = ew.apply(this, a), s = WORLD.spawn; if (dun && dun.kind === "world") for (const n of TALE_NPC) { const x = (s.x + n.at[0] + .5) * T, y = (s.y + n.at[1] + .5) * T - 8; dun.vil.push({ ...n, tale: true, fixed: true, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 1e12, talk: 0, line: 0 }); } return r;
@@ -5503,9 +5653,9 @@ let fireT = 0, taleT = 0;
 
 /* ----- 부탁 알림판(왼쪽 위): 지금 부탁·진행·방향 ----- */
 const TBX = document.createElement("button"); TBX.id = "tale"; TBX.hidden = true; $("stage").appendChild(TBX);
-TBX.addEventListener("click", () => { const q = taleQ(); if (q) say(`${S.tale.on ? (taleReady() ? `✅ ${q.by}에게 돌아가 이야기해요.` : "💡 " + q.hint) : `❗ ${q.by}가 부탁할 일이 있대요. ${q.by === "모코" ? "마을 광장" : "서북쪽 잊혀진 유적 앞"}으로 가 보세요.`}`, 4200); });
+TBX.addEventListener("click", () => { const q = taleQ(); if (q) say(`${S.tale.on ? (taleReady() ? `✅ ${q.by}에게 돌아가 이야기해요.` : "💡 " + q.hint) : `❗ ${q.by}가 부탁할 일이 있대요. ${TALE_AT[q.by]}${/터$|게$/.test(TALE_AT[q.by]) ? "" : "으"}로 가 보세요.`}`, 4200); });
 function taleGoal() {   // 가야 할 곳(칸)
-  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : null;
+  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : q.k === "moonfish" ? [s.x - 64, s.y + 14] : q.k === "shell" ? [s.x + 2, s.y + 67] : q.k === "beacon" ? [s.x + 23, s.y + 67] : null;
   const n = TALE_NPC.find(n => n.name === q.by); return [s.x + n.at[0], s.y + n.at[1]];
 }
 function renderTale() {
@@ -5951,7 +6101,7 @@ Object.assign(window.__game, { feelTarget: () => feelTarget(), attack: h => atta
    단위는 칸(타일). 플레이어와 몬스터·동료(tryMove)가 같이 써요. 채집·건설은 여전히 칸 단위예요. */
 const MVS = [], MVR = .26;   // 이번 걸음에 볼 모양들 [종류(0 원·1 상자), …, 넘어갈 수 있는 높이]
 const mvCir = (x, y, r, top) => MVS.push([0, x, y, r, 0, top]), mvBox = (x0, y0, x1, y1, top) => MVS.push([1, x0, y0, x1, y1, top]);
-const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92, elder: 1.75 };
+const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92, elder: 1.75, moongate: 1.45, lighthouse: 1.42 };
 function mvWorldCell(X, Y) {   // 월드 칸 하나 → 보이는 모양
   const h = WORLD.hreg; if (h && X >= h.x && X < h.x + RW && Y >= h.y + 2 && Y < h.y + RH) { if (wsolid(X, Y)) mvBox(X, Y, X + 1, Y + 1, 4.4); return; }
   if (inVreg(X, Y)) { const vx = X - WORLD.vreg.x, vy = Y - WORLD.vreg.y; if (treeAt(vx, vy)) return mvCir(X + .5, Y + .5, .24, 2.4); if (rockAt(vx, vy)) return mvCir(X + .5, Y + .5, .4, .8); }
@@ -6173,6 +6323,76 @@ function palNear() {   // 행동 버튼이 닿는 순한 동물. 더 가까운 �
 { const g0 = gainXp; gainXp = function (n) { return g0.call(this, petIs(PAL.fox) ? Math.round(n * 1.1) : n); }; }
 { const g0 = gatherYield; gatherYield = function (c, b) { const r = g0.call(this, c, b); if (petIs(PAL.dog) && Math.random() < .3) matAdd(c === 1 ? "wood" : c === 2 ? "stone" : c === 4 ? "ore" : "fiber", 1); return r; }; }
 Object.assign(window.__game, { beastsShown: () => dun.mons.map(m => ENT.get(m)).filter(e => e && e.beast && e.g.parent), BEASTK, mkBeast: k => mkBeast(k), mkDino: (...a) => mkDino(...a), petAdopt: i => petAdopt(i), petGo: i => petGo(i), petFree: i => petFree(i), palNear: () => palNear(), bodyPets: () => bodyPets(), pstats: () => pstats(), hint: () => ctxHint(), whirl: () => whirl(), feed: () => feed(), toggleMount: () => toggleMount() });
+
+/* ===== 달호수 · 바람산 · 남쪽 해변에서 하는 일 (2026-12-24 "순차 진행") =====
+   - 달호수: 밤에만 잡히는 달빛 송어, 달문의 축복(하룻밤 한 번: 체력 회복 + 달빛 송어가 더 잘 잡힘), 반딧불이
+   - 바람산: 상승기류(GUSTS) — 활공 날개가 있으면 점프를 누르고 있는 동안 높이 떠올라요
+   - 해변: 조개 줍기(아침마다 다시 생김), 난파선 상자, 등대에 불 켜기(S.beacon, 밤마다 돌아요)
+   S.zn = { nt: 지금 밤인지, moon: 오늘 밤 축복을 받았는지, sh: 주운 조개 } */
+S.zn ??= { nt: 0, moon: 0, sh: {} }; S.zn.sh ??= {};
+const isNight = () => clock >= 19 || clock < 5.5, GUST_R = 1.7, GUST_TOP = 11, GUST_V = 6.2;
+/* ----- 물고기: 물에 따라 달라요 ----- */
+function fishPlace(x, y) { const X = x - WC0, Y = y - WC0; return isIn(X, Y) && isBil(ISL.SD, X, Y, 1) < 6 ? "sea" : X < -40 && Y > 0 && inland(x, y) ? "lake" : "pond"; }
+function fishRoll(place, night, bless, r) {
+  if (place === "sea") return r < .04 ? "boot" : r < .08 ? "shark" : r < .32 ? "puffer" : r < .8 ? "tropical" : "crucian";
+  if (place === "lake" && night) return r < (bless ? .7 : .35) ? "moonfish" : r < .75 ? "crucian" : r < .97 ? "tropical" : "boot";
+  return r < .05 ? "boot" : r < (place === "lake" ? .35 : .25) ? "tropical" : "crucian";
+}
+{ const cf = catchFish; catchFish = function () {
+  if (scene !== "dun" || !dun || dun.kind !== "world" || !fishing) return cf.call(this); const id = fishRoll(fishPlace(fishing.tx + .5, fishing.ty + .5), isNight(), S.zn.moon, R());
+  if (add(id)) { sfx("gear"); burst(player.x, player.y - 20, 8, ["#a8dcf5", "#fff"], 60, .4); if (id === "moonfish") { taleEvent("moonfish"); burst(player.x, player.y - 20, 18, ["#fff3c0", "#cfe6ff"], 70, 1, -30); } say(`${ITEMS[id].e} ${obj(ITEMS[id].n)} 낚았어요!`); }
+}; }
+/* ----- 만져서 하는 일 ----- */
+function useMoon() {
+  if (!isNight()) return say("🌙 달문이 고요해요. 밤이 되면 달빛이 깃들 것 같아요.", 2600); if (S.zn.moon) return say("🌙 달빛이 아직 몸을 감싸고 있어요. 오늘 밤은 달빛 송어가 잘 잡혀요.", 2600);
+  S.zn.moon = 1; player.hp = pstats().maxhp; sfx("lvl"); pAnim("Cheer", 1.2); burst(player.x, player.y - 10, 40, ["#fff3c0", "#cfe6ff", "#ffffff"], 110, 1.3, -40, 1); say("🌙 달문의 축복! 체력이 모두 차고, 오늘 밤 달빛 송어가 두 배로 잘 잡혀요.", 4200); hud(); save();
+}
+function useBeacon() {
+  if (S.beacon) return say(isNight() ? "🗼 등대 불빛이 밤바다를 비추고 있어요." : "🗼 밤이 되면 등대에 불이 들어와요.", 2400); if ((S.mat.wood || 0) < 5) return say("🗼 불씨가 꺼져 있어요. 나무 5개로 다시 피울 수 있어요.", 3000);
+  S.mat.wood -= 5; S.beacon = 1; sfx("lvl"); shake = Math.max(shake, 2); burst(player.x, player.y - 20, 40, ["#ffe27a", "#ffb04a", "#fff"], 130, 1.1, -60, 1); say("🗼 등대에 다시 불이 켜졌어요! 이제 밤마다 바다를 비춰요.", 4200); taleEvent("beacon"); hud(); save();
+}
+const shellPoi = i => WORLD.byId.get("shell" + i), shellXY = p => [p.x + p.ox, p.y + p.oy];
+function shellNear() { const P = player, x = P.x / T, y = (P.y + 8) / T; let b = null, bd = 1.35; if (!WORLD || Math.abs(y - WC0 - 65) > 12) return null; for (let i = 0; i < SHELLS.length; i++) { const p = !S.zn.sh[i] && shellPoi(i); if (!p) continue; const [a, c] = shellXY(p), d = Math.hypot(a - x, c - y); if (d < bd) { bd = d; b = p; } } return b; }
+function takeShell(p) { if (!add("shell")) return; S.zn.sh[p.i] = 1; sfx("drop"); const [x, y] = shellXY(p); burst(x * T, y * T - 6, 10, ["#ffd9c8", "#fff"], 60, .5, 60); fx(player.x, player.y - 24, "🐚 +1", "#fff3d6"); taleEvent("shell"); save(); }
+const ZACT = { moongate: ["🌙 달문 만지기", useMoon], lighthouse: ["🗼 등대", useBeacon], scope: ["🔭 망원경 보기", () => say(["🔭 저 멀리 마을 분수가 반짝여요. 여기서 날면 닿을 것 같아요!", "🔭 남쪽 바닷가에 하얀 등대가 보여요.", "🔭 호수 한가운데 작은 섬에 동그란 문이 서 있어요."][Math.floor(vtime) % 3], 3000)] };
+const zoneOn = () => scene === "dun" && dun && dun.kind === "world" && !buildSel && !fishing;
+{ const wi = winteract; winteract = function (tx, ty) { const p = interAt(tx, ty), a = p && p.type === "deco" && ZACT[p.kind]; if (a) { a[1](); return true; } return wi.call(this, tx, ty); }; }
+{ const wa = worldAct; worldAct = function () { const p = zoneOn() && !vilNear() && shellNear(); if (p) { takeShell(p); return true; } return wa.call(this); }; }
+const vilNear = () => { const P = player, x = P.x + P.dx * 26, y = P.y + 8 + P.dy * 26; return dun.vil.some(v => Math.hypot(v.x - x, v.y + 8 - y) < 40); };
+{ const c0 = ctxHint; ctxHint = function () {
+  if (!started || modal || !zoneOn() || vilNear()) return c0.call(this); if (shellNear()) return "🐚 조개 줍기"; const P = player, p = interAt(Math.floor((P.x + P.dx * 26) / T), Math.floor((P.y + 8 + P.dy * 26) / T)), a = p && p.type === "deco" && ZACT[p.kind]; if (a) return a[0]; return c0.call(this);
+}; }
+/* ----- 상승기류 ----- */
+function gustAt() { if (!WORLD || scene !== "dun" || !dun || dun.kind !== "world") return null; const x = player.x / T - WC0, y = (player.y + 8) / T - WC0; return GUSTS.find(([a, b]) => Math.hypot(a - x, b - y) < GUST_R) || null; }
+{ const jt = jumpTick; jumpTick = function (dt) {
+  jt.call(this, dt); const P = player, q = gustAt(); if (!q) return;
+  if (!inAir()) { if (!S.gustTip) { S.gustTip = 1; say(S.wing ? "🌬️ 상승기류예요! 점프를 꾹 누르고 있으면 높이 떠올라요." : "🌬️ 바람이 하늘로 솟구쳐요. 활공 날개가 있으면 탈 수 있을 것 같아요.", 4000); } return; }
+  if (!S.wing || !jumpHeld() || P.mounted) return; const top = gy(q[0] + WC0, q[1] + WC0) + GUST_TOP; if (P.ay > top) return; P.vz = Math.min(GUST_V, Math.max(P.vz, 1) + 26 * dt) * clamp((top - P.ay) / 1.5, .25, 1); P.glide = true;
+}; }
+/* ----- 매 프레임 ----- */
+{ const wt = worldTick; worldTick = function (dt) {
+  wt.call(this, dt); if (!dun || dun.kind !== "world") return; const n = isNight() ? 1 : 0, z = S.zn; if (n === z.nt) return; z.nt = n; if (!n) { z.moon = 0; z.sh = {}; }
+}; }
+const FLYN = 26, FLYO = { fly: 1 }, BEAMO = { beam: 1 }, GUSTO = GUSTS.map(() => ({ g: 1 })), FLYM = new THREE.Matrix4();
+function flyMesh() { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(.05, 7, 5), HDR(0xf2ff9a, 1.8), FLYN); m.frustumCulled = false; const g = new THREE.Group(); g.add(m); return { g, m }; }
+{ const de = drawWorldEnts; drawWorldEnts = function (g, P, pz) {
+  de.call(this, g, P, pz); if (dun.kind !== "world") return; const X = camT.x - WC0, Y = camT.z - WC0, dk = clamp(darkness() * 2.2, 0, 1), near = (x, y, r) => Math.abs(x - X) < r && Math.abs(y - Y) < r;
+  // 달문: 밤이면 달이 빛나요
+  if (near(-64, 14, 34)) { const p = WORLD.pois.find(p => p.kind === "moongate"), e = ent(p, mkMoonGate, g.dyn); e.g.position.set(p.x + 1, 0, p.y + 1); e.g.rotation.y = HALF; e.moon.position.y = 1.86 + Math.sin(vtime * 1.1) * .06; e.mm.emissiveIntensity = .12 + dk * (S.zn.moon ? .7 : 1.25); if (dk > .1) light(p.x + 1.6, p.y + 1, 9, 0xbfdcff, 1.9, 1.5 * dk); }
+  // 등대 불빛
+  if (S.beacon && dk > .05 && near(23.5, 65.5, 52)) { const e = ent(BEAMO, mkBeam, g.dyn); e.g.position.set(WC0 + 23.5, 0, WC0 + 65.5); e.spin.rotation.y = vtime * .5; e.bm.opacity = .17 * dk; if (near(23.5, 65.5, 26)) light(WC0 + 23.5, WC0 + 67.8, 11, 0xffe0a0, 3, 1.4 * dk); }
+  // 조개
+  if (Math.abs(Y - 64) < 26) SHELLS.forEach(([x, y], i) => { if (S.zn.sh[i] || !near(x, y, 20)) return; const p = shellPoi(i); if (!p) return; const e = ent(p, () => mkShell(i), g.dyn), [a, b] = shellXY(p); e.g.position.set(a, 0, b); e.g.rotation.y = i * 2.1; e.g.scale.setScalar(1.35 + Math.max(0, Math.sin(vtime * 2.4 + i)) * .12); });
+  // 상승기류
+  GUSTS.forEach(([x, y], i) => { if (!near(x, y, 30)) return; const e = ent(GUSTO[i], mkGust, g.dyn); e.g.position.set(WC0 + x, 0, WC0 + y); e.rings.forEach((o, k) => { const t = (vtime * .22 + k / 6) % 1; o.position.y = .15 + t * 7; o.scale.setScalar(.55 + t * .95); o.rotation.y = vtime * 1.8 + k * 1.3; o.material.opacity = .42 * Math.sin(Math.PI * Math.min(1, t * 1.05)); }); e.lf.forEach((o, k) => { const t = (vtime * .3 + k * .2) % 1, a = vtime * 2.6 + k * 1.26; o.position.set(Math.cos(a) * (.5 + t * .7), .2 + t * 6, Math.sin(a) * (.5 + t * .7)); o.rotation.set(a, a * 1.3, 0); }); });
+  // 바람 깃발
+  for (const ch of WORLD.chunks.values()) if (ch.flags) for (const S_ of ch.flags) S_.forEach((s, k) => { s.rotation.y = (k ? .16 : .5) * Math.sin(vtime * 3.4 - k * .9) + (k ? 0 : -.5); s.rotation.z = -.05 + Math.sin(vtime * 2.7 - k * .8) * .07; });
+  // 반딧불이: 밤의 호숫가와 숲
+  if (dk > .25 && (X < -28 && Y > -4 && Y < 40 || isIn(X, Y) && ISL.ub[isIx(X, Y)] === 3)) { const e = ent(FLYO, flyMesh, g.dyn), ax = Math.floor(camT.x), az = Math.floor(camT.z); e.g.position.set(ax, 0, az); const y0 = wy(ax - ORIGIN[0], az - ORIGIN[1]);
+    for (let i = 0; i < FLYN; i++) { const c = 18, hx = crn(i, 3, 17) * c, hz = crn(i, 5, 17) * c, wx = Math.round((camT.x - hx) / c) * c + hx, wz = Math.round((camT.z - hz) / c) * c + hz, x = wx + Math.sin(vtime * .5 + i * 1.7) * .9, z = wz + Math.cos(vtime * .43 + i * 2.3) * .9, on = Math.max(0, Math.sin(vtime * 1.4 + i * 2.1)); FLYM.makeScale(on, on, on).setPosition(x - ax, Math.max(gy(x, z), waterY(x, z)) - y0 + .7 + Math.sin(vtime * .8 + i) * .35, z - az); e.m.setMatrixAt(i, FLYM); } e.m.instanceMatrix.needsUpdate = true; }
+}; }
+{ const zn = zoneName; zoneName = function (px, py) { const x = px - WC0, y = py - WC0; if (isIn(x, y) && x < -39 && y > 4 && y < 34 && wdAt(px + .5, py + .5) < 7) return "🌊 달호수"; if (isIn(x, y) && y > 58 && Math.abs(x) < 50 && isBil(ISL.SD, x, y, 1) < 2) return "🏖️ 남쪽 해변"; return zn.call(this, px, py); }; }
+Object.assign(window.__game, { ROADS, GUSTS, SHELLS, gustAt, fishRoll, fishPlace: (x, y) => fishPlace(x, y), catchFish: () => catchFish(), setFishing: f => { fishing = f; }, useMoon, useBeacon, shellNear, isNight, worldAct: () => worldAct() });
 
 </script>
 </body>

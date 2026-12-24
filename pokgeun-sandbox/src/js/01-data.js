@@ -16,6 +16,7 @@ const ITEMS = {
   tropical: { e: "🐠", n: "열대어", p: 250 },
   puffer:   { e: "🐡", n: "복어", p: 400 },
   shark:    { e: "🦈", n: "상어", p: 1500 },
+  moonfish: { e: "🌙", n: "달빛 송어", p: 600 },
   boot:     { e: "🥾", n: "낡은 장화", p: 10 },
   butterfly:{ e: "🦋", n: "나비", p: 80 },
   firefly:  { e: "✨", n: "반딧불이", p: 150 },

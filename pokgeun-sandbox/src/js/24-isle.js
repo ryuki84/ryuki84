@@ -7,7 +7,7 @@
 S.tale ??= { i: 0, on: 0, have: 0 };
 const CRY_T = 9;   // 수정이 켜져 있는 시간(초). 셋을 이 안에 모두 켜야 해요
 const RUIN_AT = [-46, -36], PEAK_AT = [62, -50], CRY_AT = [[-5, 2], [6, -3], [1, 6]];
-Object.assign(ZR, { wruin: [9, 8], summit: [7, 8] });
+Object.assign(ZR, { wruin: [9, 8], summit: [6.5, 6] });
 function isleSites(W, add, struct, spec) {
   const { x: sx, y: sy } = W.spawn, rx = sx + RUIN_AT[0], ry = sy + RUIN_AT[1], px = sx + PEAK_AT[0], py = sy + PEAK_AT[1], one = (id, type, name, x, y, o = {}) => add({ id, type, name, x, y, w: 1, h: 1, tier: 0, ...o });
   spec.push({ k: "disc", x: rx, y: ry, r: 8, b: null }, { k: "disc", x: px, y: py, r: 6, b: 7 });
@@ -35,7 +35,7 @@ const DECO = {
     const g = new THREE.Group(); for (const [x, z] of [[-1.25, -.6], [1.25, -.6], [-1.25, .6], [1.25, .6]]) B(g, .1, z > 0 ? 1.85 : 2.15, .1, 0x8a5a34, x, z > 0 ? .92 : 1.07, z); B(g, 2.6, .12, .8, 0xc99b64, 0, .82, .3); B(g, 2.5, .7, .08, 0xb98a5a, 0, .42, .66);
     for (let i = 0; i < 6; i++) B(g, .46, .06, 1.65, i % 2 ? 0xfff4dc : 0x6bbf8a, -1.15 + i * .46, 2.08, 0, { r: [.2, 0, 0] }); [0xe8503a, 0xf6b94a, 0x8fca4e, 0xe88ab0].forEach((c, i) => { B(g, .5, .14, .5, 0x9a6a3e, -.95 + i * .63, .95, .3); for (let k = 0; k < 5; k++) Sp(g, .1, c, -.95 + i * .63 + [-.13, .13, -.13, .13, 0][k], 1.06 + (k === 4 ? .1 : 0), .3 + [-.12, -.12, .12, .12, 0][k]); }); return g;
   },
-  lamp: () => mkLamp2(),
+  lamp: () => mkLamp2(), moonpier: () => mkMoonPier(), pier: () => mkPier(), fishhut: () => mkFishHut(), boat: () => mkBoat(), flag: p => mkFlag(p.col), cairn: () => mkCairn(), scope: () => mkScope(), lighthouse: () => mkLighthouse(), wreck: () => mkWreck(), beachhut: () => mkBeachHut(), parasol: p => mkParasol(p.col),
 };
 function mkCrystal() {
   const g = new THREE.Group(), st = c => { const m = Mu(c); m.vertexColors = true; return m; }, add = (geom, m) => { const o = new THREE.Mesh(geom, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
@@ -122,7 +122,10 @@ const TALE = [
   { by: "모코", n: "말랑말랑 소동", k: "slime", need: 5, unit: "슬라임", ask: "큰일이야, 슬라임들이 텃밭에서 통통 튀어 다녀! 다섯 마리만 쫓아내 줘.", hint: "슬라임은 마을 둘레 들판에 자주 나타나.", done: "이제 당근이 무사해! 물약을 나눠 줄게.", r: { bells: 220, potions: 2, xp: 45 } },
   { by: "모코", n: "밤을 지키는 불", k: "fire", need: 1, unit: "모닥불", ask: "마을 밖에 모닥불을 하나 지어 볼래? 불 가까이에는 몬스터가 못 와. 밤에도 안심이야.", hint: "건설(B)에서 모닥불을 골라 마을 밖에 지으면 돼.", done: "따뜻하다! 참, 다리 건너 숲길 끝 유적에 피오라는 탐험가가 와 있어. 가서 인사해 봐!", r: { bells: 200, xp: 45 } },
   { by: "피오", n: "잊혀진 유적의 빛", k: "ruin", need: 1, unit: "유적", ask: "나는 피오, 옛 유적을 찾아다녀요. 저 수정 셋은 만지면 잠깐 빛나는데, 꺼지기 전에 셋을 모두 밝혀야 해요. 도와줄래요?", hint: "가장 먼 수정부터 시작해서 돌면 시간이 넉넉해요. 구르기도 도움이 돼요.", done: "정말 해냈군요! 제단의 날개는 당신 거예요. 언덕에서 날아 보세요.", r: { bells: 300, xp: 80 } },
-  { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
+  { by: "피오", n: "바람산의 골렘", k: "golem", need: 1, unit: "골렘", ask: "북동쪽 바람산 꼭대기에 바위 골렘이 깨어났어요. 땅을 내리칠 때 점프하면 피할 수 있대요. 조심히 다녀와요!", hint: "바닥에 붉은 원이 보이면 점프하거나 구르세요. 물약도 챙기고요.", done: "골렘이 다시 잠들었군요. 온 마을이 고마워할 거예요! 이제 저 산에서 마음껏 날아 보세요. 참, 서쪽 달호수의 누리가 도움을 찾고 있었어요.", r: { bells: 1000, xp: 200, gear: 3, fame: 40 } },
+  { by: "누리", n: "달빛 송어", k: "moonfish", need: 1, unit: "달빛 송어", ask: "밤이면 이 호수에 달빛 송어가 올라온다네. 한 마리만 낚아다 주겠나? 달섬의 달문을 만지면 더 잘 잡힐 걸세.", hint: "해가 진 뒤(저녁 7시부터) 호수를 보고 행동 버튼을 누르게. 찌가 흔들릴 때 한 번 더!", done: "오오, 이 은빛! 할아버지가 말하던 그대로야. 남쪽 해변의 소라에게도 들러 보게.", r: { bells: 500, xp: 120, potions: 2 } },
+  { by: "소라", n: "반짝이는 조개", k: "shell", need: 6, unit: "조개", ask: "어서 와! 파도가 예쁜 조개를 잔뜩 밀어 올렸어. 가게에 걸 조개 6개만 주워 줄래?", hint: "모래밭을 걷다가 조개 가까이에서 행동 버튼을 눌러. 아침마다 새로 올라와!", done: "너무 예쁘다! 이걸로 새 발을 엮을 거야. 주운 조개는 네가 가져도 돼.", r: { bells: 400, xp: 100 } },
+  { by: "소라", n: "꺼진 등대", k: "beacon", need: 1, unit: "등대", ask: "저 등대, 오래전부터 불이 꺼져 있어. 나무 5개면 다시 피울 수 있을 텐데… 부탁해도 돼?", hint: "해변 동쪽 끝 등대 문 앞에서 행동 버튼을 눌러. 나무 5개가 필요해!", done: "불이 켜졌어! 이제 밤바다가 하나도 안 무서워. 정말 고마워, 섬의 등대지기!", r: { bells: 1200, xp: 260, gear: 3, fame: 40 } },
 ];
 const taleQ = () => TALE[S.tale.i] || null, taleReady = () => { const q = taleQ(); return !!q && !!S.tale.on && S.tale.have >= q.need; };
 function taleEvent(k, n = 1) {
@@ -132,8 +135,8 @@ function taleEvent(k, n = 1) {
 function taleTalk(v) {
   const q = taleQ(), t = S.tale; sfx("talk"); v.talk = 4; const sp = (s, d) => say(`${v.e} ${v.name}: ${s}`, d || clamp(1500 + s.length * 75, 2600, 7500));
   if (!q) return sp(v.lines[v.line++ % v.lines.length]);
-  if (q.by !== v.name) return sp(v.name === "모코" ? "피오는 숲속 유적 앞에 있어. 다리를 건너서 숲길만 쭉 따라가면 돼!" : "마을 광장의 모코가 도움을 찾고 있던데요. 먼저 만나 보는 게 어때요?");
-  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
+  if (q.by !== v.name) return S.tale.i < 5 && (v.name === "누리" || v.name === "소라") ? sp(v.lines[v.line++ % v.lines.length]) : sp(`${TALE_AT[q.by]}의 ${q.by}${/[가-힣]/.test(q.by) && (q.by.charCodeAt(q.by.length - 1) - 44032) % 28 ? "이" : "가"} 도움을 찾고 있대요. 한번 가 보세요!`);
+  if (!t.on) { t.on = 1; t.have = (q.k === "ruin" && S.ruin) || (q.k === "golem" && S.wcl && S.wcl.wsummit) || (q.k === "beacon" && S.beacon) ? q.need : 0; save(); renderTale(); return sp(q.ask); }
   if (t.have < q.need) return sp(q.hint);
   const r = q.r; S.bells += r.bells; if (r.sapling) S.inv.sapling = (S.inv.sapling || 0) + r.sapling; if (r.potions) S.potions += r.potions; if (r.fame) addFame(r.fame); if (r.gear) dun.loot.push({ t: "gear", it: genGear(Math.max(4, S.lv + 3), 1, { rar: r.gear }), x: v.x, y: v.y + 40 }); gainXp(r.xp);
   S.tale = { i: t.i + 1, on: 0, have: 0 }; sfx("lvl"); burst(player.x, player.y, 36, ["#ffe27a", "#fff", "#8fce5a", "#ff9ab8"], 130, 1, -30, 1); pAnim("Cheer", 1.2); v.cheerT = 3; hud(); save(); renderTale(); sp(q.done + ` (+${r.bells}벨)`);
@@ -141,9 +144,12 @@ function taleTalk(v) {
 { const tk = talk; talk = function (v) { return v.tale ? taleTalk(v) : tk.call(this, v); }; }
 { const qe = qEvent; qEvent = function (type, a, n = 1) { if (type === "mat" && a === "wood") taleEvent("wood", n); if (type === "kill" && a) { if (a.golem) taleEvent("golem"); else if (a.e === "🐀" || /슬라임/.test(a.n)) taleEvent("slime"); } return qe.call(this, type, a, n); }; }
 { const bp = buildPlace; buildPlace = function (tx, ty) { const was = wc(tx, ty), r = bp.call(this, tx, ty); if (was !== CELL.FIRE && wc(tx, ty) === CELL.FIRE) { taleEvent("fire"); if (dun) dun.fires = null; } return r; }; }
+const TALE_AT = { 모코: "마을 광장", 피오: "서북쪽 잊혀진 유적 앞", 누리: "서쪽 달호수 낚시터", 소라: "남쪽 해변 조개 가게" };
 const TALE_NPC = [
   { name: "모코", e: "🌱", at: [-5, 3], sc: .84, cb: { head: 5, body: 0, legs: 1, hat: 0, cape: 2, cc: 3, hr: 3, sk: 1 }, lines: ["바람산 꼭대기에서 날면 마을이 요만하게 보여!", "모닥불 옆에서 먹는 구운 열매가 제일 맛있어.", "다음엔 어디로 놀러 갈까?"] },
   { name: "피오", e: "📜", at: [RUIN_AT[0] + 8, RUIN_AT[1] + 7], cb: { head: 1, body: 2, legs: 2, hat: 4, cape: 1, cc: 4, hr: 5, sk: 0, prop: "staff" }, lines: ["이 수정들은 바람을 모으던 등대였대요.", "먼 땅에도 이런 유적이 더 있을 거예요.", "기록할 이야기가 하나 늘었네요."] },
+  { name: "누리", e: "🎣", at: [-42, 15], cb: { head: 2, body: 1, legs: 1, hat: 2, cape: 0, cc: 2, hr: 6, sk: 1 }, lines: ["물결이 잔잔한 날은 고기도 졸린 법이지.", "밤에는 반딧불이가 길을 밝혀 준다네.", "바다 물고기는 해변 부두에서 잘 잡히지."] },
+  { name: "소라", e: "🐚", at: [5, 63], sc: .92, cb: { head: 4, body: 1, legs: 0, hat: 0, cape: 0, cc: 5, hr: 2, sk: 2 }, lines: ["난파선 옆 상자, 열어 봤어?", "부두 끝에서 낚시하면 가끔 상어도 나와!", "바람 고리를 타면 해변 위를 날 수 있어."] },
 ];
 { const ew = enterWorld; enterWorld = function (...a) {
   const r = ew.apply(this, a), s = WORLD.spawn; if (dun && dun.kind === "world") for (const n of TALE_NPC) { const x = (s.x + n.at[0] + .5) * T, y = (s.y + n.at[1] + .5) * T - 8; dun.vil.push({ ...n, tale: true, fixed: true, x, y, hx: x, hy: y, vx: 0, vy: 0, t: 1e12, talk: 0, line: 0 }); } return r;
@@ -170,9 +176,9 @@ let fireT = 0, taleT = 0;
 
 /* ----- 부탁 알림판(왼쪽 위): 지금 부탁·진행·방향 ----- */
 const TBX = document.createElement("button"); TBX.id = "tale"; TBX.hidden = true; $("stage").appendChild(TBX);
-TBX.addEventListener("click", () => { const q = taleQ(); if (q) say(`${S.tale.on ? (taleReady() ? `✅ ${q.by}에게 돌아가 이야기해요.` : "💡 " + q.hint) : `❗ ${q.by}가 부탁할 일이 있대요. ${q.by === "모코" ? "마을 광장" : "서북쪽 잊혀진 유적 앞"}으로 가 보세요.`}`, 4200); });
+TBX.addEventListener("click", () => { const q = taleQ(); if (q) say(`${S.tale.on ? (taleReady() ? `✅ ${q.by}에게 돌아가 이야기해요.` : "💡 " + q.hint) : `❗ ${q.by}가 부탁할 일이 있대요. ${TALE_AT[q.by]}${/터$|게$/.test(TALE_AT[q.by]) ? "" : "으"}로 가 보세요.`}`, 4200); });
 function taleGoal() {   // 가야 할 곳(칸)
-  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : null;
+  const q = taleQ(), s = WORLD.spawn; if (!q) return null; if (S.tale.on && !taleReady()) return q.k === "ruin" ? [s.x + RUIN_AT[0], s.y + RUIN_AT[1]] : q.k === "golem" ? [s.x + PEAK_AT[0], s.y + PEAK_AT[1]] : q.k === "moonfish" ? [s.x - 64, s.y + 14] : q.k === "shell" ? [s.x + 2, s.y + 67] : q.k === "beacon" ? [s.x + 23, s.y + 67] : null;
   const n = TALE_NPC.find(n => n.name === q.by); return [s.x + n.at[0], s.y + n.at[1]];
 }
 function renderTale() {

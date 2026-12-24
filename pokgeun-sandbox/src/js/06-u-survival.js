@@ -10,7 +10,7 @@ const FOODS = [   // 든든한 순서
   { k: "peach", src: "inv", f: 16, n: "복숭아" }, { k: "apple", src: "inv", f: 14, n: "사과" }, { k: "orange", src: "inv", f: 14, n: "오렌지" },
   { k: "berry", src: "mat", f: 6, n: "열매" }, { k: "meat", src: "mat", f: 7, n: "날고기", raw: true },
 ];
-const FISHES = ["crucian", "tropical", "puffer"];
+const FISHES = ["crucian", "tropical", "puffer", "moonfish"];
 S.surv = Object.assign({ food: 100 }, S.surv && typeof S.surv === "object" ? S.surv : {});
 player.sta = 100;
 const SV = { actT: 9, warnT: -99, starveT: 0, low: false };

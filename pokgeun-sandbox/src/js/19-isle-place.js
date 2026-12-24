@@ -80,5 +80,6 @@ function islePois(W, add, struct) {
   deco("elder", -55, -62, 3, 3, { msg: "섬에서 가장 오래된 천년 나무예요. 뿌리 사이 작은 문에서 불빛이 새어 나와요." }); deco("camp", -42, -27, 3, 2, { msg: "피오의 야영지예요. 펼쳐 둔 공책에 유적 그림이 가득해요." }); for (const [x, y] of [[-33, -36], [-46, -52], [-57, -46]]) deco("lamp", x, y, 1, 1, {}, CELL.PILLAR);
   deco("giant", -14, -26, 2, 2, { msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("giant", -6, -26, 2, 2, { flip: 1, msg: "숲의 문지기 나무예요. 아주 오래전부터 여기 서 있었대요." }); deco("arch", -10, -25, 0, 0);
   for (const [id, x, y, dir, t] of [["n", -11, -12, 0, "↑ 속삭임 숲 · 잊혀진 유적"], ["w", -18, 5, 3, "← 달호수"], ["e", 15, 2, 1, "바람산 →"], ["s", -4, 11, 2, "↓ 남쪽 해변"], ["f", -28, -33, 3, "← 잊혀진 유적"], ["g", -33, -33, 0, "↑ 숨은 샘 · 천년 나무"]]) poi("sign" + id, "sign", t, x, y, 1, 1, { dir }, CELL.PILLAR);
+  isleZonePois(poi, deco);
   const c = add({ id: "cave0", type: "cave", name: "바람산 동굴", x: sx + CAVE_AT[0], y: sy + CAVE_AT[1], w: 2, h: 2, tier: 0 }); struct(c.x, c.y, 2, 2, c); c.dist = Math.hypot(...CAVE_AT);
 }

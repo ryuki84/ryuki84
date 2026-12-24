@@ -6,23 +6,26 @@
    다른 파일은 rawH(높이) · bioBase(구역 색) · cellBase(나무·바위) · ISL.items(꾸밈)만 써요. */
 const ISN = 256, ISH = 128, HB = 1.6, WLV = -.45;   // 섬 격자 크기 · 마을 땅의 해발 · 안쪽 물(개울·연못·호수) 높이
 const TREES = ["oak", "pine", "birch", "maple", "cherry", "poplar", "willow", "palm"], TR_ = n => TREES.indexOf(n);
-const ISL = { ready: false, bio: new Uint8Array(ISN * ISN), cell: new Uint8Array(ISN * ISN), ub: new Uint8Array(ISN * ISN), sp: new Uint8Array(ISN * ISN), fp: new Uint8Array(ISN * ISN), SD: new Float32Array((ISN + 1) ** 2), WD: new Float32Array((ISN * 2 + 1) ** 2), PD: new Float32Array((ISN * 2 + 1) ** 2), items: new Map(), decks: [] };
+const ISL = { ready: false, bio: new Uint8Array(ISN * ISN), cell: new Uint8Array(ISN * ISN), ub: new Uint8Array(ISN * ISN), sp: new Uint8Array(ISN * ISN), fp: new Uint8Array(ISN * ISN), SD: new Float32Array((ISN + 1) ** 2), WD: new Float32Array((ISN * 2 + 1) ** 2), PD: new Float32Array((ISN * 2 + 1) ** 2), RH: new Float32Array((ISN * 2 + 1) ** 2), cutOn: false, items: new Map(), decks: [] };
 
 /* ----- 설계도 ----- */
 const IC = [8, -8], COAST = [96, 91, 85, 80, 84, 83, 88, 95, 100, 98, 97, 90, 87, 91, 100, 101];   // 섬 가운데에서 본 해안까지 거리(동쪽부터 22.5도씩 시계 방향)
 const STREAM = [[25, -29], [19, -26], [11, -21.5], [2, -20.4], [-8.5, -19.5], [-20, -18.6], [-31, -14.5], [-39, -6], [-46, 3], [-52, 9]];
 const WATERS = [{ x: -62, y: 14, rx: 17, ry: 12 }, { x: -51, y: 19, rx: 8, ry: 6 }, { x: 8.5, y: 22.5, rx: 5.5, ry: 3.6 }, { x: -28.6, y: -47.4, rx: 4.2, ry: 3.1 }];   // 달호수(둥근 두 덩이) · 마을 연못 · 숲속 샘
+const ISLETS = [{ x: -62.4, y: 14, r: 5 }];   // 호수 안의 섬(달섬)
 const ROADS = [   // p: 지나는 점, w: 반 너비, s: 돌이 깔린 길
   { p: [[-3, -4], [-6, -8], [-8.3, -13], [-8.5, -17], [-8.5, -22.5], [-10, -26], [-14.5, -29.5], [-20.5, -31], [-27, -29.8], [-33, -30.4], [-39.5, -33.4], [-46, -35.5]], w: 1.45 },   // 광장 → 다리 → 숲 → 유적
   { p: [[-29.4, -30.2], [-31.4, -34.6], [-31.6, -39.6], [-34, -44.6], [-37.4, -49.6], [-43, -54.4], [-49.6, -56.6]], w: .95, wood: 1 },   // 숲 안쪽 오솔길: 갈림길 → 샘 → 천년 나무
   { p: [[-49.6, -56.6], [-54.4, -53.6], [-56.4, -48.4], [-55.4, -43], [-52.2, -39.4], [-48.4, -37.2]], w: .95, wood: 1 },   // 천년 나무 → 유적 뒤쪽
-  { p: [[-6, .8], [-11, 2.4], [-17, 2.8], [-24.5, 2.6], [-31, 4.2], [-38, 8.6], [-44, 12.5]], w: 1.3 },   // 내 집 앞을 지나 달호수로
+  { p: [[-6, .8], [-11, 2.4], [-17, 2.8], [-24.5, 2.6], [-31, 4.2], [-38, 9.4], [-42, 13.2], [-44.6, 14]], w: 1.3 },   // 내 집 앞을 지나 달호수로
   { p: [[-24, -2], [-24, 0], [-24.2, 2.6]], w: .9 },
   { p: [[.5, 6], [.2, 11], [-1, 17], [-.6, 24], [2.4, 32], [3.6, 42], [1, 52], [1.6, 62], [2, 68]], w: 1.4 },   // 남쪽 해변으로
-  { p: [[6, .4], [13, .2], [20, -3], [27, -9.5], [34, -17], [41.5, -24], [47, -33], [54, -38.5], [59, -44], [62, -49]], w: 1.4 },   // 바람산으로
+  { p: [[6, .4], [13, .2], [20, -3], [27, -9.5], [34, -17], [41.5, -24], [48, -27.5], [57, -28.6], [67, -30], [75, -35.4], [79, -44], [77.4, -53.6], [71, -60], [64.6, -60.4], [62, -56.4]], w: 1.35, cut: 1 },   // 바람산으로: 남쪽 기슭에서 동쪽으로 감아 올라가요
   { p: [[32, -15], [34.6, -19], [35, -21.4]], w: 1 },   // 동굴
   { p: [[16, -1.4], [17.4, -5], [17.8, -9.6]], w: .9 },   // 풍차
-  { p: [[2.4, -5], [2, -8.6]], w: 1.1 }, { p: [[5.4, 5], [8.6, 7.8], [12, 8.2], [14.6, 8]], w: .85 }, { p: [[-11, 8.8], [-6, 9.3], [0, 11.4]], w: .85 }, { p: [[-1, 17], [-5.5, 17]], w: .8 },   // 상점 앞 · 텃밭 · 꿀비네 · 과수원
+  { p: [[2.4, -5], [2, -8.6]], w: 1.1 }, { p: [[5.4, 5], [8.6, 7.8], [12, 8.2], [14.6, 8]], w: .85 }, { p: [[-11, 8.8], [-6, 9.3], [0, 11.4]], w: .85 }, { p: [[-1, 17], [-5.5, 17]], w: .8 },
+  { p: [[-40.4, 11.4], [-41.4, 15], [-41.6, 21], [-44.4, 27], [-52, 29.4], [-61, 29.6], [-70, 28.4], [-76.5, 23.6]], w: .95 },   // 호숫가 산책길: 낚시터 → 전망 의자
+  { p: [[2, 67], [9, 66.6], [16, 66.8], [21, 67.6]], w: .9 }, { p: [[1.8, 65], [-6, 65.4], [-13, 65.6]], w: .9 },   // 등대 · 난파선   // 상점 앞 · 텃밭 · 꿀비네 · 과수원
 ];
 const HILLS = [[62, -50, 41, 14.6, 0], [37, -35, 17, 3.4, .1], [18, -14, 10.5, 1.7, .5], [-46, -36, 19, 2.9, .5], [-29, -52, 15, 2.2, .1], [-67, -57, 19, 3.4, .1], [-70, -13, 15, 2.6, .2], [-24, 45, 19, 2.6, .2], [35, 37, 21, 3.1, .2], [64, 6, 21, 2.7, .2], [-2, -56, 15, 2, .2], [-50, 44, 15, 2.2, .3]];   // x, y, 반지름, 높이, 평평한 가운데 비율
 const FORESTS = [[-12, -36, 15, 14.5], [-27, -40, 21, 20], [-50, -45, 25, 25], [-32, -66, 27, 17], [-70, -44, 16, 17]];
@@ -52,20 +55,29 @@ function isPaint() {
   if (ISL.ready) return; ISL.ready = true; const { bio, cell, SD, WD, PD } = ISL, N2 = ISN * 2 + 1; WD.fill(40); PD.fill(40);
   for (let j = 0; j <= ISN; j++) for (let i = 0; i <= ISN; i++) SD[j * (ISN + 1) + i] = isCoast(i - ISH, j - ISH);
   for (const w of WATERS) for (let j = 0; j < N2; j++) { const y = j / 2 - ISH; if (Math.abs(y - w.y) > w.ry + 9) continue; for (let i = 0; i < N2; i++) { const x = i / 2 - ISH; if (Math.abs(x - w.x) > w.rx + 9) continue; const d = (Math.hypot((x - w.x) / w.rx, (y - w.y) / w.ry) - 1) * Math.min(w.rx, w.ry) + (w.rx > 6 ? (fbm(x / 6, y / 6, 33, 2) - .5) * 3 : 0), o = j * N2 + i; if (d < WD[o]) WD[o] = d; } }
+  for (const w of ISLETS) for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) { const x = i / 2 - ISH, y = j / 2 - ISH, d = w.r - Math.hypot(x - w.x, y - w.y); if (d > -4) { const o = j * N2 + i; WD[o] = Math.max(WD[o], d + (fbm(x / 3, y / 3, 35, 2) - .5) * .8); } }
   isStamp(WD, isCurve(STREAM), 1.3, 7); for (const r of ROADS) isStamp(PD, r.c = isCurve(r.p), r.w, r.w + 4);
   for (let y = -ISH; y < ISH; y++) for (let x = -ISH; x < ISH; x++) {   // 구역
     const cx = x + .5, cy = y + .5, s = isBil(SD, cx, cy, 1), i = isIx(x, y), wd = isBil(WD, cx, cy, 2), pd = isBil(PD, cx, cy, 2);
-    ISL.ub[i] = s < 0 || wd < 0 ? 0 : s < beachW(cx, cy) ? 1 : Math.hypot((cx + 5) / 31, (cy - 5) / 25) < 1 && cy > -19 ? 8 : isForest(cx, cy) < 1 ? 3 : Math.hypot(cx - 62, cy + 50) < 34 + (fbm(cx / 9, cy / 9, 44, 2) - .5) * 14 ? 7 : wd < 5 && cx < -48 ? 6 : 2;
+    ISL.ub[i] = s < 0 || wd < 0 ? 0 : s < beachW(cx, cy) ? 1 : Math.hypot((cx + 5) / 31, (cy - 5) / 25) < 1 && cy > -19 ? 8 : isForest(cx, cy) < 1 ? 3 : Math.hypot(cx - 62, cy + 50) < 34 + (fbm(cx / 9, cy / 9, 44, 2) - .5) * 14 ? 7 : wd < 5 && cx < -40 ? 6 : 2;
     bio[i] = ISL.ub[i] && (pd < 0 || Math.hypot(cx - .5, cy - .5) < 7.6) ? 9 : ISL.ub[i];   // 길 밑의 원래 땅은 ub에 남겨서 길 가장자리 색을 부드럽게 섞어요
   }
-  isleDress();
+  isleDress(); isCut();
+}
+/* 산길 깎기: 비탈을 가로지르는 길은 가운데 높이에 맞춰 옆으로 평평하게(산 쪽은 깎이고 바깥쪽은 돋워져요) */
+function isCut() {
+  const { RH } = ISL, N2 = ISN * 2 + 1, near = new Float32Array(RH.length).fill(9); ISL.cutOn = false;
+  for (const r of ROADS) if (r.cut) { const H = r.c.map(([x, y]) => rawH(x + WC0, y + WC0)), L = H.map((_, i) => { let s = 0, n = 0; for (let k = -14; k <= 14; k++) if (H[i + k] !== undefined) { s += H[i + k]; n++; } return s / n; });
+    r.c.forEach(([x, y], q) => { const u = (x + ISH) * 2, v = (y + ISH) * 2; for (let j = Math.ceil(v - 9); j <= v + 9; j++) for (let i = Math.ceil(u - 9); i <= u + 9; i++) { const o = j * N2 + i, d = Math.hypot(i - u, j - v) / 2; if (d < near[o]) { near[o] = d; RH[o] = L[q]; } } }); }
+  ISL.cutOn = true;
 }
 /* 높이(해수면 0 기준). 마을은 해발 HB로 평평해요 */
 function rawH(X, Y) {
   isPaint(); const x = X - WC0, y = Y - WC0; if (!isIn(x, y)) return -2.4; const s = isBil(ISL.SD, x, y, 1); if (s < 0) return Math.max(-2.4, s * .28);
   const bw = beachW(x, y), out = smooth01(.85, 1.4, Math.hypot((x + 5) / 33, (y - 4) / 27)); let h = Math.min(.35, s * .1) + smooth01(bw - 1.5, bw + 6, s) * (HB - .35), g = (fbm(x / 21, y / 21, 41, 2) - .5) * 2.2 * out;
-  for (const [hx, hy, r, t, fl] of HILLS) { let d = Math.hypot(x - hx, y - hy); if (d > r * 1.3) continue; if (t > 9) { d += (fbm(x / 12, y / 12, 61, 3) - .5) * 15 * smooth01(3, 14, d); const k = clamp(1 - d / r, 0, 1); g += t * (k * .35 + k * k * .65) * (1 + .12 * Math.sin(k * 14)); } else g += t * (1 - smooth01(r * fl, r, d + (fbm(x / 7, y / 7, 62, 2) - .5) * 3 * (1 - fl))); }
+  for (const [hx, hy, r, t, fl] of HILLS) { let d = Math.hypot(x - hx, y - hy); if (d > r * 1.3) continue; if (t > 9) { d += (fbm(x / 12, y / 12, 61, 3) - .5) * 15 * smooth01(3, 14, d); const k = clamp(1 - d / r, 0, 1); g += t * (k * .35 + k * k * .65) * (1 + .12 * Math.sin(k * 14)) + .42 * Math.sin(k * 26) * smooth01(.08, .25, k) * smooth01(.98, .8, k); } else g += t * (1 - smooth01(r * fl, r, d + (fbm(x / 7, y / 7, 62, 2) - .5) * 3 * (1 - fl))); }
   h += Math.max(g, -.3) * smooth01(bw + 1, bw + 13, s);
+  if (ISL.cutOn && x > 36) { const pd = isBil(ISL.PD, x, y, 2); if (pd < 2.4) { const c = isBil(ISL.RH, x, y, 2); if (c > 0) h += (c - h) * smooth01(2.4, .2, pd) * smooth01(36, 42, x); } }
   const wd = isBil(ISL.WD, x, y, 2); if (wd < 3.2 && s > 5) { const W = HB + WLV; h = wd < 0 ? W - .14 + Math.max(-1.5, wd * .62) : W + .1 + (Math.max(h, W + .3) - W - .1) * smooth01(0, 3.2, wd); }
   return h;
 }
@@ -89,7 +101,7 @@ function isFence(x0, y0, x1, y1, n = "fence", code = CELL.FENCE) {   // 칸 가�
 function isleDress() {
   const r = mulberry32(20261223), { bio, cell, fp } = ISL, pd = (x, y) => isBil(ISL.PD, x, y, 2), wd = (x, y) => isBil(ISL.WD, x, y, 2), sd = (x, y) => isBil(ISL.SD, x, y, 1);
   for (const [fx, fy, fr, c] of FLOWERS_) for (let y = Math.floor(fy - fr); y <= fy + fr; y++) for (let x = Math.floor(fx - fr); x <= fx + fr; x++) if (Math.hypot(x + .5 - fx, y + .5 - fy) < fr * (.7 + cnoise(x * .5 + 40, y * .5 + 40) * .5) && isIn(x, y)) fp[isIx(x, y)] = c;
-  isleVillage(); isleForest(r, pd, wd, sd);
+  isleVillage(); isleForest(r, pd, wd, sd); isleLake(r, pd, wd, sd); isleMount(r, pd, wd, sd); isleBeach(r, pd, wd, sd);
   // 숲 밖의 나무 무리: 한가운데 큰 나무부터 둘레로, 서로 2칸 넘게 떨어뜨려요
   for (const [gx, gy_, sp, n, w] of GROVES) { const L = []; for (let t = 0; t < 90 && L.length < n; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * w * (t < 30 ? .7 : 1), x = gx + Math.cos(a) * d, y = gy_ + Math.sin(a) * d; if (L.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.3) || pd(x, y) < 1.4 || wd(x, y) < 1.2 || sd(x, y) < 5 || !isTree(r() < .85 ? sp : sp === "palm" ? "palm" : "oak", x, y)) continue; L.push([x, y]); }
     for (let k = 0; k < 4; k++) { const a = r() * 6.283, x = gx + Math.cos(a) * (w + 1), y = gy_ + Math.sin(a) * (w + 1); if (!isFree(x, y) || pd(x, y) < 1) continue; if (k === 0) isCell(CELL.ROCK, Math.floor(x), Math.floor(y)); else if (k === 1) isCell(CELL.BUSH, Math.floor(x), Math.floor(y)); else if (sp !== "palm") isItem("fern", x, y, undefined, .8 + r() * .4); } }

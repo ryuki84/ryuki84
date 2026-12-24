@@ -5,7 +5,7 @@
    단위는 칸(타일). 플레이어와 몬스터·동료(tryMove)가 같이 써요. 채집·건설은 여전히 칸 단위예요. */
 const MVS = [], MVR = .26;   // 이번 걸음에 볼 모양들 [종류(0 원·1 상자), …, 넘어갈 수 있는 높이]
 const mvCir = (x, y, r, top) => MVS.push([0, x, y, r, 0, top]), mvBox = (x0, y0, x1, y1, top) => MVS.push([1, x0, y0, x1, y1, top]);
-const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92, elder: 1.75 };
+const MV_ROUND = { fountain: 1.62, well: .88, windmill: 1.3, giant: .92, elder: 1.75, moongate: 1.45, lighthouse: 1.42 };
 function mvWorldCell(X, Y) {   // 월드 칸 하나 → 보이는 모양
   const h = WORLD.hreg; if (h && X >= h.x && X < h.x + RW && Y >= h.y + 2 && Y < h.y + RH) { if (wsolid(X, Y)) mvBox(X, Y, X + 1, Y + 1, 4.4); return; }
   if (inVreg(X, Y)) { const vx = X - WORLD.vreg.x, vy = Y - WORLD.vreg.y; if (treeAt(vx, vy)) return mvCir(X + .5, Y + .5, .24, 2.4); if (rockAt(vx, vy)) return mvCir(X + .5, Y + .5, .4, .8); }

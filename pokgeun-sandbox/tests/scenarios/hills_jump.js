@@ -7,7 +7,7 @@ const open = require('../lib/harness');
   Object.assign(r, await p.evaluate(() => {
     const g = __game, s = g.WORLD.spawn, V = g.WORLD.vreg; let peak = -9; g.setClock(13); g.setWeather('clear');
     for (let j = -20; j <= 20; j += 2) for (let i = -20; i <= 20; i += 2) peak = Math.max(peak, g.gy(s.x + 62 + i, s.y - 50 + j));
-    return { town: +g.gy(s.x + .5, s.y + .5).toFixed(3), village: +g.gy(s.x - 6, s.y + 8).toFixed(3), peak: +peak.toFixed(1), lake: +g.gy(s.x - 62, s.y + 14).toFixed(2), sea: +g.SEA.toFixed(2) };
+    return { town: +g.gy(s.x + .5, s.y + .5).toFixed(3), village: +g.gy(s.x - 6, s.y + 8).toFixed(3), peak: +peak.toFixed(1), lake: +g.gy(s.x - 72, s.y + 14).toFixed(2), sea: +g.SEA.toFixed(2) };
   }));
   // 몬스터가 끼어들지 않게 비우고, 자리로 옮기는 도우미
   await p.evaluate(() => { const g = __game; window.go = (dx, dy, clear = 6) => { const P = g.player, s = g.WORLD.spawn, x = s.x + dx, y = s.y + dy; for (let j = -clear; j <= clear; j++) for (let i = -clear; i <= clear; i++) if (g.wb(x + i, y + j) && g.wc(x + i, y + j)) g.setCell(x + i, y + j, 0, false); g.dun.mons.length = 0; P.x = (x + .5) * 32; P.y = (y + .5) * 32 - 8; P.vx = P.vy = 0; P.hp = 1e6; P.inv = 1e6; g.JOY.on = false; return { x, y }; }; });
