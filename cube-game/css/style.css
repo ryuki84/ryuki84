@@ -17,7 +17,7 @@ button.hot{background:var(--hot);color:#fff}
 header{display:flex;align-items:center;gap:20px;padding:8px 16px 6px}
 h1{font-size:32px;line-height:1.05;white-space:nowrap}
 #picker{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
-#picker button{flex:1 0 74px;background:none;padding:4px;display:grid;justify-items:center;gap:0;font-size:14px;min-height:72px}
+#picker button{flex:1 0 78px;white-space:nowrap;padding-inline:6px!important;background:none;padding:4px;display:grid;justify-items:center;gap:0;font-size:14px;min-height:72px}
 #picker svg{width:44px;height:44px}
 #picker button[aria-current=true]{background:var(--paper)}
 
@@ -35,13 +35,16 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 #tools button{background:var(--paper)}#tools .hot{background:var(--hot)}
 
 #panel{background:var(--paper);border-radius:22px 0 0 0;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 0;gap:4px}
-#tabs button{background:none;font:19px var(--show);color:var(--mute);border-radius:12px 12px 0 0;border-bottom:3px solid transparent}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);padding:8px 10px 0;gap:2px}
+#tabs button{background:none;padding-inline:4px;font:19px var(--show);color:var(--mute);border-radius:12px 12px 0 0;border-bottom:3px solid transparent}
 #tabs button[aria-selected=true]{color:var(--ink);border-color:var(--hot)}
 #body{overflow-y:auto;padding:18px 20px 28px;flex:1;display:grid;gap:16px;align-content:start}
 #body h2{font-size:24px;line-height:1.15}
 #body h3{font-size:19px;line-height:1.25}
 .mute{color:var(--mute);font-size:15px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.shelf button{display:grid;justify-items:center;gap:2px;padding:8px 4px;font-size:15px}.shelf svg{width:56px;height:56px}.shelf small{font-size:13px;color:var(--mute)}
+.shelf button[aria-current=true]{box-shadow:inset 0 0 0 3px var(--hot)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 
 .lv{display:grid;gap:8px;list-style:none;margin:0;padding:0}

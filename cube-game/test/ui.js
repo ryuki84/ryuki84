@@ -9,18 +9,20 @@ const root = path.join(__dirname, '..'), out = process.env.OUT || '.', three = p
   const idle = p => p.waitForFunction(() => !__game.view.busy);
   const parts = [];
   parts.push(async () => { const p = await open(1280, 800); await p.screenshot({ path: out + '/a.png' });
+  });
   // 끌어서 돌리기: 모든 퍼즐에서 스티커를 끌면 한 수가 기록된다
-  for (const id of ['floppy', 'pyra', 'c2', 'c3', 'tower', 'skewb', 'mirror', 'c4', 'c5']) {
+  for (const set of [['floppy', 'pyra', 'c2', 'c3', 'tower', 'skewb', 'mirror', 'c4', 'c5'], ['dino', 'diamond', 'kilo', 'mpyra', 'heli', 'ultimate', 'octa', 'mega', 'c6', 'c7']]) parts.push(async () => { const p = await open(1280, 800);
+  for (const id of set) {
     await p.click(`[data-id=${id}]`); await p.waitForTimeout(200);
     const spot = await p.evaluate(() => { const P = __game.P, i = P.stickers.findIndex((s, i) => s.n[2] > .5 && (P.id === 'mirror' ? P.pieces[s.piece].ids.length === 1 : P.pieces[s.piece].ids.length > 1 && s.pos[0] > 0)) ; return __game.view.screenOf(i < 0 ? 0 : i); });
     const b = await p.locator('#cv').boundingBox(), x = b.x + b.width / 2 + spot[0], y = b.y + b.height / 2 + spot[1];
     await p.mouse.move(x, y); await p.mouse.down(); const v = id === 'floppy' ? [0, 1] : [1, .1]; // 플로피는 세로로만 돌아간다
-    await p.mouse.move(x + 40 * v[0], y + 40 * v[1], { steps: 5 }); await p.mouse.move(x + 110 * v[0], y + 110 * v[1], { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
-    const n = await p.evaluate(() => __game.s.hist.join(' ')); const won = await p.locator('#win').isVisible(); ok(n || won, `${id} 끌기 → ${n}`);
+    await p.mouse.move(x + 40 * v[0], y + 40 * v[1], { steps: 5 }); await p.mouse.move(x + 110 * v[0], y + 110 * v[1], { steps: 5 }); await p.mouse.up(); await p.waitForFunction(() => __game.s.hist.length, null, { timeout: 5000 }).catch(() => {});
+    const n = await p.evaluate(() => __game.s.hist.join(' ')); const won = await p.locator('#win').isVisible(); ok(n || won, `${id} 끌기 → ${n}`); if (set[0] === 'dino') await p.screenshot({ path: `${out}/p-${id}.png` });
   }
   });
   // 자동 풀이로 끝까지
-  for (const id of ['c3', 'c4', 'pyra']) parts.push(async () => { const p = await open(1280, 800, { reducedMotion: 'reduce' });
+  for (const id of ['c3', 'c4', 'pyra', 'mega', 'octa', 'heli', 'c7']) parts.push(async () => { const p = await open(1280, 800, { reducedMotion: 'reduce' });
     await p.click(`[data-id=${id}]`); await p.click('#tab-level'); await p.click('[data-lv="-1"]'); await p.click('#hintgo'); await p.waitForSelector('[data-do=reveal]'); await p.click('[data-do=reveal]'); await p.waitForTimeout(200);
     if (id !== 'pyra') await p.screenshot({ path: `${out}/hint-${id}.png` });
     await p.click('[data-do=one]'); await idle(p); await p.click('#undo'); await idle(p); await p.waitForTimeout(100);
@@ -41,6 +43,7 @@ const root = path.join(__dirname, '..'), out = process.env.OUT || '.', three = p
   const q = await open(390, 844, { hasTouch: true, isMobile: true }); await q.screenshot({ path: out + '/m1.png' });
   for (const id of ['mirror', 'skewb', 'pyra', 'tower', 'floppy', 'c5']) { await q.click(`[data-id=${id}]`); await q.waitForTimeout(300); await q.screenshot({ path: `${out}/m-${id}.png` }); }
   ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '가로 넘침 없음');
+  await q.click('#tab-cubes'); await q.waitForTimeout(200); await q.screenshot({ path: out + '/m-cubes.png' }); await q.click('[data-puz=mega]'); await q.waitForTimeout(300); await q.click('#hintgo'); await q.waitForSelector('[data-do=reveal]'); await q.screenshot({ path: out + '/m-mega.png' });
   const d = await open(720, 800, { colorScheme: 'dark' }); await d.click('#tab-pad'); await d.waitForTimeout(200); await d.screenshot({ path: out + '/dark.png' });
   });
   await Promise.all(parts.map(f => f()));

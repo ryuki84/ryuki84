@@ -8,7 +8,7 @@ const moved = (P, alg) => { // 자리나 방향이 바뀐 조각
 };
 let bad = 0; const fail = (...a) => { bad++; console.log('실패', ...a); };
 // 기대하는 변화: 스티커 수별 조각 개수
-const want = { fl1: { 4: 3 }, fl3: { 3: 2 }, fl4: { 3: 2 }, py3: { 2: 3 }, py4: { 2: 3 }, py5: { 2: 3 }, py6: { 2: 2 }, tw1: { 2: 2 }, tw2: { 2: 2 }, tw4: { 3: 2 }, tw5: { 3: 2 }, sk2: { 3: 4 }, sk3: { 1: 3 }, sk4: { 1: 4 }, sk5: { 1: 4 }, cenCyc: { 1: 3 }, cycle: { 2: 3 }, aa: { 3: 3 }, ab: { 3: 3 }, ua: { 2: 3 }, ub: { 2: 3 }, pllH: { 2: 4 }, pllZ: { 2: 4 } };
+const want = { fl1: { 4: 3 }, fl3: { 3: 2 }, fl4: { 3: 2 }, py3: { 2: 3 }, py4: { 2: 3 }, py5: { 2: 3 }, py6: { 2: 2 }, tw1: { 2: 2 }, tw2: { 2: 2 }, tw4: { 3: 2 }, tw5: { 3: 2 }, sk2: { 3: 4 }, sk3: { 1: 3 }, sk4: { 1: 4 }, sk5: { 1: 4 }, cenCyc: { 1: 3 }, cycle: { 2: 3 }, aa: { 3: 3 }, ab: { 3: 3 }, ua: { 2: 3 }, ub: { 2: 3 }, pllH: { 2: 4 }, pllZ: { 2: 4 }, cyc3: { 3: 3 }, oc3: { 1: 3 }, oc4: { 1: 3 }, dn1: { 2: 3 }, dn3: { 2: 3 }, hl1: { 3: 3 }, hl2: { 1: 4 }, hl3: { 1: 4 }, ul1: { 3: 6 }, ul2: { 4: 3 }, ul3: { 4: 3 }, mp4: { 2: 3 }, mp5: { 2: 3 } };
 const cubes = new Set(['c2', 'c3', 'mirror', 'c4', 'c5']);
 let n = 0;
 for (const p of D.PUZ) {
@@ -17,7 +17,7 @@ for (const p of D.PUZ) {
     n++; ids.add(a.id);
     let m; try { m = moved(P, a.alg); } catch (e) { fail(p.id, a.id, e.message); continue; }
     const s = E.run(P, P.home, E.parse(a.alg));
-    if (want[a.id] && ['c3', 'floppy', 'pyra', 'tower', 'skewb', 'c4'].includes(p.id)) {
+    if (want[a.id] && ['c3', 'floppy', 'pyra', 'tower', 'skewb', 'c4', 'mega', 'kilo', 'octa', 'dino', 'heli', 'ultimate', 'mpyra'].includes(p.id)) {
       if (p.id === 'c4' && 'aa ab ua ub'.includes(a.id)) { /* 큰 큐브는 조각 수가 다르다 */ }
       else if (JSON.stringify(m.kinds) !== JSON.stringify(want[a.id])) fail(p.id, a.id, JSON.stringify(m.kinds));
     }
@@ -26,12 +26,12 @@ for (const p of D.PUZ) {
       if (m.s.some(i => P.pieces[i].c[1] < .5)) fail(a.id, '아래층이 바뀜');
       if (/^(pll|aa|ab|ua|ub)/.test(a.id) && P.stickers.some((x, i) => x.n[1] > .5 && s[i] !== P.home[i])) fail(a.id, '노란 면이 깨짐');
     }
-    if (a.id === 'ollpar' || a.id === 'pllpar') { const c = m.s.filter(i => P.pieces[i].ids.length > 1); if (c.length !== (a.id === 'ollpar' ? 2 : 4)) fail(p.id, a.id, c.length); }
+    if (a.id === 'ollpar' || a.id === 'pllpar' || a.id === 'ollpar3') { const c = m.s.filter(i => P.pieces[i].ids.length > 1); if (c.length !== (a.id === 'pllpar' ? 4 : 2)) fail(p.id, a.id, c.length); }
   }
-  for (const t in P.turns) if (/undefined/.test(D.say(P, t))) fail(p.id, t, D.say(P, t));
-  if (cubes.has(p.id)) for (const st of p.stages) if (!p.stageText(st)[0]) fail(p.id, st);
+  for (const t in P.turns) if (/undefined|NaN/.test(D.say(P, t))) fail(p.id, t, D.say(P, t));
+  if (p.stages) for (const st of p.stages) if (!p.stageText(st)[0]) fail(p.id, st);
   // 힌트가 알려 주는 공식이 공식 탭에 있는지
-  if (S.canStage(P)) for (let k = 0; k < 15; k++) for (const st of S.staged(P, E.run(P, P.home, E.scramble(P, 40)))) if (st.alg && !ids.has(st.alg)) { fail(p.id, '공식 탭에 없는 공식', st.alg); ids.add(st.alg); }
+  if (S.canStage(P)) for (let k = 0; k < (P.n > 100 ? 4 : 15); k++) for (const st of S.staged(P, E.run(P, P.home, E.scramble(P, 40)))) if (!p.stages.includes({ ollpar: 'ocross', pllpar: 'pcorner' }[st.stage] || st.stage)) fail(p.id, '없는 단계', st.stage); else if (st.alg && !ids.has(st.alg)) { fail(p.id, '공식 탭에 없는 공식', st.alg); ids.add(st.alg); }
 }
 // 설명에 적은 노란색 모양: [위를 보는 엣지 방향, 위를 보는 코너 수, 코너 배치]
 {

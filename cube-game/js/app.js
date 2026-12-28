@@ -29,8 +29,8 @@
 
   /* ---------- 판 시작 ---------- */
   function mix(depth) {
-    if (!depth) { const q = E.scramble(P, puz.len); if (P.id === 'pyra') for (const t of 'ulrb') { const k = Math.floor(Math.random() * 3); if (k) q.push(t + (k === 2 ? "'" : '')); } return E.solved(P, E.run(P, P.home, q)) ? mix(depth) : q; }
-    const small = ['floppy', 'pyra', 'c2', 'tower', 'skewb'].includes(P.id); let q;
+    if (!depth) { const q = E.scramble(P, puz.len); if (P.id === 'pyra' || P.id === 'mpyra') for (const t of 'ulrb') { const k = Math.floor(Math.random() * 3); if (k) q.push(t + (k === 2 ? "'" : '')); } return E.solved(P, E.run(P, P.home, q)) ? mix(depth) : q; }
+    const small = ['floppy', 'pyra', 'c2', 'tower', 'skewb', 'diamond'].includes(P.id); let q;
     for (let i = 0; i < 25; i++) { // 겉보기보다 쉽게 풀리는 섞기는 버린다
       q = E.scramble(P, depth); if (!small && depth > 4) break;
       const a = Solver.shortest(P, E.run(P, P.home, q)); if (!a || a.length >= depth) break;
@@ -54,7 +54,7 @@
   }
 
   /* ---------- 돌리기 ---------- */
-  const amt = (L, k) => { k = ((k % L.order) + L.order) % L.order; return k ? L.name + (k === 1 ? '' : k === L.order - 1 ? "'" : '2') : null; };
+  const amt = E.tname;
   function follow(name) { // 풀이 안내를 한 칸 옮긴다
     if (!plan) return; const c = plan.flat[plan.k];
     if (!c) { plan = null; return; }
@@ -126,7 +126,7 @@
   const showMark = () => { const m = document.querySelector('.alg.mark'); if (m) m.scrollIntoView({ block: 'center' }); };
 
   /* ---------- 화면 그리기 ---------- */
-  const TABS = { level: '레벨', hint: '힌트', guide: '공식', pad: '버튼' };
+  const TABS = { cubes: '큐브', level: '레벨', hint: '힌트', guide: '공식', pad: '버튼' };
   const chips = (list, from, to, k) => `<div class="chips">${list.slice(from, to).map((c, i) => `<span class="${from + i < k ? 'past' : from + i === k ? 'cur' : ''}">${c.turn}</span>`).join('')}</div>`;
   function refresh() {
     const s = S(), lv = s.lv >= 0 && Data.level(puz, s.lv);
@@ -141,18 +141,23 @@
     view.focus(reveal && !demo && cur && plan.flat.findIndex(f => f.i === cur.i) === plan.k ? plan.steps[cur.i].focus : []);
     view.letters(save.letters || !!guided || !!demo || tab === 'pad');
     for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === tab);
-    const html = demo ? demoPane() : { level: levelPane, hint: hintPane, guide: guidePane, pad: padPane }[tab]();
+    const html = demo ? demoPane() : { cubes: cubesPane, level: levelPane, hint: hintPane, guide: guidePane, pad: padPane }[tab]();
     if ($('body').dataset.html !== html) { const open = [...document.querySelectorAll('#body details')].map(d => d.open), y = $('body').scrollTop, same = $('body').dataset.tab === tab + !!demo + save.id; $('body').innerHTML = html; $('body').dataset.html = html; $('body').dataset.tab = tab + !!demo + save.id; if (same) { document.querySelectorAll('#body details').forEach((d, i) => { if (open[i]) d.open = true; }); $('body').scrollTop = y; } else $('body').scrollTop = 0; }
     if (needHint() && !plan && !view.busy) think();
   }
 
   function levelPane() {
     const r = save.lv[save.id] || {}, total = puz.levels.reduce((n, _, i) => n + (r[i] ? r[i].s : 0), 0), best = save.best[save.id];
-    return `<div><h2>${puz.full}</h2><p class="mute">난이도 ${puz.hard}/5, 모은 별 ${total}/${puz.levels.length * 3}</p></div><p>${puz.intro}</p>
+    return `<div><h2>${puz.full}</h2><p class="mute">난이도 ${puz.hard}/7, 모은 별 ${total}/${puz.levels.length * 3}</p></div><p>${puz.intro}</p>
       <ol class="lv">${puz.levels.map((_, i) => { const l = Data.level(puz, i), ok = !i || r[i - 1]; return `<li><button data-lv="${i}" ${ok ? '' : 'disabled'} aria-current="${S().lv === i}"><i>${i + 1}</i><span><b class="lvname">${l.name}</b><small>${ok ? l.goal + (r[i] ? `, 최고 ${l.moves ? r[i].m + '수' : clock(r[i].t)}` : '') : '앞 레벨을 맞추면 열려요'}</small></span>${stars(r[i] ? r[i].s : 0)}</button></li>`; }).join('')}
       <li><button data-lv="-1" aria-current="${S().lv === -1}"><i>∞</i><span><b class="lvname">자유 연습</b><small>${best ? '최고 기록 ' + clock(best) : '완전히 섞어서 시간 재기'}</small></span><span></span></button></li></ol>
       <p class="mute">별은 완성하면 하나, 힌트 없이 풀면 하나, 목표 안에 풀면 하나예요.</p>
       <div>${puz.mirror ? sw('color', '색으로 보기') : ''}${sw('letters', '면 이름 항상 보기')}${sw('sound', '소리')}</div>`;
+  }
+  const got = p => Object.values(save.lv[p.id] || {}).reduce((n, x) => n + x.s, 0), icon = {};
+  function cubesPane() {
+    const G = [['입문', 1, 2], ['중급', 3, 4], ['고급', 5, 5], ['고수', 6, 7]];
+    return `<div><h2>큐브 ${Data.PUZ.length}종</h2><p class="mute">위 목록을 옆으로 밀어도 고를 수 있어요.</p></div>${G.map(([n, a, b]) => `<div><h3>${n}</h3><div class="shelf">${Data.PUZ.filter(p => p.hard >= a && p.hard <= b).map(p => `<button data-puz="${p.id}" aria-current="${p.id === save.id}">${icon[p.id]}<span>${p.name}</span><small>별 ${got(p)}/${p.levels.length * 3}</small></button>`).join('')}</div></div>`).join('')}`;
   }
   const sw = (k, t) => `<label class="sw"><input type="checkbox" id="opt-${k}" data-opt="${k}" ${save[k] ? 'checked' : ''}>${t}</label>`;
 
@@ -181,10 +186,17 @@
       ${puz.guide.map((g, i) => `<details ${i === 0 || g.algs.some(a => a.id === mark) ? 'open' : ''}><summary>${g.title}</summary><p>${g.text}</p>${g.tip ? `<p>${g.tip}</p>` : ''}${g.algs.map(algCard).join('')}</details>`).join('')}`;
   }
   function notation() {
-    const d = P.id === 'pyra' ? [['R', '오른쪽 꼭짓점 쪽 두 층을 시계 방향 120°'], ["R'", '같은 층을 반시계 방향 120°'], ['r', '꼭짓점 조각만'], ['U L R B', '위, 왼쪽, 오른쪽, 뒤 꼭짓점']]
+    const more = {
+      mpyra: [['R', '오른쪽 꼭짓점 쪽 두 층을 시계 방향 120°'], ["R'", '반시계 방향 120°'], ['Rw', '세 층을 함께'], ['r', '꼭짓점 조각만'], ['U L R B', '위, 왼쪽, 오른쪽, 뒤 꼭짓점']],
+      mega: [['R', '오른쪽 윗면을 시계 방향 72°'], ["R'", '반시계 방향 72°'], ['R++ R--', '시계 방향, 반시계 방향으로 두 칸(144°)'], ['U F R L', '위, 앞, 오른쪽, 왼쪽'], ['BR BL', '윗줄의 오른쪽 뒤, 왼쪽 뒤'], ['DR DL', '아랫줄의 오른쪽 앞, 왼쪽 앞'], ['DBR DBL DB D', '아랫줄의 뒤쪽 세 면과 밑면']],
+      octa: [['R', '오른쪽 아랫면을 시계 방향 120°'], ["R'", '반시계 방향 120°'], ['U F D', '위, 앞, 밑'], ['R L B', '아랫줄 오른쪽, 왼쪽, 뒤'], ['BR BL', '윗줄 오른쪽 뒤, 왼쪽 뒤']],
+      heli: [['UF2', '윗면과 앞면 사이 모서리를 반 바퀴'], ['U D R L F B', '위, 아래, 오른쪽, 왼쪽, 앞, 뒤 면']],
+      dino: [['F', '위쪽 앞 꼭짓점을 시계 방향 120°'], ["F'", '반시계 방향 120°'], ['f', '바로 아래 꼭짓점'], ['F R B L', '앞, 오른쪽, 뒤, 왼쪽']]
+    }; more.kilo = more.mega; more.ultimate = more.diamond = [['F', '위쪽 앞 축으로 절반을 시계 방향 120°'], ["F'", '반시계 방향 120°'], ['f', '바로 아래쪽 축으로'], ['F R B L', '앞, 오른쪽, 뒤, 왼쪽 축']];
+    const d = more[P.id] ? more[P.id] : P.id === 'pyra' ? [['R', '오른쪽 꼭짓점 쪽 두 층을 시계 방향 120°'], ["R'", '같은 층을 반시계 방향 120°'], ['r', '꼭짓점 조각만'], ['U L R B', '위, 왼쪽, 오른쪽, 뒤 꼭짓점']]
       : P.id === 'skewb' ? [['F', '위쪽 앞 꼭짓점을 축으로 시계 방향 120°'], ["F'", '반시계 방향 120°'], ['f', '바로 아래 꼭짓점을 축으로'], ['F R B L', '앞, 오른쪽, 뒤, 왼쪽 꼭짓점']]
       : P.id === 'floppy' ? [['R2', '오른쪽 면을 반 바퀴'], ['R L F B', '오른쪽, 왼쪽, 앞, 뒤']]
-      : [['R', '오른쪽 면을 시계 방향 90°'], ["R'", '반시계 방향 90°'], ['R2', '반 바퀴'], ['U D R L F B', '위, 아래, 오른쪽, 왼쪽, 앞, 뒤'], ...(P.layers.r ? [['r', '오른쪽에서 두 번째 층만']] : []), ...(P.layers.Rw ? [['Rw', '오른쪽 두 층을 함께']] : []), ...(P.id === 'c3' ? [['M', '좌우 가운데 층을 L과 같은 방향으로']] : [])];
+      : [['R', '오른쪽 면을 시계 방향 90°'], ["R'", '반시계 방향 90°'], ['R2', '반 바퀴'], ['U D R L F B', '위, 아래, 오른쪽, 왼쪽, 앞, 뒤'], ...(P.layers.r ? [['r', '오른쪽에서 두 번째 층만']] : []), ...(P.layers['3R'] ? [['3R', '오른쪽에서 세 번째 층만']] : []), ...(P.layers.Rw ? [['Rw', '오른쪽 두 층을 함께']] : []), ...(P.id === 'c3' ? [['M', '좌우 가운데 층을 L과 같은 방향으로']] : [])];
     return `<details><summary>기호 읽는 법</summary><p>방향은 그 면을 정면에서 바라볼 때 기준이에요.</p><dl class="legend">${d.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></details>`;
   }
   function demoPane() {
@@ -197,8 +209,8 @@
   function padPane() {
     const g = Object.values(P.layers).filter(L => !L.wide), row = ls => ls.length ? `<div class="pad">${ls.flatMap(L => L.amts.length === 1 ? [amt(L, 2)] : [L.name, L.name + "'"]).map(t => `<button data-turn="${t}" aria-label="${esc(t)} ${Data.say(P, t)}">${t}</button>`).join('')}</div>` : '';
     const inner = g.filter(L => L.inner || L.tip);
-    return `<div><h2>버튼으로 돌리기</h2></div>${row(g.filter(L => !L.inner && !L.tip))}${inner.length ? `<h3>${P.id === 'pyra' ? '꼭짓점만' : '안쪽 층'}</h3>${row(inner)}` : ''}
-      <details><summary>키보드</summary><p>${P.layers.U ? 'U D R L F B 글자 키로 돌려요. ' : 'F R B L 글자 키로 돌려요. '}Shift를 함께 누르면 반대 방향입니다. 화살표 키는 시점, Ctrl+Z는 되돌리기, H는 힌트예요.</p></details>${notation()}`;
+    return `<div><h2>버튼으로 돌리기</h2></div>${row(g.filter(L => !L.inner && !L.tip))}${inner.length ? `<h3>${P.layers.u && P.layers.u.tip ? '꼭짓점만' : '안쪽 층'}</h3>${row(inner)}` : ''}
+      <details><summary>키보드</summary><p>${{ heli: '이 큐브는 화면을 끌거나 버튼으로 돌려요. ', dino: 'F R B L 글자 키로 돌려요. ' }[P.id] || (P.layers.U ? '기호와 같은 글자 키(U R F 등)로 돌려요. ' : 'F R B L 글자 키로 돌려요. ')}Shift를 함께 누르면 반대 방향입니다. 화살표 키는 시점, Ctrl+Z는 되돌리기, H는 힌트예요.</p></details>${notation()}`;
   }
 
   /* ---------- 누르기 ---------- */
@@ -207,6 +219,7 @@
   $('tabs').onclick = e => { const t = e.target.dataset.tab; if (!t) return; if (demo) closeAlg(); setTab(t); };
   $('body').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.puz) { tab = 'level'; return choose(d.puz); }
     if (d.lv) return start(+d.lv);
     if (d.alg) { for (const g of puz.guide) { const a = g.algs.find(a => a.id === d.alg); if (a) return openAlg(a); } }
     if (d.turn && !auto && !won) return void act(d.turn, 170);
@@ -244,8 +257,9 @@
     let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
     if (!old && d && d.save) old = d.save; if (old) save = { ...save, ...old };
     if (!E.ids.includes(save.id)) save.id = 'c3';
-    $('picker').innerHTML = Data.PUZ.map(p => { const Q = E.make(p.id); return `<button data-id="${p.id}">${cubeSVG(Q, Q.home, null, p.mirror ? '#e9b93c' : '')}<span>${p.name}</span></button>`; }).join('');
+    $('picker').innerHTML = Data.PUZ.map(p => { const Q = E.make(p.id); icon[p.id] = cubeSVG(Q, Q.home, null, p.mirror ? '#e9b93c' : ''); return `<button data-id="${p.id}">${icon[p.id]}<span>${p.name}</span></button>`; }).join('');
     $('picker').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); };
+    $('picker').addEventListener('wheel', e => { if (!e.deltaX) { $('picker').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
     try { view = CubeView($('cv'), { can: () => !auto && !won, turned: n => { if (n) commit(n); after(); } }); }
     catch (_) { $('load').textContent = '이 브라우저에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 주세요.'; return; }
     choose(save.id); $('load').hidden = true;

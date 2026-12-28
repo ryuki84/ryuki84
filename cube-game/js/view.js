@@ -1,9 +1,9 @@
 /* 3D 화면: 조각 만들기, 회전 애니메이션, 끌어서 돌리기, 힌트 화살표 */
-const COLORS = ['#ffd400', '#fbfaf5', '#ff7a00', '#cf1126', '#00a04a', '#0b56c4'];
+const COLORS = ['#ffd400', '#fbfaf5', '#ff7a00', '#cf1126', '#00a04a', '#0b56c4', '#7b2fbf', '#8fd63a', '#6cc7f2', '#ff8ec2', '#ead9a4', '#8b8f96']; // 뒤의 여섯은 팔면체와 십이면체용
 
 /* 큐브 그림(SVG): 고르는 버튼과 공식 카드에 쓴다 */
 function cubeSVG(P, s, view, mono) {
-  const cam = view === 'top' ? [0, 1, 0] : E3.norm(P.id === 'pyra' ? [.8, .45, 1] : [.75, .72, 1]);
+  const cam = view === 'top' ? [0, 1, 0] : E3.norm(/pyra/.test(P.id) ? [.8, .45, 1] : [.75, .72, 1]);
   const right = view === 'top' ? [1, 0, 0] : E3.norm(E3.cross([0, 1, 0], cam)), up = view === 'top' ? [0, 0, -1] : E3.cross(cam, right);
   const pr = p => [E3.dot(p, right), -E3.dot(p, up)];
   let list = P.stickers.map((x, i) => ({ i, n: x.n, pts: mono ? P.pieces[x.piece].poly.find(f => f.tag === x.tag).pts : x.pts }));
@@ -71,6 +71,8 @@ function CubeView(cv, on) {
   }
   const kill = o => { o.traverse(x => { if (x.geometry) x.geometry.dispose(); }); o.parent && o.parent.remove(o); };
 
+  // 처음 보는 각도. 십이면체는 모서리가 수평으로 겹쳐 잘려 보이지 않게 비켜 본다
+  const front = () => /pyra/.test(P.id) ? [.72, 1.02] : /mega|kilo/.test(P.id) ? [.3, .82] : [.62, 1.02];
   function load(puz) {
     if (P === puz) { pieces.forEach(p => p.g.quaternion.identity()); stop(); need = true; return; }
     pieces.forEach(p => kill(p.g)); P = puz; stop();
@@ -83,7 +85,7 @@ function CubeView(cv, on) {
     });
     const low = Math.min(...P.pieces.flatMap(p => p.poly.flatMap(f => f.pts.map(q => q[1]))));
     shade.position.y = low - .55; shade.scale.setScalar(bound * .8);
-    th = P.id === 'pyra' ? .72 : .62; ph = 1.02; paint(); drawLetters(); size();
+    [th, ph] = front(); paint(); drawLetters(); size();
   }
   function paint() { pieces.forEach(p => p.tiles.forEach(m => { m.material = P.id === 'mirror' && !color ? gold : mats[P.stickers[m.userData.id].color]; })); need = true; }
   const at = p => p.c.clone().applyQuaternion(p.g.quaternion);
@@ -122,7 +124,7 @@ function CubeView(cv, on) {
   }
   const orbit = (dx, dy) => { camGo = null; th -= dx; ph = Math.max(.12, Math.min(Math.PI - .12, ph - dy)); need = true; };
   let camGo = null;
-  const home = () => { camGo = { th: P.id === 'pyra' ? .72 : .62, ph: 1.02 }; th = Math.atan2(Math.sin(th), Math.cos(th)); need = true; };
+  const home = () => { const f = front(); camGo = { th: f[0], ph: f[1] }; th = Math.atan2(Math.sin(th), Math.cos(th)); need = true; };
 
   /* ----- 끌기 ----- */
   let drag = null; const ray = new THREE.Raycaster();
@@ -152,7 +154,7 @@ function CubeView(cv, on) {
         if (L.wide || !P.inLayer(L.name, c) || Math.abs(v(L.n).dot(n)) > .95) continue;
         const vel = v(L.n).cross(p), a = px(p), b = px(p.clone().addScaledVector(vel, .02)), s = [(b[0] - a[0]) / .02, (b[1] - a[1]) / .02], l = Math.hypot(...s); if (l < 1e-3) continue;
         const score = (dx * s[0] + dy * s[1]) / l;
-        if (!best || Math.abs(score) > Math.abs(best.score)) best = { L, s: s.map(x => x / l), l: Math.max(l, 40) / (L.only2 ? 1.9 : 1), score };
+        if (!best || Math.abs(score) > Math.abs(best.score)) best = { L, s: s.map(x => x / l), l: Math.max(l, 40) / (L.only2 ? 2.6 : 1), score };
       }
       if (!best) { drag.hit = null; return; }
       setRing(null); Object.assign(drag, { a: begin(best.L.name), L: best.L, s: best.s, l: best.l });
@@ -166,7 +168,7 @@ function CubeView(cv, on) {
     let k = Math.round(g / unit); if (!k && Math.abs(g) > unit * .22) k = Math.sign(g);
     if (e.type === 'pointercancel') k = 0;
     const end = k * unit, m = d.L.order, steps = ((Math.round(end / d.L.step) % m) + m) % m;
-    to(d.a, g, end, 130, () => on.turned(steps ? d.L.name + (steps === 1 ? '' : steps === m - 1 ? "'" : '2') : null));
+    to(d.a, g, end, 130, () => on.turned(E3.tname(d.L, steps)));
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
@@ -175,7 +177,7 @@ function CubeView(cv, on) {
     if (ring) { kill(ring); ring = null; } need = true; if (!name) return;
     const T = P.turns[name], L = P.layers[T.layer], n = v(L.n), pts = layerOf(T.layer).flatMap(p => P.pieces[p.g.userData.i].poly.flatMap(f => f.pts.map(q => v(q).applyQuaternion(p.g.quaternion))));
     let r = 0, lo = 99, hi = -99; pts.forEach(p => { const h = p.dot(n); lo = Math.min(lo, h); hi = Math.max(hi, h); r = Math.max(r, p.clone().addScaledVector(n, -h).length()); });
-    r = r * 1.04 + .1; const h = P.id === 'skewb' ? .5 : (lo + hi) / 2, sg = Math.sign(T.angle), w = bound * .028;
+    r = r * 1.04 + .1; const h = ['skewb', 'diamond', 'ultimate'].includes(P.id) ? .5 : (lo + hi) / 2, sg = Math.sign(T.angle), w = bound * .028;
     const u = Math.abs(n.y) > .9 ? V3(0, 0, 1) : V3(0, 1, 0).addScaledVector(n, -n.y).normalize(), t = n.clone().cross(u);
     ring = new THREE.Group();
     const seg = Math.PI * 2 / 3;
@@ -200,12 +202,12 @@ function CubeView(cv, on) {
     if (letters) { extra.remove(letters); letters = null; } need = true; if (!showL || !P) return;
     letters = new THREE.Group();
     for (const L of Object.values(P.layers)) {
-      if (L.inner || L.wide || L.tip) continue;
+      if (L.inner || L.wide || L.tip || L.deep) continue;
       const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d');
-      x.fillStyle = '#17130f'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '88px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.name, 64, 68);
+      x.fillStyle = '#17130f'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `${[0, 88, 64, 46][L.name.length]}px Jua, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.name, 64, 68);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(k) }));
       const reach = Math.max(...P.pieces.flatMap(p => p.poly.flatMap(f => f.pts.map(q => E3.dot(q, L.n)))));
-      s.position.copy(v(L.n).multiplyScalar(reach + bound * .1)); s.scale.setScalar(bound * .2); letters.add(s);
+      s.position.copy(v(L.n).multiplyScalar(reach + bound * .1)); s.scale.setScalar(bound * (L.name.length > 1 ? .17 : .2)); letters.add(s);
     }
     extra.add(letters);
   }

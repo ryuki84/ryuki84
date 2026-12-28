@@ -3,7 +3,7 @@
  *  - 3x3 계열: 사람이 배우는 순서(층별 풀이)대로 단계별 풀이
  *  - 4x4, 5x5: 센터 → 엣지 짝 맞추기 → 3x3처럼 풀기 (패리티 포함)
  */
-const Solver = (E => {
+const Solver = ((E, PW) => {
   const T3 = () => E.make('c3');
 
   /* ---------- 공식 (층별 풀이) ---------- */
@@ -15,7 +15,8 @@ const Solver = (E => {
     aa: "R' F R' B2 R F' R' B2 R2", ab: "R2 B2 R F R' B2 R F' R",
     tperm: "R U R' U' R' F R2 U' R' U' R U R' F'", yperm: "F R U' R' U' R U R' F' R U R' U' R' F R F'",
     ua: "R U' R U R U R U' R' U' R2", ub: "R2 U R U R' U' R' U' R' U R'",
-    ollpar: "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2", pllpar: "r2 U2 r2 Uw2 r2 u2", pair: "d R F' U R' F d'"
+    ollpar: "r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2", pllpar: "r2 U2 r2 Uw2 r2 u2", pair: "d R F' U R' F d'",
+    ollpar6: "r2 3R2 B2 U2 l 3L U2 r' 3R' U2 r 3R U2 F2 r 3R F2 l' 3L' B2 r2 3R2", pllpar6: 'r2 3R2 U2 r2 3R2 Uw2 3U2 r2 3R2 u2 3U2'
   };
 
   /* ---------- 큐브 통째 회전 24가지 ---------- */
@@ -27,7 +28,7 @@ const Solver = (E => {
       if (E.dot(u, f)) continue;
       const r = E.cross(u, f); // U→u, F→f, R→r
       const m = p => [0, 1, 2].map(i => p[0] * r[i] + p[1] * u[i] + p[2] * f[i]);
-      const src = new Uint8Array(P.n), dst = new Uint8Array(P.n), map = {};
+      const src = new Uint16Array(P.n), dst = new Uint16Array(P.n), map = {};
       P.stickers.forEach((s, i) => { const q = m(s.pos), n = m(s.n), j = P.stickers.findIndex(x => E.near(x.pos, q) && E.near(x.n, n)); src[j] = i; dst[i] = j; });
       for (const t of Object.values(P.turns)) {
         const L = P.layers[t.layer], n = m(L.n);
@@ -49,7 +50,7 @@ const Solver = (E => {
   /* ---------- 양방향 탐색 ---------- */
   const strip = P => P.id === 'pyra' ? P.stickers.map((s, i) => P.inLayer('u', P.pieces[s.piece].c) || P.inLayer('l', P.pieces[s.piece].c) || P.inLayer('r', P.pieces[s.piece].c) || P.inLayer('b', P.pieces[s.piece].c) ? -1 : i).filter(i => i >= 0) : null;
   const shortMoves = P => {
-    const only = { c2: 'URF', skewb: 'FRLf', tower: 'UDRF', floppy: 'RLFB', pyra: 'ULRB' }[P.id];
+    const only = { c2: 'URF', skewb: 'FRLf', diamond: 'FRLf', tower: 'UDRF', floppy: 'RLFB', pyra: 'ULRB' }[P.id];
     return Object.values(P.turns).filter(t => only ? only.includes(t.layer) : !P.layers[t.layer].wide);
   };
   const backCache = {};
@@ -81,7 +82,7 @@ const Solver = (E => {
     return trace(F, hit).reverse().concat(trace(B, hit).map(E.inv));
   }
   // 거꾸로 온 길의 회전은 역방향이라, 맞춤 상태에서 뻗은 순서를 되짚으면 된다.
-  const LIM = { c3: [3, 3], mirror: [3, 3], c4: [2, 2], c5: [2, 2] };
+  const LIM = { c3: [3, 3], mirror: [3, 3], c4: [2, 2], c5: [2, 2], c6: [1, 2], c7: [1, 2], mega: [1, 2], kilo: [2, 2], octa: [2, 2], dino: [2, 3], heli: [3, 3], ultimate: [2, 3], mpyra: [2, 2] };
   function shortest(P, s) {
     const l = LIM[P.id], core = l ? bidi(P, s, l[0], l[1]) : bidi(P, s);
     if (!core || P.id !== 'pyra') return core;
@@ -102,7 +103,7 @@ const Solver = (E => {
     const size = p => p.ids.length;
     const tok = (alg, k, rots = R) => rots.map(g => mk(E.parse(ALG[alg] || alg).map(t => g.map[t]), k || alg));
     function mk(turns, alg) {
-      let d = Uint8Array.from({ length: P.n }, (_, i) => i);
+      let d = Uint16Array.from({ length: P.n }, (_, i) => i);
       for (const t of turns) d = d.map(x => P.turns[t].dst[x]);
       return { turns, alg, dst: d, cost: turns.length };
     }
@@ -161,7 +162,7 @@ const Solver = (E => {
   }
   // 색 배열(3x3, 센터가 제자리) → 각 스티커의 현재 위치
   function locate(c, noEdge) {
-    const { P, byKey } = lbl(), w = Uint8Array.from({ length: P.n }, (_, i) => i);
+    const { P, byKey } = lbl(), w = Uint16Array.from({ length: P.n }, (_, i) => i);
     for (const p of P.pieces) {
       if (p.ids.length === 1 || (noEdge && p.ids.length === 2)) continue;
       const h = P.pieces[byKey[p.ids.map(j => c[j]).sort().join()]];
@@ -217,31 +218,38 @@ const Solver = (E => {
 
   /* ---------- 4x4, 5x5 줄이기 ---------- */
   const big = {};
-  const compose = (P, turns) => { let d = Uint8Array.from({ length: P.n }, (_, i) => i); for (const t of turns) d = d.map(x => P.turns[t].dst[x]); return d; };
-  const toSrc = d => { const s = new Uint8Array(d.length); d.forEach((j, i) => { s[j] = i; }); return s; };
+  const compose = (P, turns) => { let d = Uint16Array.from({ length: P.n }, (_, i) => i); for (const t of turns) d = d.map(x => P.turns[t].dst[x]); return d; };
+  const toSrc = d => { const s = new Uint16Array(d.length); d.forEach((j, i) => { s[j] = i; }); return s; };
   function tables(P) {
     if (big[P.id]) return big[P.id];
-    const N = P.id === 'c4' ? 4 : 5, G = rotations(P), outer = Object.values(P.turns).filter(t => 'UDRLFB'.includes(t.layer));
+    const N = +P.id[1], G = rotations(P), outer = Object.values(P.turns).filter(t => 'UDRLFB'.includes(t.layer));
     const setupMoves = Object.values(P.turns).filter(t => !P.layers[t.layer].wide); // 준비 회전은 나중에 되돌리므로 어떤 층이든 된다
-    // 조각 셋을 도는 짧은 교환자를 바깥층 회전으로 옮겨 모든 자리 조합을 만든다
-    const orbit = (base, rep) => {
-      const turns = E.parse(base), d0 = compose(P, turns), nodes = [], best = new Map();
-      const push = (t, setup, core) => { const m = t.indexOf(Math.min(...t)), r = [t[m], t[(m + 1) % 3], t[(m + 2) % 3]], k = r.join(); if (!best.has(k)) { const v = { t: r, setup, core }; best.set(k, v); nodes.push(v); } };
-      const a = rep.find(i => d0[i] !== i), tri = [a, d0[a], d0[d0[a]]];
-      for (const g of G) for (const inv of [0, 1]) {
-        const t = tri.map(i => g.dst[i]), core = turns.map(x => g.map[x]);
-        push(inv ? [t[0], t[2], t[1]] : t, [], inv ? E.invert(core) : core);
-      }
-      for (let i = 0; i < nodes.length; i++) { const n = nodes[i]; if (n.setup.length > 3) break; for (const m of setupMoves) push(n.t.map(x => m.src[x]), [m.name, ...n.setup], n.core); }
-      return nodes.map(n => ({ t: n.t, turns: E.simplify(P, [...n.setup, ...n.core, ...E.invert(n.setup)]) })).map(n => ({ ...n, cost: n.turns.length }));
+    // 조각 셋만 바꾸는 교환자를 준비 회전으로 감싸 모든 자리 조합을 만든다
+    const orbit = (turns, a) => {
+      const d0 = compose(P, turns), nodes = [], best = new Set(), tri = [a, d0[a], d0[d0[a]]];
+      const push = (t, from, mv, core) => { const m = t.indexOf(Math.min(...t)), r = [t[m], t[(m + 1) % 3], t[(m + 2) % 3]], k = (r[0] * P.n + r[1]) * P.n + r[2]; if (best.has(k)) return; best.add(k); nodes.push({ t: r, from, mv, core: core || from.core, d: from ? from.d + 1 : 0, cost: 8 + (from ? from.d + 1 : 0) * 2 }); };
+      for (const g of G) for (const inv of [0, 1]) { const t = tri.map(i => g.dst[i]), core = turns.map(x => g.map[x]); push(inv ? [t[0], t[2], t[1]] : t, null, null, inv ? E.invert(core) : core); }
+      for (let i = 0; i < nodes.length; i++) { const n = nodes[i]; if (n.d > 3) break; for (const m of setupMoves) push(n.t.map(x => m.src[x]), n, m.name); }
+      // 회전 목록은 쓸 때만 만든다
+      for (const n of nodes) Object.defineProperty(n, 'turns', { get() { const pre = []; for (let e = n; e.from; e = e.from) pre.push(e.mv); return E.simplify(P, [...pre, ...n.core, ...E.invert(pre)]); } });
+      return nodes;
     };
     const at = f => P.stickers.map((s, i) => i).filter(i => f(P.stickers[i].pos.map(v => Math.abs(v)), P.pieces[P.stickers[i].piece].ids.length));
     const zero = p => p.filter(v => v < .1).length;
     const X = at((p, n) => n === 1 && zero(p) === 0), Tt = at((p, n) => n === 1 && zero(p) === 1), W = at((p, n) => n === 2 && zero(p) === 0);
     // 날개 하나는 스티커 둘. 교환자가 옮기는 쪽의 짝으로 대표를 정한다.
     const mate = i => P.pieces[P.stickers[i].piece].ids.find(j => j !== i);
-    const cen = [orbit("R u R' d R u' R' d'", X)]; if (N === 5) cen.push(orbit("R u R' E R u' R' E'", Tt));
-    const wing = orbit("R U R' u R U' R' u'", W);
+    // 궤도마다 바탕 교환자 [R a R', b]를 찾는다
+    const cen = [], wings = [], isC = new Set([...X, ...Tt]), isW = new Set(W), got = new Set(), R1 = P.turns.R, R3 = P.turns["R'"];
+    for (const y of setupMoves) for (const z of setupMoves) {
+      if (y.layer === 'R' || z.layer === 'R' || y.k !== 1 || z.k === 2) continue;
+      const q = [R1, y, R3, z, R1, P.turns[E.inv(y.name)], R3, P.turns[E.inv(z.name)]], go = i => { for (const t of q) i = t.dst[i]; return i; }; let m = [];
+      for (let i = 0; i < P.n && m.length <= 6; i++) if (go(i) !== i) m.push(i);
+      const c = m.length === 3 && m.every(i => isC.has(i)), w = m.length === 6 && m.every(i => isW.has(i));
+      if ((!c && !w) || got.has(m[0])) continue;
+      const nodes = orbit(q.map(t => t.name), m[0]), all = nodes.flatMap(n => n.t); all.forEach(i => got.add(i)); if (w) all.forEach(i => got.add(mate(i)));
+      (c ? cen : wings).push(nodes);
+    }
     const slots = {};
     P.pieces.forEach(p => { if (p.ids.length === 2) { const k = p.c.map(v => Math.abs(v) > N / 2 - .6 ? Math.sign(v) : 0).join(); (slots[k] = slots[k] || []).push(p); } });
     const S = Object.values(slots).map(ps => { // 면별로 정렬한 스티커 묶음
@@ -250,8 +258,8 @@ const Solver = (E => {
     });
     const pre = [[], ...outer.map(t => [t.name])];
     const flips = [], dup = new Set();
-    for (const g of G) for (const inv of [0, 1]) for (const p of pre) {
-      let b = E.parse(ALG.pair).map(x => g.map[x]); if (inv) b = E.invert(b);
+    for (const d3 of N > 5 ? [0, 1] : [0]) for (const g of G) for (const inv of [0, 1]) for (const p of pre) {
+      let b = E.parse(ALG.pair).map(x => g.map[d3 ? x.replace(/^d/, '3D') : x]); if (inv) b = E.invert(b);
       const turns = E.simplify(P, [...p, ...b]), k = turns.join(); if (dup.has(k)) continue; dup.add(k);
       flips.push({ turns, cost: turns.length, src: toSrc(compose(P, turns)) });
     }
@@ -264,11 +272,12 @@ const Solver = (E => {
       const pc = T.pieces[s.piece].c.map(Math.round); // 층 방향
       return P.stickers.findIndex(x => E.near(x.n, s.n) && P.pieces[x.piece].c.every((v, j) => pc[j] ? Math.sign(v) === pc[j] && Math.abs(v) > h - .6 : Math.abs(v) < .6));
     });
-    return big[P.id] = { N, G, cen, wing, S, flips, seqs: [...seqs, ...three], C: [...X, ...Tt], map, mate, mid: N === 5 };
+    return big[P.id] = { N, G, cen, wings, S, flips, seqs: [...seqs, ...three], C: [...X, ...Tt], map, mate, odd: N % 2 };
   }
   const sub = (s, src) => { const o = new Uint8Array(s.length); for (let i = 0; i < o.length; i++) o[i] = s[src[i]]; return o; };
   const cenScore = (P, B, s) => B.C.reduce((n, i) => n + (s[i] === P.home[i]), 0);
 
+  const N2 = (P, v) => { const d = P.id[1] / 2 - .5 - Math.abs(v); return d < .1 ? 9 : Math.round(d); }; // 바깥에서 몇 번째 층인지
   function nextBig(P, s) { // s: 기준 방향으로 돌려 놓은 색 배열
     const B = tables(P), H = P.home, dir = i => P.pieces[P.stickers[i].piece].c;
     const sc = cenScore(P, B, s);
@@ -282,31 +291,31 @@ const Solver = (E => {
       return { stage: 'center', turns: best.turns, focus: (best.foc || B.C.filter(i => s[i] !== H[i]).slice(0, 0)).map(dir), raw: true };
     }
     const okPair = (x, a, b) => x[a[0]] === x[b[0]] && x[a[1]] === x[b[1]];
-    const count = (x, get = i => x[i]) => { let n = 0; for (const g of B.S) for (let k = 1; k < g.length; k++) if (get(g[0][0]) === get(g[k][0]) && get(g[0][1]) === get(g[k][1])) n++; return n; };
-    const full = B.S.length * (B.S[0].length - 1), e0 = count(s);
-    if (e0 < full) {
-      const cyc = m => { const y = s.slice(), [a, b, c] = m.t, M = B.mate; y[b] = s[a]; y[M(b)] = s[M(a)]; y[c] = s[b]; y[M(c)] = s[M(b)]; y[a] = s[c]; y[M(a)] = s[M(c)]; return y; };
+    // 짝수 큐브는 가운데 짝부터, 그다음 바깥 날개를 가운데에 맞춘다
+    const count = (x, m) => { let n = 0; for (const g of B.S) for (let k = 1; k < m; k++) if (okPair(x, g[0], g[k])) n++; return n; };
+    const len = B.S[0].length;
+    for (const m of B.odd || len === 2 ? [len] : [2, len]) {
+      const e0 = count(s, m); if (e0 === 12 * (m - 1)) continue;
+      const M = B.mate, cyc = v => { const y = s.slice(), [a, b, c] = v.t; y[b] = s[a]; y[M(b)] = s[M(a)]; y[c] = s[b]; y[M(c)] = s[M(b)]; y[a] = s[c]; y[M(a)] = s[M(c)]; return y; };
       let best = null;
-      for (const m of B.flips) { const y = sub(s, m.src); if (B.C.some(i => y[i] !== H[i])) continue; const g = count(y) - e0, v = g / m.cost; if (g > 0 && (!best || v > best.v)) best = { v, turns: m.turns, alg: 'pair' }; }
-      if (!best || best.v < .2) for (const m of B.wing) { const g = count(cyc(m)) - e0, v = g / m.cost; if (g > 0 && (!best || v > best.v)) best = { v, turns: m.turns, foc: m.t, alg: 'cycle' }; }
+      for (const v of B.flips) { const y = sub(s, v.src), g = count(y, m) - e0, q = g / v.cost; if (g > 0 && (!best || q > best.v) && B.C.every(i => y[i] === H[i])) best = { v: q, turns: v.turns, alg: 'pair' }; }
+      if (!best || best.v < .2) for (const w of B.wings) for (const v of w) { const g = count(cyc(v), m) - e0, q = g / v.cost; if (g > 0 && (!best || q > best.v)) best = { v: q, turns: v.turns, foc: v.t, alg: 'cycle' }; }
       if (best) return { stage: 'pair', turns: best.turns, alg: best.alg, focus: (best.foc || []).map(dir), raw: true };
-      // 5x5에서 날개 둘만 뒤바뀐 경우: 한 엣지 안으로 모은 뒤 패리티 공식
-      const bad = x => B.S.filter(g => g.slice(1).filter(w => !okPair(x, g[0], w)).length === 2);
-      let one = bad(s);
-      if (!one.length) {
-        let pick = null;
-        for (const m of B.wing) if (!pick || m.cost < pick.cost) { const y = cyc(m); if (count(y) === e0 && bad(y).length) pick = m; }
-        return { stage: 'pair', turns: pick.turns, alg: 'cycle', focus: pick.t.map(dir), raw: true };
+      // 날개 둘만 뒤바뀐 궤도: 한 엣지 안으로 모은 뒤 패리티 공식
+      for (const w of B.wings) {
+        const own = new Set(w.flatMap(v => v.t).flatMap(i => [i, M(i)])), bad = x => B.S.map(g => g.slice(1, m).filter(k => own.has(k[0]) && !okPair(x, g[0], k)));
+        const now = bad(s), wrong = now.flat(); if (!wrong.length) continue;
+        const one = now.find(g => g.length === 2);
+        if (!one) { let pick = null; for (const v of w) if (!pick || v.cost < pick.cost) { const y = cyc(v), k = bad(y); if (count(y, m) === e0 && k.some(g => g.length === 2)) pick = v; } return { stage: 'pair', turns: pick.turns, alg: 'cycle', focus: pick.t.map(dir), raw: true }; }
+        const g = B.G.find(g => E.near(E.norm(g.m([0, 1, 1])), E.norm(B.S[now.indexOf(one)][0].map(i => P.stickers[i].n).reduce((a, b) => a.map((v, j) => v + b[j]))))), deep = Math.min(...dir(one[0][0]).map(v => N2(P, v))) === 2;
+        return { stage: 'ollpar', turns: E.parse(ALG.ollpar).map(t => g.map[deep ? t.replace(/^[rl]/, x => '3' + x.toUpperCase()) : t]), alg: deep ? 'ollpar3' : 'ollpar', focus: one.map(k => dir(k[0])), raw: true };
       }
-      const want = dir(one[0][0][0]), uf = [0, 1, 1];
-      const g = B.G.find(g => E.near(E.norm(g.m(uf)), E.norm(want)));
-      return { stage: 'ollpar', turns: E.parse(ALG.ollpar).map(t => g.map[t]), alg: 'ollpar', focus: one[0].map(w => dir(w[0])), raw: true };
     }
     const c = B.map.map(i => s[i]), r = next3(c, 'big');
     if (!r) return null;
     if (r.parity) {
       const f = r.focus[0], g = r.parity === 'ollpar' ? B.G.find(g => g.up && E.near(g.m([0, 1, 1]), f)) : B.G[0];
-      return { stage: r.stage, turns: E.parse(ALG[r.parity]).map(t => g.map[t]), alg: r.parity, focus: r.focus };
+      return { stage: r.stage, turns: E.parse(P.id === 'c6' ? ALG[r.parity + '6'] : ALG[r.parity]).map(t => g.map[t]), alg: P.id === 'c6' ? r.parity + '6' : r.parity, focus: r.focus };
     }
     return r;
   }
@@ -314,12 +323,12 @@ const Solver = (E => {
   /* ---------- 바깥에서 쓰는 함수 ---------- */
   function frame(P, s) {
     const G = rotations(P);
-    if (P.id === 'c3' || P.id === 'mirror' || P.id === 'c5') {
+    if (P.id === 'c3' || P.id === 'mirror' || P.id === 'c5' || P.id === 'c7') {
       const cs = P.stickers.map((x, i) => i).filter(i => P.stickers[i].pos.filter(v => Math.abs(v) < .1).length === 2);
       return G.find(g => cs.every(i => s[g.src[i]] === P.home[i]));
     }
     let best, bv = -1;
-    const T = P.id === 'c4' ? tables(P).C : null, D = P.id === 'c2' ? P.pieces.filter(p => p.c[1] < 0) : null;
+    const T = P.id === 'c4' || P.id === 'c6' ? tables(P).C : null, D = P.id === 'c2' ? P.pieces.filter(p => p.c[1] < 0) : null;
     const corner = P.pieces.filter(p => p.ids.length === 3);
     for (const g of G) {
       const c = sub(s, g.src);
@@ -330,11 +339,12 @@ const Solver = (E => {
   }
   // 단계별 풀이 전체
   function staged(P, s0) {
+    if (PW.has(P.id)) return PW.solve(P, s0);
     const g = frame(P, s0), back = g.inv, steps = []; let s = sub(s0, g.src);
     const T2 = P.id === 'c2' && T3(), m2 = T2 && T2.stickers.map(x => T2.pieces[x.piece].ids.length === 3 ? P.stickers.findIndex(y => E.near(y.n, x.n) && P.pieces[y.piece].c.every((v, i) => v * T2.pieces[x.piece].c[i] > 0)) : -1);
-    for (let k = 0; k < 160; k++) {
+    for (let k = 0; k < 400; k++) {
       let r;
-      if (P.id === 'c4' || P.id === 'c5') r = nextBig(P, s);
+      if ('c4c5c6c7'.includes(P.id)) r = nextBig(P, s);
       else if (T2) r = next3(m2.map((i, j) => i < 0 ? T2.home[j] : s[i]), 'c2');
       else r = next3(s, 'c3');
       if (!r) break;
@@ -351,7 +361,7 @@ const Solver = (E => {
     }
     return steps.filter(x => x.turns.length);
   }
-  const canStage = P => ['c2', 'c3', 'mirror', 'c4', 'c5'].includes(P.id);
+  const canStage = P => ['c2', 'c3', 'mirror', 'c4', 'c5', 'c6', 'c7'].includes(P.id) || PW.has(P.id);
   // hist: 섞은 뒤 지금까지의 회전, easy: 얕게 섞은 레벨이면 왔던 길도 후보로 쓴다
   function solve(P, s, hist, easy) {
     if (E.solved(P, s)) return [];
@@ -360,6 +370,6 @@ const Solver = (E => {
     if (easy && hist) { const b = E.invert(E.simplify(P, E.simplify(P, hist))); if (b.length <= 16) return [{ stage: 'back', alg: null, turns: b, focus: [] }]; }
     return staged(P, s);
   }
-  return { solve, shortest, staged, rotations, canStage, ALG };
-})(typeof Engine !== 'undefined' ? Engine : require('./engine.js'));
+  return { solve, stages: PW.stages, shortest, staged, rotations, canStage, ALG };
+})(typeof Engine !== 'undefined' ? Engine : require('./engine.js'), typeof Piecewise !== 'undefined' ? Piecewise : require('./piecewise.js'));
 if (typeof module !== 'undefined') module.exports = Solver;

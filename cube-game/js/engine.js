@@ -70,6 +70,7 @@ const Engine = (() => {
       const add = (name, a, b, x = {}) => layers.push({ name, n: FACE[k], lo: h - b, hi: h - a, step: -Math.PI / 2, order: 4, only2, ...x });
       add(k, 0, 1);
       if (N > 3) add(k.toLowerCase(), 1, 2, { inner: true });
+      if (N > 5) add('3' + k, 2, 3, { inner: true });
       if (N > 2 && !only2 && !opt.noWide) add(k + 'w', 0, 2, { wide: true });
       const mid = { L: 'M', D: 'E', F: 'S' }[k];
       if (N % 2 && mid && !opt.noMid) add(mid, (N - 1) / 2, (N + 1) / 2, { inner: true, mid: true });
@@ -95,7 +96,58 @@ const Engine = (() => {
     return { shell, cuts, layers };
   }
 
+  // 네 겹 피라밍크스
+  function masterPyra() {
+    const s = pyraminx(), R = 3.4;
+    s.shell.forEach(f => { f.d = R / 3; });
+    const V = ['U', 'L', 'R', 'B'].map((k, i) => [k, s.shell[i].n.map(x => -x)]);
+    s.cuts = V.flatMap(([, n]) => [0, R / 3, 2 * R / 3].map(d => ({ n, d })));
+    s.layers = V.flatMap(([k, n]) => [[k.toLowerCase(), 2 * R / 3, { tip: true }], [k, R / 3, {}], [k + 'w', 0, { deep: true }]].map(([name, lo, x]) => ({ name, n, lo, hi: 9, step: -2 * Math.PI / 3, order: 3, ...x })));
+    return s;
+  }
+  const around = (y, az) => { const r = Math.sqrt(1 - y * y), a = az * Math.PI / 180; return [r * Math.sin(a), y, r * Math.cos(a)]; };
+  // 정팔면체의 여덟 면. 윗면 U가 위를 보게 세운다.
+  const OCT = { U: [0, 1, 0], F: around(1 / 3, 0), BR: around(1 / 3, 120), BL: around(1 / 3, 240), R: around(-1 / 3, 60), L: around(-1 / 3, -60), B: around(-1 / 3, 180), D: [0, -1, 0] };
+  const OCOL = [0, 4, 5, 3, 2, 6, 11, 1];
+  function octa() {
+    const H = 1.55, k = Object.keys(OCT);
+    return { shell: k.map(f => ({ n: OCT[f], d: H })), cuts: k.map(f => ({ n: OCT[f], d: H / 3 })), colors: OCOL,
+      layers: k.map(f => ({ name: f, n: OCT[f], lo: H / 3, hi: 9, step: -2 * Math.PI / 3, order: 3 })) };
+  }
+  const CORNER = { F: [1, 1, 1], R: [1, 1, -1], B: [-1, 1, -1], L: [-1, 1, 1], f: [1, -1, 1], r: [1, -1, -1], b: [-1, -1, -1], l: [-1, -1, 1] };
+  // 스큐브와 같은 속, 다른 겉모양
+  function skewbIn(shell, colors) { const s = skewb(); return { ...s, shell, colors }; }
+  const DIA = [[1, 1, 1], [1, 1, -1], [-1, 1, -1], [-1, 1, 1], [1, -1, 1], [1, -1, -1], [-1, -1, -1], [-1, -1, 1]].map(norm);
+  function dino() {
+    const H = 1.5, k = Object.keys(CORNER);
+    return { shell: LET.map(f => ({ n: FACE[f], d: H })), cuts: k.map(f => ({ n: norm(CORNER[f]), d: H / Math.sqrt(3) })),
+      layers: k.map(f => ({ name: f, n: norm(CORNER[f]), lo: H / Math.sqrt(3), hi: 9, step: -2 * Math.PI / 3, order: 3 })) };
+  }
+  function heli() { // 모서리를 축으로 반 바퀴
+    const H = 1.5, k = ['UF', 'UR', 'UB', 'UL', 'FR', 'FL', 'BR', 'BL', 'DF', 'DR', 'DB', 'DL'], ax = f => norm([0, 1, 2].map(i => FACE[f[0]][i] + FACE[f[1]][i]));
+    return { shell: LET.map(f => ({ n: FACE[f], d: H })), cuts: k.map(f => ({ n: ax(f), d: H / Math.SQRT2 })),
+      layers: k.map(f => ({ name: f, n: ax(f), lo: H / Math.SQRT2, hi: 9, step: -Math.PI / 2, order: 4, only2: true })) };
+  }
+  // 정십이면체의 열두 면. 오른쪽(R)과 왼쪽(L) 면이 앞면(F) 양옆에 있다.
+  const q5 = 1 / Math.sqrt(5);
+  const DOD = { U: [0, 1, 0], F: around(q5, 0), R: around(q5, 72), BR: around(q5, 144), BL: around(q5, 216), L: around(q5, 288),
+    DR: around(-q5, 36), DBR: around(-q5, 108), DB: around(-q5, 180), DBL: around(-q5, 252), DL: around(-q5, 324), D: [0, -1, 0] };
+  const DCOL = [0, 4, 2, 5, 9, 3, 8, 7, 6, 10, 11, 1];
+  function mega(small) {
+    const H = 1.75, k = Object.keys(DOD), shell = k.map(f => ({ n: DOD[f], d: H })), cut = small ? .1 : H * (q5 + 2 * q5 * .25);
+    const s = { shell, colors: DCOL, cuts: k.map(f => ({ n: DOD[f], d: cut })), layers: k.map(f => ({ name: f, n: DOD[f], lo: small ? H * .45 : cut, hi: 9, step: -2 * Math.PI / 5, order: 5 })) };
+    if (small) { // 코너만 있는 킬로밍크스: 꼭짓점마다 가장 가까운 영역으로 나눈다
+      const V = []; for (const f of solid(shell)) for (const p of f.pts) if (!V.some(q => near(p, q))) V.push(p);
+      const D = Math.min(...V.slice(1).map(q => Math.hypot(...q.map((x, j) => x - V[0][j]))));
+      s.cells = V.map(v => V.filter(w => { const d = Math.hypot(...w.map((x, j) => x - v[j])); return d > .01 && d < D * 1.05; }).reduce((p, w) => clip(p, norm(w.map((x, j) => x - v[j])), 0), solid(shell)));
+    }
+    return s;
+  }
+
   const SPEC = {
+    c6: () => cuboid([6, 6, 6]), c7: () => cuboid([7, 7, 7]), mpyra: masterPyra, octa, dino, heli, mega: () => mega(), kilo: () => mega(true),
+    diamond: () => skewbIn(DIA.map(n => ({ n, d: 1.45 })), [0, 4, 3, 2, 5, 6, 1, 11]),
+    ultimate: () => skewbIn(solidDodeca(), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
     c2: () => cuboid([2, 2, 2]), c3: () => cuboid([3, 3, 3]), c4: () => cuboid([4, 4, 4]), c5: () => cuboid([5, 5, 5]),
     mirror: () => {
       const s = cuboid([3, 3, 3]), hi = [1.75, 2.1, 1.95]; // 층마다 두께가 다른 겉모양
@@ -107,10 +159,19 @@ const Engine = (() => {
     pyra: pyraminx, skewb
   };
 
+  // 정육면체 축에 맞춘 정십이면체 (스큐브 얼티밋)
+  function solidDodeca() {
+    const g = (1 + Math.sqrt(5)) / 2, o = [];
+    for (const a of [1, -1]) for (const b of [1, -1]) o.push([0, a, b * g], [a, b * g, 0], [b * g, 0, a]);
+    return o.map(n => ({ n: norm(n), d: 1.7 }));
+  }
+  // 회전 이름: 시계 방향 R, 반대 R', 두 칸 R2(다섯 번 도는 면은 R++와 R--)
+  const tname = (L, k) => { k = ((k % L.order) + L.order) % L.order; return !k ? null : L.name + (k === 1 ? '' : k === L.order - 1 ? "'" : L.order === 5 ? (k === 2 ? '++' : '--') : '2'); };
+
   const cache = {};
   function make(id) {
     if (cache[id]) return cache[id];
-    const s = SPEC[id](), polys = cells(s.shell, s.cuts), P = { id, layers: {}, pieces: [], stickers: [] };
+    const s = SPEC[id](), polys = s.cells || cells(s.shell, s.cuts), P = { id, layers: {}, pieces: [], stickers: [] };
     const color = s.colors || s.shell.map((_, i) => i);
     const side = c => s.cuts.map(k => dot(k.n, c) > k.d ? 1 : 0).join('');
     const skin = s.skin && Object.fromEntries(cells(s.skin, s.cuts).map(p => [side(center(p)), p]));
@@ -130,10 +191,10 @@ const Engine = (() => {
     P.turns = {};
     for (const L of s.layers) {
       P.layers[L.name] = L;
-      const amts = L.only2 ? [2] : L.order === 3 ? [1, 2] : [1, 2, 3];
+      const amts = L.only2 ? [2] : Array.from({ length: L.order - 1 }, (_, i) => i + 1);
       L.amts = amts;
       for (const k of amts) {
-        const src = new Uint8Array(P.n), dst = new Uint8Array(P.n);
+        const src = new Uint16Array(P.n), dst = new Uint16Array(P.n);
         P.stickers.forEach((st, i) => {
           const pc = P.pieces[st.piece].c;
           let j = i;
@@ -144,7 +205,7 @@ const Engine = (() => {
           }
           src[j] = i; dst[i] = j;
         });
-        const name = L.name + (k === 1 ? '' : k === L.order - 1 ? "'" : '2');
+        const name = tname(L, k);
         P.turns[name] = { name, layer: L.name, k, angle: angleOf(L, k), src, dst };
       }
     }
@@ -158,12 +219,12 @@ const Engine = (() => {
   const run = (P, s, names) => names.reduce((a, t) => { if (!P.turns[t]) throw Error(P.id + '에 없는 회전: ' + t); return apply(a, P.turns[t]); }, s);
   // 색 이름을 처음 나온 순서로 바꾼 열쇠. 큐브를 통째로 돌려도 "맞춤"은 맞춤이다.
   function key(s) {
-    const m = [-1, -1, -1, -1, -1, -1]; let n = 0, r = '';
-    for (let i = 0; i < s.length; i++) { const c = s[i]; if (m[c] < 0) m[c] = n++; r += m[c]; }
+    const m = new Int8Array(12).fill(-1); let n = 0, r = '';
+    for (let i = 0; i < s.length; i++) { const c = s[i]; if (m[c] < 0) m[c] = n++; r += m[c].toString(36); }
     return r;
   }
   const solved = (P, s) => key(s) === P.solvedKey;
-  const inv = t => t.endsWith("'") ? t.slice(0, -1) : t.endsWith('2') ? t : t + "'";
+  const inv = t => t.endsWith('++') ? t.slice(0, -2) + '--' : t.endsWith('--') ? t.slice(0, -2) + '++' : t.endsWith("'") ? t.slice(0, -1) : t.endsWith('2') ? t : t + "'";
   const invert = a => a.map(inv).reverse();
   const parse = str => str.replace(/[()]/g, ' ').trim().split(/\s+/).filter(Boolean);
   // 같은 층 연속 회전을 합친다
@@ -174,7 +235,7 @@ const Engine = (() => {
       if (q && q.layer === T.layer) {
         o.pop();
         const k = (q.k + T.k) % L.order;
-        if (k) o.push(L.name + (k === 1 ? '' : k === L.order - 1 ? "'" : '2'));
+        if (k) o.push(tname(L, k));
       } else o.push(t);
     }
     return o;
@@ -187,10 +248,10 @@ const Engine = (() => {
       const L = pick(Ls);
       if (last && axis(L) === axis(last)) continue;
       const k = pick(L.amts); last = L;
-      o.push(L.name + (k === 1 ? '' : k === L.order - 1 ? "'" : '2'));
+      o.push(tname(L, k));
     }
     return o;
   }
-  return { make, apply, run, key, solved, inv, invert, parse, simplify, scramble, dot, cross, norm, mean, rot, near, FACE, LET, ids: Object.keys(SPEC) };
+  return { make, apply, run, key, solved, tname, inv, invert, parse, simplify, scramble, dot, cross, norm, mean, rot, near, FACE, LET, ids: Object.keys(SPEC) };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
